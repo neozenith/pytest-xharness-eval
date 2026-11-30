@@ -8,8 +8,8 @@ import pytest
 
 # Our Libraries
 from pytest_xharness_eval import Cell
-from pytest_xharness_eval.derive.catalogue import load_catalogue
 from pytest_xharness_eval.model import matrix as mx
+from xharness_analysis.derive.catalogue import load_catalogue
 
 #: A fixed six-entry matrix to expand and narrow; what the plugin default is lives in the
 #: catalogue and is pinned by ``tests/test_plugin.py`` (ADR 0058).

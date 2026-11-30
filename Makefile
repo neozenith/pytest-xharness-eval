@@ -16,13 +16,13 @@ agent-skills-update:
 ######################################################################
 
 format: .venv/deps
-	uv run ruff format src/ tests/ --respect-gitignore --line-length 120
-	uvx isort src/ tests/ --profile 'black'
+	uv run ruff format src/ tests/ packages/ --respect-gitignore --line-length 120
+	uvx isort src/ tests/ packages/ --profile 'black'
 
 check: .venv/deps
 	uv run ruff check .
-	uvx isort src/ tests/ --check-only
-	uv run mypy src/
+	uvx isort src/ tests/ packages/ --check-only
+	uv run mypy src/ packages/xharness-analysis/src/
 
 # A model added to derive/prices/models.toml with no bundled price is curated into a new
 # snapshot before the suite runs; with none missing this exits at once, offline (ADR 0060).
@@ -31,6 +31,7 @@ prices-sync: .venv/deps
 
 test: check .venv/deps prices-sync
 	uv run pytest
+	uv run --directory packages/xharness-analysis pytest
 	uv run .github/scripts/update_coverage.py
 
 show_coverage: test
@@ -148,7 +149,7 @@ adrs-prose: adrs
 
 build: .venv/deps test check
 	rm -rf dist
-	uv build --wheel
+	uv build --wheel --all-packages
 
 publish-test: build
 	# export UV_PUBLISH_TOKEN=YOUR_TEST_PYPI_API_TOKEN_HERE

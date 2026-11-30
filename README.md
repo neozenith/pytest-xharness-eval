@@ -363,7 +363,7 @@ cost, or name them in `xharness_matrix` or a case's `models=`, which the limit n
 ### The model catalogue
 
 Every supported model is listed in one config file,
-[`src/pytest_xharness_eval/derive/prices/models.toml`](src/pytest_xharness_eval/derive/prices/models.toml),
+[`packages/xharness-analysis/src/xharness_analysis/derive/prices/models.toml`](packages/xharness-analysis/src/xharness_analysis/derive/prices/models.toml),
 beside the dated price records. Each model carries three facts that every record stores
 (ADR 0057, ADR 0059):
 
@@ -451,7 +451,7 @@ call. State that tier with `long_context_above` and the `long_*` keys. Every cal
 priced on its own prompt, from the per-call ledger, so one long call in a run is billed
 correctly beside many short ones (ADR 0051).
 
-The bundled rates are dated records, one `derive/prices/prices-YYYYMMDD.toml` per
+The bundled rates are dated records, one `xharness_analysis/derive/prices/prices-YYYYMMDD.toml` per
 interval, curated from LiteLLM's feed with `make prices`. Every run is priced from the
 record in effect on the day it ran, so a replay reproduces the bill it had then. Each
 estimate's `rates_applied` names the record, its interval and any long-context tier,

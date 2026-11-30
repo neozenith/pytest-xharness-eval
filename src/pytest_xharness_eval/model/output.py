@@ -23,8 +23,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     # Our Libraries
-    from pytest_xharness_eval.model.runresult import RunResult
     from pytest_xharness_eval.model.scenario import Scenario
+    from xharness_analysis.runresult import RunResult
 
 
 @dataclass(frozen=True, slots=True)

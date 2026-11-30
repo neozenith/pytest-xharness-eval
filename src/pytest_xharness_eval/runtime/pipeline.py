@@ -19,22 +19,22 @@ from typing import TYPE_CHECKING
 
 # Our Libraries
 from pytest_xharness_eval import harness
-from pytest_xharness_eval.derive import pricing, skillcov, toolcost
 from pytest_xharness_eval.emit.metrics import CellMetrics
 from pytest_xharness_eval.emit.unfolded import UnfoldedRecord
 from pytest_xharness_eval.model.layout import SUBAGENTS_DIR
+from xharness_analysis.derive import pricing, skillcov, toolcost
 
 if TYPE_CHECKING:
     # Standard Library
     from datetime import date
 
     # Our Libraries
-    from pytest_xharness_eval.derive.skillcov import SkillFile
     from pytest_xharness_eval.emit.metrics import Outcome
     from pytest_xharness_eval.harness.base import UnfoldedRun
-    from pytest_xharness_eval.model.catalogue import ModelSpec
     from pytest_xharness_eval.model.layout import CacheLayout, SessionDir
-    from pytest_xharness_eval.model.runresult import CaseRef, RunResult
+    from xharness_analysis.catalogue import ModelSpec
+    from xharness_analysis.derive.skillcov import SkillFile
+    from xharness_analysis.runresult import CaseRef, RunResult
 
 
 def derive(

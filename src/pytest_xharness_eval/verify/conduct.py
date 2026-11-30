@@ -2,7 +2,7 @@
 
 The checks in :mod:`~pytest_xharness_eval.verify.checks` ask whether the run is real and
 what it left behind; these ask what it *spent* and *did* on the way, over the measured
-fields of :class:`~pytest_xharness_eval.model.runresult.RunResult`:
+fields of :class:`~xharness_analysis.runresult.RunResult`:
 
 * spend and time -- :func:`check_cost_within`, :func:`check_wall_within`,
   :func:`check_context_within`, :func:`check_no_compaction`, :func:`check_cache_efficiency`,
@@ -40,9 +40,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     # Our Libraries
-    from pytest_xharness_eval.derive.toolcost import SkillUse, ToolCost
     from pytest_xharness_eval.model.output import CaseOutput
-    from pytest_xharness_eval.model.runresult import Call, RunResult, ToolCall
+    from xharness_analysis.derive.toolcost import SkillUse, ToolCost
+    from xharness_analysis.runresult import Call, RunResult, ToolCall
 
 
 class CostKind(StrEnum):

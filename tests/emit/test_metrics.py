@@ -16,16 +16,16 @@ from pytest_xharness_eval import (
     ToolCall,
     Usage,
 )
-from pytest_xharness_eval.derive import skillcov
-from pytest_xharness_eval.derive.toolcost import SkillUse, ToolCost
 from pytest_xharness_eval.emit.metrics import CellMetrics, Outcome, figures
-from pytest_xharness_eval.model import clock
 from pytest_xharness_eval.model import matrix as mx
-from pytest_xharness_eval.model.case import CaseKind
 from pytest_xharness_eval.model.layout import CacheLayout
 from pytest_xharness_eval.model.metrics import roles
 from pytest_xharness_eval.model.verdict import Verdict
 from tests.support import _applied_rates, _metrics, _result, _subagent
+from xharness_analysis import clock
+from xharness_analysis.derive import skillcov
+from xharness_analysis.derive.toolcost import SkillUse, ToolCost
+from xharness_analysis.runresult import CaseKind
 
 
 def test_a_dry_run_record_names_the_rung_it_would_have_run_at() -> None:

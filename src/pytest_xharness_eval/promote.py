@@ -27,8 +27,8 @@ from typing import TYPE_CHECKING, Any
 # Our Libraries
 from pytest_xharness_eval.emit.metrics import CellMetrics
 from pytest_xharness_eval.model.layout import CacheLayout, SessionDir
-from pytest_xharness_eval.model.runresult import CaseRef
 from pytest_xharness_eval.model.scenario import Provenance, Scenario
+from xharness_analysis.runresult import CaseRef
 
 if TYPE_CHECKING:
     # Standard Library

@@ -10,12 +10,12 @@ import pytest
 
 # Our Libraries
 from pytest_xharness_eval import replay
-from pytest_xharness_eval.derive.catalogue import load_catalogue
 from pytest_xharness_eval.harness import RunError
 from pytest_xharness_eval.model.layout import SessionDir
-from pytest_xharness_eval.model.runresult import CaseRef
 from pytest_xharness_eval.runtime import pipeline
 from tests.support import _jsonl, _late_transcript, _skill, _unfoldable
+from xharness_analysis.derive.catalogue import load_catalogue
+from xharness_analysis.runresult import CaseRef
 
 
 def _stale_cache(tmp_path: Path) -> tuple[Path, Path]:

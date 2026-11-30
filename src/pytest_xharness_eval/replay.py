@@ -31,13 +31,9 @@ from typing import TYPE_CHECKING, Any
 
 # Our Libraries
 from pytest_xharness_eval import harness
-from pytest_xharness_eval.derive import pricing, skillcov
 from pytest_xharness_eval.emit import page
 from pytest_xharness_eval.emit.metrics import CellMetrics
-from pytest_xharness_eval.harness.threads import SubagentMismatch
-from pytest_xharness_eval.model.catalogue import ModelSpec
 from pytest_xharness_eval.model.layout import SessionDir
-from pytest_xharness_eval.model.runresult import CaseRef
 from pytest_xharness_eval.model.suite import find_case
 from pytest_xharness_eval.runtime import pipeline
 from pytest_xharness_eval.runtime.legacy import LegacyCapture
@@ -48,11 +44,15 @@ from pytest_xharness_eval.runtime.settings import (
     find_rootpath,
     ini_value,
 )
+from xharness_analysis.catalogue import ModelSpec
+from xharness_analysis.derive import pricing, skillcov
+from xharness_analysis.dialect.threads import SubagentMismatch
+from xharness_analysis.runresult import CaseRef
 
 if TYPE_CHECKING:
     # Our Libraries
-    from pytest_xharness_eval.model.catalogue import Catalogue
-    from pytest_xharness_eval.model.runresult import RunResult
+    from xharness_analysis.catalogue import Catalogue
+    from xharness_analysis.runresult import RunResult
 
 log = logging.getLogger(__name__)
 
@@ -84,7 +84,7 @@ def rebuild_result(
     # replay no longer reconstructs a Claude envelope, and an unregistered harness raises
     # rather than being read as Codex (ADR 0034).
     agent = harness.get(str(old.get("harness") or ""))
-    result = agent.session_from_capture(session, old).to_result(workspace, files_written)
+    result = agent.dialect.session_from_capture(session, old).to_result(workspace, files_written)
     # The same derivations the live cell runs, in the same order (ADR 0034). The case that
     # produced the run is not in the log: carry it forward, or derive it from the suite
     # that defines a case with the recorded name (ADR 0025).
@@ -158,9 +158,7 @@ def case_meta(session: SessionDir, skill: str, agent: harness.Harness, settings:
     if case.task is None:
         # A generated case's task belongs to the scenario, which only the stored result names.
         return None
-    return CaseRef.of(
-        case, settings.suite_ref(suite_path), agent.prompt(skill=case.skill, task=case.task), subject=skill
-    )
+    return case.ref(settings.suite_ref(suite_path), agent.prompt(skill=case.skill, task=case.task), subject=skill)
 
 
 def rebuild(

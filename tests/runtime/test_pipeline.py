@@ -16,13 +16,13 @@ from pytest_xharness_eval import (
     Usage,
     evalcase,
 )
-from pytest_xharness_eval.derive import pricing, skillcov
 from pytest_xharness_eval.emit.metrics import CellMetrics, Outcome
-from pytest_xharness_eval.model.case import CaseKind
 from pytest_xharness_eval.model.layout import CacheLayout, SessionDir
 from pytest_xharness_eval.model.verdict import Verdict
 from pytest_xharness_eval.runtime import pipeline
 from tests.support import DAY, _jsonl, _result, _skill, _subagent
+from xharness_analysis.derive import pricing, skillcov
+from xharness_analysis.runresult import CaseKind
 
 
 def test_capture_writes_the_log_subagent_transcripts_and_the_result(tmp_path: Path) -> None:
@@ -101,8 +101,7 @@ def test_derive_prices_annotates_and_names_the_case_in_one_order(tmp_path: Path)
     r = _result("claude-opus-5", Usage(1_000_000, 0, 0, 0))
     r.workspace = "/x/ws"
     r.calls = [Call(n=1, at="t", tools=[ToolCall("Read", "", {"file_path": "/x/skills/demo/SKILL.md"})])]
-    case = CaseRef.of(
-        evalcase(task="go", skill="demo", fixture="seed")(lambda output: None),
+    case = evalcase(task="go", skill="demo", fixture="seed")(lambda output: None).ref(
         "skills/demo/evals/eval_x.py",
         "/demo go",
         subject="demo",

@@ -23,7 +23,6 @@ import pytest
 
 # Our Libraries
 from pytest_xharness_eval import CaseRef, RunResult, harness, normalise, pricing, records, replay, skillcov
-from pytest_xharness_eval.derive.catalogue import load_catalogue
 from pytest_xharness_eval.runtime import pipeline
 from tests.characterization_fixtures import (
     PRICE_ROWS,
@@ -33,6 +32,7 @@ from tests.characterization_fixtures import (
     codex_capture,
     skill_tree,
 )
+from xharness_analysis.derive.catalogue import load_catalogue
 
 GOLDEN_DIR = Path(__file__).parent / "golden"
 
@@ -158,8 +158,8 @@ def test_record_classification_is_pinned(tmp_path: Path) -> None:
         agent = harness.get(name)
         rows = normalise.read_jsonl(log)
         pinned[name] = {
-            "census": agent.census(rows),
-            "categories": {k: records.category_of(k) for k in agent.census(rows)},
+            "census": agent.dialect.census(rows),
+            "categories": {k: records.category_of(k) for k in agent.dialect.census(rows)},
         }
     _assert_golden("record_kinds", pinned)
 

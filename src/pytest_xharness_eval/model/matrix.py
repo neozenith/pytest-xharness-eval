@@ -36,7 +36,7 @@ from pytest_xharness_eval.model.treatment import CONTROL, TREATMENT_SEP
 
 if TYPE_CHECKING:
     # Our Libraries
-    from pytest_xharness_eval.model.catalogue import Catalogue
+    from xharness_analysis.catalogue import Catalogue
 
 
 def known_harnesses() -> tuple[str, ...]:

@@ -29,53 +29,16 @@ of the domain and the whole derivation layer name this module, and the ruff laye
 
 from __future__ import annotations
 
-# Standard Library
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Self
-
 # Our Libraries
 from pytest_xharness_eval import harness
+from xharness_analysis.dialect.base import Shells
 
-if TYPE_CHECKING:
-    # Standard Library
-    from collections.abc import Callable
+__all__ = ["Shells", "efforts", "invocation", "names", "resolve_effort"]
 
 
 def names() -> tuple[str, ...]:
     """The harnesses this plugin can drive: whatever is registered, never a second list."""
     return harness.names()
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Shells:
-    """How one harness runs a shell command: the vocabulary coverage attribution needs.
-
-    ``tools`` are the tool names that mean "ran a shell command"; ``persistent`` are the
-    ones of those whose working directory survives into the next call, so a ``cd`` in one
-    call is where the next one starts (ADR 0027). ``persistent`` is a subset of ``tools``
-    for every shipped harness, and the default is the empty vocabulary: a harness that
-    runs no shell has no command to attribute, which is a coherent answer rather than a
-    missing one. ``commands`` reads the commands out of one call's input, for a CLI whose
-    shell tool wraps them (ADR 0066).
-    ``skill_tools`` are the tool names that load a skill by name, which coverage counts as
-    loading its ``SKILL.md``.
-    """
-
-    tools: frozenset[str] = frozenset()
-    persistent: frozenset[str] = frozenset()
-    commands: Callable[[Any], list[tuple[str, str | None]]] = harness.Harness.shell_commands
-    skill_tools: frozenset[str] = frozenset()
-
-    @classmethod
-    def of(cls, name: str) -> Self:
-        """The registered harness ``name``'s own vocabulary; an unknown name raises (ADR 0034)."""
-        agent = harness.get(name)
-        return cls(
-            tools=agent.shell_tools,
-            persistent=agent.persistent_shells,
-            commands=agent.shell_commands,
-            skill_tools=agent.skill_tools,
-        )
 
 
 def efforts(harness_name: str) -> tuple[str, ...]:

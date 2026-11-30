@@ -9,10 +9,10 @@ from pytest_xharness_eval import (
     EvalCase,
     evalcase,
 )
-from pytest_xharness_eval.model.case import CaseKind
 from pytest_xharness_eval.model.generators import Table
 from pytest_xharness_eval.model.output import Seed
 from pytest_xharness_eval.model.scenario import Scenario
+from xharness_analysis.runresult import CaseKind
 
 
 def test_evalcase_without_models_inherits() -> None:

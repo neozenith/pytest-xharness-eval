@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
     # Our Libraries
     from pytest_xharness_eval.harness.base import Evidence
-    from pytest_xharness_eval.model.runresult import CaseRef
+    from xharness_analysis.runresult import CaseRef
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

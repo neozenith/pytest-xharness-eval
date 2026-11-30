@@ -30,8 +30,8 @@ from typing import TYPE_CHECKING, Any
 from pytest_xharness_eval.emit.index import aggregate_history, cells
 from pytest_xharness_eval.emit.samples import ImportantMetrics
 from pytest_xharness_eval.emit.tokens import load_tokens
-from pytest_xharness_eval.model.clock import now_iso
 from pytest_xharness_eval.model.layout import GLOSSARY_NAME, PAGE_NAME, REPORT_DIR
+from xharness_analysis.clock import now_iso
 
 if TYPE_CHECKING:
     # Standard Library

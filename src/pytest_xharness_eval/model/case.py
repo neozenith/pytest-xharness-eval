@@ -19,11 +19,11 @@ from __future__ import annotations
 
 # Standard Library
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 # Our Libraries
 from pytest_xharness_eval.model.scenario import FixtureGenerator
+from xharness_analysis.runresult import CaseKind, CaseRef
 
 if TYPE_CHECKING:
     # Standard Library
@@ -35,13 +35,6 @@ if TYPE_CHECKING:
 
     Grader = Callable[[CaseOutput], None]
     Precheck = Callable[[Seed], None]
-
-
-class CaseKind(StrEnum):
-    """Whether a case invokes a skill or sends its task as it stands (ADR 0074)."""
-
-    SKILL = "skill"
-    SCENARIO = "scenario"
 
 
 @dataclass
@@ -93,6 +86,37 @@ class EvalCase:
     def fixture_name(self) -> str:
         """The committed fixture's directory name, or the generator's name."""
         return self.fixture if isinstance(self.fixture, str) else self.fixture.name
+
+    def ref(
+        self,
+        suite: str,
+        prompt: str,
+        *,
+        subject: str,
+        scenario: Scenario | None = None,
+        subject_version: str | None = None,
+    ) -> CaseRef:
+        """The reference to this case from suite file ``suite``, sent to a CLI as ``prompt``.
+
+        ``prompt`` is supplied rather than derived here, because only the caller knows which
+        harness this run is for and the rendering belongs to that harness (ADR 0044).
+        ``subject`` is the directory the case's ``evals/`` sits under, which only collection
+        knows; for a skill case it is the skill. The record itself is plain data in the
+        analysis package, which knows nothing of cases (ADR 0079).
+        """
+        return CaseRef(
+            suite=suite,
+            name=self.name,
+            subject=subject,
+            fixture=self.fixture_name,
+            task=self.task_for(scenario),
+            prompt=prompt,
+            kind=self.kind,
+            scenario=scenario.id if scenario else None,
+            scenario_fingerprint=scenario.fingerprint if scenario else None,
+            scenario_params=scenario.merged if scenario else {},
+            subject_version=subject_version,
+        )
 
 
 def evalcase(

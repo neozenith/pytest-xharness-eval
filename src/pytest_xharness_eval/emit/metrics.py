@@ -32,11 +32,10 @@ from types import UnionType
 from typing import TYPE_CHECKING, Any, Final, Self, Union, get_args, get_origin, get_type_hints
 
 # Our Libraries
-from pytest_xharness_eval.model.case import CaseKind
 from pytest_xharness_eval.model.documents import read_json_object
 from pytest_xharness_eval.model.metrics import Direction, MetricKind, fact, measured
-from pytest_xharness_eval.model.runresult import CostStatus
 from pytest_xharness_eval.model.verdict import Verdict
+from xharness_analysis.runresult import CaseKind, CostStatus
 
 if TYPE_CHECKING:
     # Standard Library
@@ -46,7 +45,7 @@ if TYPE_CHECKING:
     # Our Libraries
     from pytest_xharness_eval.model.layout import CacheLayout
     from pytest_xharness_eval.model.matrix import Cell
-    from pytest_xharness_eval.model.runresult import RunResult
+    from xharness_analysis.runresult import RunResult
 
 
 def _admitted(hint: Any) -> tuple[type, ...]:
