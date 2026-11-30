@@ -45,7 +45,7 @@ It owns what is computed from a captured session and never spends:
 - the shape of one captured session directory;
 - costing: dated price records, the model catalogue, the feed conversion, tool cost and skill coverage;
 - native discovery: where each CLI writes its own sessions on a machine, and how to fold one the plugin never captured;
-- the detection engine of [0081](0081-session-facts-come-from-registered-detectors.md);
+- an engine of detectors, each computing deterministic facts from one folded session;
 - a console script, `xharness-analysis`, its project-local CLI.
 
 A native session lacks what a capture records beside the log, such as Claude's stdout envelope or Codex's exit code.

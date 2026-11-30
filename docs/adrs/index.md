@@ -97,7 +97,6 @@ Edit the YAML; never the markdown.
 | [0078](0078-a-credit-metered-harness-is-priced-from-its-metered-credits.md) | A credit-metered harness is priced from the credits its session log meters | accepted, 2026-11-11. Extends [0007](0007-unpriced-model-aborts-before-spend.md) (pricing fails loud), [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) (the per-call ledger), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class), [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) (dated price records) and [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md) (the default matrix). |
 | [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) | Log analysis and costing is a workspace package released in lockstep with the plugin | accepted, 2026-11-30, for issue #20. Supersedes [0003](0003-runresult-is-a-stdlib-dataclass.md) (its stdlib dataclass stands; its dependency rule is restated here). Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class) and [0039](0039-the-package-listing-is-the-architecture.md) (the layers). |
 | [0080](0080-a-subagent-interval-is-its-observed-transcript-span.md) | A subagent's interval is its observed transcript span | accepted, 2026-11-30, for issue #20. Extends [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (every subagent is linked, with its span) and [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package that reports it). |
-| [0081](0081-session-facts-come-from-registered-detectors.md) | Every fact the analysis reports about a session comes from a registered detector | proposed, 2026-11-30, for issue #20. Extends [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package) and [0075](0075-an-analyzer-is-a-checker-over-every-sample.md) (the Analyzer, which it is not). |
 ## The typed relation graph
 
 Open [graph.html](graph.html) to browse it: records cluster by domain, selecting one renders it beside the graph, and a link inside a record navigates to it.
@@ -316,5 +315,3 @@ The same edge set is [graph.md](graph.md) and, as raw data, [graph.json](graph.j
 - ADR-0079 --extends--> ADR-0039
 - ADR-0080 --extends--> ADR-0072
 - ADR-0080 --extends--> ADR-0079
-- ADR-0081 --extends--> ADR-0079
-- ADR-0081 --extends--> ADR-0075
