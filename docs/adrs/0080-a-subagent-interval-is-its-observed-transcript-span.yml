@@ -4,9 +4,9 @@
 id: ADR-0080
 slug: a-subagent-interval-is-its-observed-transcript-span
 title: A subagent's interval is its observed transcript span
-status: proposed
+status: accepted
 status_note: |-
-  proposed, 2026-11-30, for issue #20.
+  accepted, 2026-11-30, for issue #20.
   Extends [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (every subagent is linked, with its span) and [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package that reports it).
 accepted_on: '2026-11-30'
 last_changed_on: '2026-11-30'

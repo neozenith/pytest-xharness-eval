@@ -4,7 +4,7 @@
 type: Architecture Decision
 title: A subagent's interval is its observed transcript span
 tags: [accounting, evidence]
-status: proposed
+status: accepted
 accepted_on: 2026-11-30
 last_changed_on: 2026-11-30
 relates_to:
@@ -15,7 +15,7 @@ generated: { by: human:neozenith, at: 2026-11-30T00:00:00Z }
 
 # 0080: A subagent's interval is its observed transcript span
 
-Status: proposed, 2026-11-30, for issue #20.
+Status: accepted, 2026-11-30, for issue #20.
 Extends [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (every subagent is linked, with its span) and [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package that reports it).
 
 ## Context

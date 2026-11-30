@@ -1192,7 +1192,7 @@
         "file": "0080-a-subagent-interval-is-its-observed-transcript-span.md",
         "title": "A subagent's interval is its observed transcript span",
         "description": "A subagent's interval is its observed transcript span",
-        "status": "proposed",
+        "status": "accepted",
         "group": "accounting",
         "tags": "accounting, evidence"
       }
