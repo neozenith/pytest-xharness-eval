@@ -23,7 +23,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any, NotRequired, Self, TypedDict, Unpack
 
 # Our Libraries
-from xharness_analysis.clock import ms_between
+from xharness_analysis.clock import Interval, ms_between
 
 if TYPE_CHECKING:
     # Standard Library
@@ -277,9 +277,14 @@ class Subagent:
         return cls(turns=len(calls), usage=Usage.total(c.usage for c in calls), calls=calls, **fields)
 
     @property
+    def interval(self) -> Interval:
+        """The thread's observed transcript span, first timestamped record to last (ADR 0080)."""
+        return Interval.of(self.started_at, self.ended_at)
+
+    @property
     def duration_ms(self) -> int | None:
-        """Wall time from the thread's first record to its last; None when either is unparseable."""
-        return ms_between(self.started_at, self.ended_at)
+        """The interval's length in milliseconds; None when the interval is unavailable (ADR 0080)."""
+        return self.interval.duration_ms
 
     @property
     def output_tokens_per_sec(self) -> float | None:
