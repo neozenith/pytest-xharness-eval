@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Any
 # Our Libraries
 from xharness_analysis.dialect import records as record_kinds
 from xharness_analysis.dialect import threads
-from xharness_analysis.dialect.base import Dialect, RunError, SessionLog, register
+from xharness_analysis.dialect.base import Dialect, NativeSession, RunError, SessionLog, register
 from xharness_analysis.dialect.normalise import (
     Numbered,
     ended,
@@ -344,6 +344,23 @@ class KiroDialect(Dialect):
     # Kiro loads a skill through ``disclose_context {"name": <skill>}``, never a file read
     # (verified in a paid kiro-cli 3.1.0 run).
     skill_tools = frozenset({"disclose_context"})
+
+    home_env = "KIRO_HOME"
+    home_default = ".kiro"
+
+    def native_logs(self, home: Path) -> list[Path]:
+        """``<home>/sessions/<workspace>/sess_<uuid>/messages.jsonl``, one per session."""
+        return sorted(home.glob("sessions/*/sess_*/messages.jsonl"))
+
+    def recognises(self, log: Path, first: dict[str, Any]) -> bool:
+        """A V3 record wraps its content in ``payload`` and, unlike a rollout, names no ``type`` beside it."""
+        return isinstance(first.get("payload"), dict) and "type" not in first
+
+    def session_from_native(self, log: Path) -> NativeSession:
+        """The session's own ``session.json`` names its id and model; the exit code is unknown."""
+        session_id, model = session_meta(log.parent)
+        subs = sorted((log.parent / SUB_EXECUTIONS).glob("*.jsonl"))
+        return NativeSession(KiroSessionLog(log, 0, session_id, model, subs), frozenset({"exit_code"}))
 
     def session_from_capture(self, session: Captured, stored: dict[str, Any]) -> KiroSessionLog:
         """The log names neither its id nor its model, so both come back from the stored result."""

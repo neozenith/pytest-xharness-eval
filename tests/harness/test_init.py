@@ -59,6 +59,15 @@ class _ProbeDialect(Dialect):
     def classify_record(self, rec: dict[str, Any]) -> str:
         return f"probe/{rec.get('kind') or 'unknown'}"
 
+    def native_logs(self, home: Path) -> list[Path]:
+        return []
+
+    def recognises(self, log: Path, first: dict[str, Any]) -> bool:
+        return False
+
+    def session_from_native(self, log: Path) -> Any:
+        raise NotImplementedError("the probe dialect has no log to read")
+
 
 class _ProbeHarness(harnesses.Harness):
     """A third harness that exists only to prove one is reachable without editing anything.

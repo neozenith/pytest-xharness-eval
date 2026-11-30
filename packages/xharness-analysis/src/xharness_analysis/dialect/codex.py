@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 from xharness_analysis.clock import ms_between
 from xharness_analysis.dialect import records as record_kinds
 from xharness_analysis.dialect import threads
-from xharness_analysis.dialect.base import Dialect, RunError, SessionLog, register
+from xharness_analysis.dialect.base import Dialect, NativeSession, RunError, SessionLog, register
 from xharness_analysis.dialect.normalise import (
     Numbered,
     ended,
@@ -57,6 +57,17 @@ _OUTPUT_ITEMS = {"custom_tool_call_output", "function_call_output"}
 _EXEC_COMMAND = re.compile(r"\bexec_command\(\s*")
 
 
+def _first_payload(rollout: Path) -> dict[str, Any]:
+    """The ``payload`` of a rollout's first line, its ``session_meta``; empty when unreadable."""
+    try:
+        with rollout.open(encoding="utf-8") as handle:
+            first = json.loads(handle.readline())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    payload = first.get("payload") if isinstance(first, dict) else None
+    return payload if isinstance(payload, dict) else {}
+
+
 def _rollout_is_subagent(rollout: Path) -> bool:
     """A rollout another thread spawned: Codex subagents fork their own rollout files.
 
@@ -65,12 +76,8 @@ def _rollout_is_subagent(rollout: Path) -> bool:
     naming the primary. An unreadable first line counts as primary, so a schema drift
     surfaces as "more than one primary" rather than silently dropping a candidate.
     """
-    try:
-        first = json.loads(rollout.read_text(encoding="utf-8").split("\n", 1)[0])
-    except (OSError, json.JSONDecodeError, IndexError):
-        return False
-    payload = first.get("payload") if isinstance(first, dict) else None
-    if not isinstance(payload, dict):
+    payload = _first_payload(rollout)
+    if not payload:
         return False
     source = payload.get("source")
     return bool(payload.get("forked_from_id")) or (isinstance(source, dict) and "subagent" in source)
@@ -520,6 +527,38 @@ class CodexDialect(Dialect):
     name = "codex"
     shell_tools = frozenset({"exec", "shell", "CommandExecution", "bash", "exec_command"})
     persistent_shells = frozenset()  # every exec runs in its own process at ``workdir``
+
+    home_env = "CODEX_HOME"
+    home_default = ".codex"
+
+    def native_logs(self, home: Path) -> list[Path]:
+        """``<home>/sessions/YYYY/MM/DD/rollout-*.jsonl``, primaries only: a fork is its parent's subagent."""
+        return sorted(r for r in home.glob("sessions/*/*/*/rollout-*.jsonl") if not _rollout_is_subagent(r))
+
+    def recognises(self, log: Path, first: dict[str, Any]) -> bool:
+        """A rollout opens with its ``session_meta`` record."""
+        return first.get("type") == "session_meta"
+
+    def session_from_native(self, log: Path) -> NativeSession:
+        """A rollout and the forks it spawned, found anywhere in the same ``sessions/`` tree.
+
+        A fork names the thread it was forked from as ``forked_from_id``: the primary for a
+        depth-1 thread, its own parent for a nested one (verified on codex-cli 0.155 rollouts).
+        So the forks are every rollout whose chain of ``forked_from_id`` reaches the primary,
+        read one first line per rollout. The exit code is the one fact no rollout records.
+        """
+        root = next((p for p in log.parents if p.name == "sessions"), log.parent)
+        parent_of = {r: str(_first_payload(r).get("forked_from_id") or "") for r in root.rglob("rollout-*.jsonl")}
+        id_of = {r: str(_first_payload(r).get("id") or "") for r in parent_of if parent_of[r]}
+        family = {str(_first_payload(log).get("id") or "")}
+        forks: set[Path] = set()
+        grew = True
+        while grew:
+            found = {r for r, parent in parent_of.items() if parent and parent in family and r not in forks}
+            grew = bool(found)
+            forks |= found
+            family |= {id_of[r] for r in found}
+        return NativeSession(CodexSessionLog(log, 0, sub_rollouts=sorted(forks)), frozenset({"exit_code"}))
 
     @staticmethod
     def shell_commands(tool_input: Any) -> list[tuple[str, str | None]]:

@@ -26,6 +26,9 @@ classifiers = [
 # The standard library alone (ADR 0079).
 dependencies = []
 
+[project.scripts]
+xharness-analysis = "xharness_analysis.cli:main"
+
 [project.urls]
 Homepage = "https://github.com/neozenith/pytest-xharness-eval"
 Repository = "https://github.com/neozenith/pytest-xharness-eval.git"

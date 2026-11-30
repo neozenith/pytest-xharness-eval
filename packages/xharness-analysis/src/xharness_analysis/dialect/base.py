@@ -18,12 +18,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 if TYPE_CHECKING:
     # Standard Library
     from collections.abc import Callable
-    from pathlib import Path
 
     # Our Libraries
     from xharness_analysis.capture import Captured
@@ -56,6 +56,14 @@ class SessionLog(ABC):
     @abstractmethod
     def to_result(self, workspace: Path, files_written: list[str]) -> RunResult:
         """Fold this log into a RunResult: one :class:`Call` per model API call (ADR 0019)."""
+
+
+@dataclass(frozen=True, slots=True)
+class NativeSession:
+    """A session log found on a machine, and the ``RunResult`` fields it cannot state."""
+
+    log: SessionLog
+    unavailable: frozenset[str]
 
 
 class Dialect(ABC):
@@ -101,6 +109,33 @@ class Dialect(ABC):
         ``result.json``: a dialect whose log is incomplete recovers its side-channel from
         there; a self-contained one ignores all but the fields it needs. This is the replay
         path, and it must fold to the same result the live run produced.
+        """
+
+    # -- native sessions: logs a CLI wrote on its own, never captured by an eval ---------
+
+    #: The environment variable that relocates this CLI's home, and its default under ``~``.
+    home_env: ClassVar[str] = ""
+    home_default: ClassVar[str] = ""
+
+    def home(self, environ: dict[str, str]) -> Path:
+        """Where this CLI keeps its sessions on this machine: its env override, else its default."""
+        return Path(environ.get(self.home_env) or Path.home() / self.home_default)
+
+    @abstractmethod
+    def native_logs(self, home: Path) -> list[Path]:
+        """Every primary session log under ``home``, a CLI home directory (subagent transcripts excluded)."""
+
+    @abstractmethod
+    def recognises(self, log: Path, first: dict[str, Any]) -> bool:
+        """Whether ``log``, whose first well-formed record is ``first``, is in this dialect."""
+
+    @abstractmethod
+    def session_from_native(self, log: Path) -> NativeSession:
+        """The session log a CLI wrote on its own, with the side-channel fields it cannot supply.
+
+        A native log has no capture beside it: no stdout envelope, no exit code. What the log
+        does not state is named in :attr:`NativeSession.unavailable`, so a reader reports it as
+        unknown rather than trusting the placeholder the fold had to put there (ADR 0079).
         """
 
     def classify(self, rec: dict[str, Any]) -> str:

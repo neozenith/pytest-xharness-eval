@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from xharness_analysis.clock import ms_between
 from xharness_analysis.dialect import records as record_kinds
 from xharness_analysis.dialect import threads
-from xharness_analysis.dialect.base import Dialect, SessionLog, register
+from xharness_analysis.dialect.base import Dialect, NativeSession, SessionLog, register
 from xharness_analysis.dialect.normalise import (
     Numbered,
     ended,
@@ -436,6 +436,22 @@ def _classify(rec: dict[str, Any]) -> str:
     return f"claude/{rtype}"
 
 
+#: What a native Claude log cannot state: everything only the stdout envelope carries.
+NATIVE_UNAVAILABLE = frozenset(
+    {
+        "exit_code",
+        "duration_ms",
+        "final_text",
+        "harness_reported_cost_usd",
+        "reported_usage",
+        "reported_turns",
+        "reported_model_usage",
+        "ttft_ms",
+        "api_duration_ms",
+    }
+)
+
+
 # -- the dialect -----------------------------------------------------------------------
 
 
@@ -446,6 +462,27 @@ class ClaudeDialect(Dialect):
     shell_tools = frozenset({"Bash"})
     persistent_shells = frozenset({"Bash"})  # one shell process spans the session, so ``cd`` sticks
     skill_tools = frozenset({"Skill"})
+
+    home_env = "CLAUDE_CONFIG_DIR"
+    home_default = ".claude"
+
+    def native_logs(self, home: Path) -> list[Path]:
+        """``<home>/projects/<cwd-slug>/<session>.jsonl``; subagent transcripts sit one level deeper."""
+        return sorted(home.glob("projects/*/*.jsonl"))
+
+    def recognises(self, log: Path, first: dict[str, Any]) -> bool:
+        """Every Claude Code record names its ``sessionId``; no other dialect's does."""
+        return "sessionId" in first
+
+    def session_from_native(self, log: Path) -> NativeSession:
+        """A log with no stdout envelope: the session id is read from the log, the rest is unknown.
+
+        The envelope alone carries the exit status, the CLI's own cost, its aggregate usage and
+        turn count, the wall time and the final answer, so each is named unavailable.
+        """
+        session_id = next((str(rec["sessionId"]) for _, rec in read_jsonl_numbered(log) if rec.get("sessionId")), "")
+        envelope = {"session_id": session_id or log.stem, "result": ""}
+        return NativeSession(ClaudeSessionLog(log, envelope), NATIVE_UNAVAILABLE)
 
     def session_from_capture(self, session: Captured, stored: dict[str, Any]) -> ClaudeSessionLog:
         """Rebuild the envelope from the stored result, then fold as the live run did.

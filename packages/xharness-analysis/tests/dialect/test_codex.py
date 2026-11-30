@@ -378,3 +378,46 @@ def test_an_exec_script_with_bare_object_keys_is_read_too() -> None:
     script = 'await tools.exec_command({cmd:"S=/s\\nbun run \\"$S/x.ts\\"", workdir: "/w", "yield_time_ms":10000});'
     assert codex_harness.CodexDialect.shell_commands(script) == [('S=/s\nbun run "$S/x.ts"', "/w")]
     assert codex_harness.CodexDialect.shell_commands("tools.exec_command({})") == [("", None)]
+
+
+def test_a_native_rollout_finds_its_forks_transitively_across_the_sessions_tree(tmp_path: Path) -> None:
+    """A nested fork names its own parent as ``forked_from_id``, not the primary, and may sit under another day.
+
+    Found on a real codex-cli 0.155 session: following ``forked_from_id == primary`` alone left
+    the depth-2 thread's spawn unclaimed, and the fold refused the session.
+    """
+    day = tmp_path / "sessions" / "2026" / "08"
+    primary = _jsonl(
+        day / "28" / "rollout-p.jsonl",
+        [
+            {"type": "session_meta", "timestamp": "2026-08-28T00:00:00Z", "payload": {"id": "01a0-primary"}},
+            {"type": "turn_context", "payload": {"model": "gpt-5.6-sol"}},
+            *_direct_spawn("call_1", "/root/research"),
+            _count("2026-08-28T00:00:20Z", {"input_tokens": 200, "output_tokens": 20}),
+        ],
+    )
+
+    def fork(where: Path, thread: str, parent: str, path: str, *body: dict[str, object]) -> None:
+        records = _fork("2026-08-28T00:00:07Z", thread, parent, path, thread, *body)
+        records[0]["payload"]["forked_from_id"] = parent  # type: ignore[index]
+        _jsonl(where, records)
+
+    fork(
+        day / "28" / "rollout-a.jsonl",
+        "01a0-a",
+        "01a0-primary",
+        "/root/research",
+        *_direct_spawn("call_2", "/root/x"),
+        _count("2026-08-28T00:00:09Z", {"input_tokens": 9, "output_tokens": 1}),
+    )
+    fork(day / "29" / "rollout-c.jsonl", "01a0-c", "01a0-a", "/root/x", _count("2026-08-29T00:00:01Z", {}))
+    fork(day / "29" / "rollout-z.jsonl", "01a0-z", "01a0-other", "/root/z")
+    _jsonl(day / "29" / "rollout-other.jsonl", [{"type": "session_meta", "payload": {"id": "01a0-other"}}])
+
+    dialect = codex_harness.CODEX
+    assert [p.name for p in dialect.native_logs(tmp_path)] == ["rollout-p.jsonl", "rollout-other.jsonl"]
+    native = dialect.session_from_native(primary)
+    assert native.unavailable == frozenset({"exit_code"})
+    links = {s.id: (s.parent, s.depth) for s in native.log.to_result(tmp_path, []).subagents}
+    assert links == {"01a0-a": ("", 1), "01a0-c": ("01a0-a", 2)}
+    assert dialect.recognises(primary, {"type": "session_meta"}) and not dialect.recognises(primary, {})
