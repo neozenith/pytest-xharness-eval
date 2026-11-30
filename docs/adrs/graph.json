@@ -1171,6 +1171,34 @@
     },
     {
       "data": {
+        "id": "ADR-0079",
+        "label": "0079",
+        "parent": "group-packaging",
+        "colour": "#7c3aed",
+        "file": "0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md",
+        "title": "Log analysis and costing is a workspace package released in lockstep with the plugin",
+        "description": "Log analysis and costing is a workspace package released in lockstep with the plugin",
+        "status": "proposed",
+        "group": "packaging",
+        "tags": "packaging, architecture"
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0080",
+        "label": "0080",
+        "parent": "group-accounting",
+        "colour": "#ea580c",
+        "file": "0080-a-subagent-duration-is-its-observed-transcript-span.md",
+        "title": "A subagent's duration is its observed transcript span, and concurrent spans are never summed",
+        "description": "A subagent's duration is its observed transcript span, and concurrent spans are never summed",
+        "status": "proposed",
+        "group": "accounting",
+        "tags": "accounting, evidence"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -3184,6 +3212,66 @@
         "id": "ADR-0078-extends-ADR-0058",
         "source": "ADR-0078",
         "target": "ADR-0058",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-supersedes-ADR-0003",
+        "source": "ADR-0079",
+        "target": "ADR-0003",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-extends-ADR-0017",
+        "source": "ADR-0079",
+        "target": "ADR-0017",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-extends-ADR-0034",
+        "source": "ADR-0079",
+        "target": "ADR-0034",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-extends-ADR-0039",
+        "source": "ADR-0079",
+        "target": "ADR-0039",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0080-extends-ADR-0072",
+        "source": "ADR-0080",
+        "target": "ADR-0072",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0080-extends-ADR-0079",
+        "source": "ADR-0080",
+        "target": "ADR-0079",
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""
