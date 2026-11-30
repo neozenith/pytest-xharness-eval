@@ -114,7 +114,7 @@
         "file": "0003-runresult-is-a-stdlib-dataclass.md",
         "title": "RunResult is a stdlib dataclass serialised to JSON",
         "description": "RunResult is a stdlib dataclass serialised to JSON",
-        "status": "accepted",
+        "status": "superseded",
         "group": "architecture",
         "tags": "architecture"
       }
@@ -1178,7 +1178,7 @@
         "file": "0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md",
         "title": "Log analysis and costing is a workspace package released in lockstep with the plugin",
         "description": "Log analysis and costing is a workspace package released in lockstep with the plugin",
-        "status": "proposed",
+        "status": "accepted",
         "group": "packaging",
         "tags": "packaging, architecture"
       }
@@ -1189,9 +1189,9 @@
         "label": "0080",
         "parent": "group-accounting",
         "colour": "#ea580c",
-        "file": "0080-a-subagent-duration-is-its-observed-transcript-span.md",
-        "title": "A subagent's duration is its observed transcript span, and concurrent spans are never summed",
-        "description": "A subagent's duration is its observed transcript span, and concurrent spans are never summed",
+        "file": "0080-a-subagent-interval-is-its-observed-transcript-span.md",
+        "title": "A subagent's interval is its observed transcript span",
+        "description": "A subagent's interval is its observed transcript span",
         "status": "proposed",
         "group": "accounting",
         "tags": "accounting, evidence"
@@ -1216,6 +1216,16 @@
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded by\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0003-superseded_by-ADR-0079",
+        "source": "ADR-0003",
+        "target": "ADR-0079",
         "label": "superseded by",
         "relation": "superseded_by",
         "note": "the record's status line says \"superseded by\""

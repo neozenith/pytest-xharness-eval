@@ -177,7 +177,7 @@ in `emit/metrics.py`.
   comparison vacuous (ADR 0046).
 - Never write run output under `evals/fixtures/`. A fixture is copied into every
   workspace, so anything placed there leaks into the next agent's working directory.
-- Never add a runtime dependency beyond pytest and the standard library (ADR 0003).
+- Never add a third-party runtime dependency. The plugin depends on pytest and its lockstep sibling `xharness-analysis`; that package depends on the standard library alone (ADR 0079).
 - Never derive a path from `__file__` except for the bundled `derive/prices/` records and
   the model catalogue beside them (`models.toml`, ADR 0059).
   Every other location is an ini key resolved against `config.rootpath` (ADR 0014, ADR 0050).

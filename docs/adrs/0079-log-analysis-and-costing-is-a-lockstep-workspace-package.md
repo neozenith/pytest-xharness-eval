@@ -4,7 +4,7 @@
 type: Architecture Decision
 title: Log analysis and costing is a workspace package released in lockstep with the plugin
 tags: [packaging, architecture]
-status: proposed
+status: accepted
 accepted_on: 2026-11-30
 last_changed_on: 2026-11-30
 relates_to:
@@ -17,7 +17,7 @@ generated: { by: human:neozenith, at: 2026-11-30T00:00:00Z }
 
 # 0079: Log analysis and costing is a workspace package released in lockstep with the plugin
 
-Status: proposed, 2026-11-30, for issue #20.
+Status: accepted, 2026-11-30, for issue #20.
 Supersedes [0003](0003-runresult-is-a-stdlib-dataclass.md) (its stdlib dataclass stands; its dependency rule is restated here).
 Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class) and [0039](0039-the-package-listing-is-the-architecture.md) (the layers).
 
