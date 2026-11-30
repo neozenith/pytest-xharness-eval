@@ -1199,6 +1199,20 @@
     },
     {
       "data": {
+        "id": "ADR-0081",
+        "label": "0081",
+        "parent": "group-evidence",
+        "colour": "#0d9488",
+        "file": "0081-session-facts-come-from-registered-detectors.md",
+        "title": "Every fact the analysis reports about a session comes from a registered detector",
+        "description": "Every fact the analysis reports about a session comes from a registered detector",
+        "status": "proposed",
+        "group": "evidence",
+        "tags": "evidence, architecture"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -3272,6 +3286,26 @@
         "id": "ADR-0080-extends-ADR-0079",
         "source": "ADR-0080",
         "target": "ADR-0079",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0081-extends-ADR-0079",
+        "source": "ADR-0081",
+        "target": "ADR-0079",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0081-extends-ADR-0075",
+        "source": "ADR-0081",
+        "target": "ADR-0075",
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""

@@ -1,0 +1,55 @@
+# Authored record (ADR 0047). The .md beside this file is GENERATED:
+#   make adrs
+# Edit this file, never the markdown.
+id: ADR-0081
+slug: session-facts-come-from-registered-detectors
+title: Every fact the analysis reports about a session comes from a registered detector
+status: proposed
+status_note: |-
+  proposed, 2026-11-30, for issue #20.
+  Extends [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package) and [0075](0075-an-analyzer-is-a-checker-over-every-sample.md) (the Analyzer, which it is not).
+accepted_on: '2026-11-30'
+last_changed_on: '2026-11-30'
+group: evidence
+tags:
+- evidence
+- architecture
+lens: |-
+  Prefer one small registered unit per deterministic fact, citing the records it read, over growing the fold or a monolithic report.
+  A fact nobody can trace to a log line is an opinion.
+relates_to:
+- target: ADR-0079
+  relation: extends
+  note: the record's status line says "extends"
+- target: ADR-0075
+  relation: extends
+  note: the record's status line says "extends"
+body:
+  context: |-
+    The maintainer keeps finding concepts and metrics that a session log determines on its own.
+    Today each one lands as a field on `RunResult`, a branch in a fold, or a derivation wired into `runtime/pipeline.py` by hand.
+    That couples every new fact to the run record's wire format and to three dialects at once.
+    An Analyzer (0075) answers a statistical question across many samples, after a sweep.
+    What is missing is the per-session, deterministic counterpart that needs no sweep and no pytest.
+  decision: |-
+    The analysis package has an engine that runs registered detectors over one folded session.
+
+    A detector is a function registered with `@detector`, with a dotted name and an integer version.
+    It is handed a `Session`: the folded `RunResult`, the dialect that folded it, and the raw records by line.
+    It returns `Fact` values.
+    Each fact names its detector, a key, a value, a unit, and the log lines it was read from.
+    A detector may declare the detectors it needs, and the engine runs them in dependency order, refusing a cycle.
+    A detector that cannot measure raises `Unmeasurable` with its reason, and the fact is reported unavailable rather than skipped.
+
+    The detectors stay dialect-neutral: they read the run record and the shared record kinds, and never branch on a harness name (0034).
+    A difference between CLIs is a property on the dialect, as it already is for shell and skill vocabulary.
+
+    Pricing, tool cost, skill coverage and subagent timing (0080) become the first detectors.
+    `xharness-analysis analyse` runs every detector, or those named with `--detector`.
+    It writes one JSON document per session, and `xharness-analysis detectors` lists what is registered.
+  consequences: |-
+    A new fact is one module in the detector package and one test against a captured log, with no change to the folds.
+    Every reported value carries the lines that justify it, so a surprising number is checked by opening the log.
+    A detector's version is part of its output, so a changed detector's facts are distinguishable from the old ones in stored results.
+    The plugin's pipeline calls the engine instead of wiring derivations by hand, so a cell and the CLI report the same facts.
+    The fields `RunResult` already carries stay, so captured `result.json` files keep their shape.

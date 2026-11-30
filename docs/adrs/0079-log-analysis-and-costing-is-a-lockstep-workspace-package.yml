@@ -39,6 +39,8 @@ body:
     None of `harness/` or `derive/` imports it.
     They are reachable only through the plugin's distribution, which pulls pytest in.
     Issue #20 asks for that analysis to stand alone, with its own package metadata, and for the plugin to consume it.
+    The maintainer also wants it as a CLI for the Claude, Codex and Kiro sessions already on a computer.
+    That includes sessions no eval spawned, and logs copied from another machine.
     Two couplings cross the line today.
     A `Harness` class holds both the paid spawn and the free fold.
     `RunResult` names the plugin's `EvalCase` and `Scenario` to build its case reference.
@@ -50,7 +52,17 @@ body:
     - each CLI's dialect: its `SessionLog` fold, record classifier, shell and skill vocabulary, spawn reader and subagent finder;
     - the folding toolkit, the spawn linker and the record-kind catalogue;
     - the shape of one captured session directory;
-    - costing: dated price records, the model catalogue, the feed conversion, tool cost and skill coverage.
+    - costing: dated price records, the model catalogue, the feed conversion, tool cost and skill coverage;
+    - native discovery: where each CLI writes its own sessions on a machine, and how to fold one the plugin never captured;
+    - the detection engine of [0081](0081-session-facts-come-from-registered-detectors.md);
+    - a console script, `xharness-analysis`, its project-local CLI.
+
+    A native session lacks what a capture records beside the log, such as Claude's stdout envelope or Codex's exit code.
+    Its dialect reads what the log itself states, and every side-channel field it cannot read is reported unavailable, never filled with a default.
+
+    The CLI runs as `uv run xharness-analysis` inside this repository, and as `uvx xharness-analysis` on any machine.
+    It takes a path: a captured session, a cache root, a native log, or a CLI's home directory.
+    Logs copied from another computer analyse the same way as local ones.
 
     The plugin keeps everything that spawns a CLI or needs pytest.
     That is invocation, effort rungs, the paid `run`, collection, grading, the cache root, emitted documents and the report.
