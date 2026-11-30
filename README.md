@@ -488,6 +488,31 @@ workspace, the CLI runs, its own log is located and normalised, priced, graded, 
 reported. The hard part is the middle: the CLIs need different contracts to tie a
 verdict to the right log. [ARCHITECTURE.md](ARCHITECTURE.md) explains each.
 
+### Analysing sessions without running evals
+
+Folding, pricing and analysing a session log never needs pytest. That code lives in its
+own package, [`xharness-analysis`](packages/xharness-analysis/README.md), which this plugin
+depends on at exactly its own version (ADR 0079). Its `xharness-analysis` command reads
+captured sessions and the sessions Claude Code, Codex and Kiro leave on any machine:
+
+```sh
+uvx xharness-analysis analyse --latest 1 --pretty
+```
+
+Upgrading from a release before the split changes nothing on disk:
+`result.json`, `history.json` and the report keep their shape, and a cache built before it
+replays unchanged. The names `pytest_xharness_eval` exports at its top level (`RunResult`,
+`Usage`, `pricing`, `skillcov`, `normalise`, `records` and the rest) still resolve. Only
+imports of the moved modules by their old path change:
+
+| Before | After |
+|---|---|
+| `pytest_xharness_eval.model.runresult`, `.model.clock`, `.model.catalogue` | `xharness_analysis.runresult`, `.clock`, `.catalogue` |
+| `pytest_xharness_eval.derive.*` | `xharness_analysis.derive.*` |
+| `pytest_xharness_eval.harness.normalise`, `.threads`, `.records` | `xharness_analysis.dialect.normalise`, `.threads`, `.records` |
+| a harness's `session_from_capture`, `classify`, `census`, `shell_tools` | the same on `harness.get(name).dialect` |
+| `CaseRef.of(case, ...)` | `case.ref(...)` |
+
 ----
 
 ## What it does not do
