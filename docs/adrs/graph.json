@@ -1199,6 +1199,20 @@
     },
     {
       "data": {
+        "id": "ADR-0081",
+        "label": "0081",
+        "parent": "group-collection",
+        "colour": "#4d7c0f",
+        "file": "0081-the-default-output-rate-limit-is-40.md",
+        "title": "The default output-rate limit is 40, so the apex tier stays out of the default matrix",
+        "description": "The default output-rate limit is 40, so the apex tier stays out of the default matrix",
+        "status": "accepted",
+        "group": "collection",
+        "tags": "collection, pricing"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -2749,6 +2763,16 @@
     },
     {
       "data": {
+        "id": "ADR-0058-superseded_by-ADR-0081",
+        "source": "ADR-0058",
+        "target": "ADR-0081",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded by\""
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0059-supersedes-ADR-0057",
         "source": "ADR-0059",
         "target": "ADR-0057",
@@ -3285,6 +3309,16 @@
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0081-supersedes-ADR-0058",
+        "source": "ADR-0081",
+        "target": "ADR-0058",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes\""
       }
     }
   ],

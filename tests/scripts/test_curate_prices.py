@@ -168,10 +168,10 @@ def test_generations_compare_numerically_not_as_text() -> None:
     assert cp.generation("6") > cp.generation("5.6") and cp.generation("5.6") == (5, 6)
 
 
-def test_a_legal_configuration_fits_the_model_grammar() -> None:
+def test_a_domain_configuration_fits_the_model_grammar() -> None:
     entry = FEED["gpt-6-astra"]
-    rows, unpriced, unrecognised = cp.select({"gpt-6-astra-law": entry})
-    assert [(r.harness, r.model) for r in rows] == [("codex", "gpt-6-astra-law")]
+    rows, unpriced, unrecognised = cp.select({"gpt-6-astra-law": entry, "gpt-6.2-sol-healthcare": entry})
+    assert [(r.harness, r.model) for r in rows] == [("codex", "gpt-6-astra-law"), ("codex", "gpt-6.2-sol-healthcare")]
     assert unpriced == unrecognised == []
 
 

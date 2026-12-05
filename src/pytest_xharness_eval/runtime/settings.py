@@ -59,7 +59,7 @@ DEFAULT_CACHE_DIR = ".xharness_eval_cache"
 #: The plugin default matrix sweeps only models whose output rate is below this, in USD per
 #: million tokens (ADR 0058). At 50 it leaves out today's apex models (Fable, Astra) and
 #: keeps every other catalogued one; a project raises it to opt in to the cost.
-DEFAULT_OUTPUT_RATE_LIMIT = 50.0
+DEFAULT_OUTPUT_RATE_LIMIT = 40.0
 
 # pytest's own config files, in the order it consults them (rootdir discovery).
 _CONFIG_FILES = ("pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")
