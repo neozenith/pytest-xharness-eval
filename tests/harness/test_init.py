@@ -17,13 +17,14 @@ from pytest_xharness_eval import (
     Usage,
 )
 from pytest_xharness_eval import harness as harnesses
-from pytest_xharness_eval.derive import skillcov
 from pytest_xharness_eval.harness import claude as claude_harness
 from pytest_xharness_eval.harness import codex as codex_harness
 from pytest_xharness_eval.model import matrix as mx
 from pytest_xharness_eval.model.layout import SessionDir
 from pytest_xharness_eval.model.registry import Shells
 from tests.support import _result, _skill
+from xharness_analysis.derive import skillcov
+from xharness_analysis.dialect.base import Dialect
 
 
 def test_an_unregistered_harness_fails_loudly_rather_than_defaulting() -> None:
@@ -41,30 +42,48 @@ def test_each_harness_renders_the_rung_in_its_own_dialect() -> None:
     assert claude_harness.effort_argv(None) == [] and codex_harness.effort_argv(None) == []
 
 
-class _ProbeHarness(harnesses.Harness):
-    """A third harness that exists only to prove one is reachable without editing anything.
+class _ProbeDialect(Dialect):
+    """How the probe CLI's log reads: its own record kinds and shell vocabulary.
 
-    It deliberately cannot run: ADR 0002 forbids faking a CLI, its subprocess or its
-    session log, and nothing here does. ``run`` and ``session_from_capture`` raise, and
-    the test asserts they are never reached -- what is exercised is registration and
-    dispatch, which is what a new provider actually has to plug into.
+    ``session_from_capture`` raises, and the test asserts it is never reached: ADR 0002
+    forbids faking a session log, and nothing here does.
     """
 
     name = "probe"
     shell_tools = frozenset({"Terminal"})
     persistent_shells = frozenset({"Terminal"})
 
+    def session_from_capture(self, session: SessionDir, stored: dict[str, Any]) -> Any:
+        raise NotImplementedError("the probe dialect has no log to replay")
+
+    def classify_record(self, rec: dict[str, Any]) -> str:
+        return f"probe/{rec.get('kind') or 'unknown'}"
+
+    def native_logs(self, home: Path) -> list[Path]:
+        return []
+
+    def recognises(self, log: Path, first: dict[str, Any]) -> bool:
+        return False
+
+    def session_from_native(self, log: Path) -> Any:
+        raise NotImplementedError("the probe dialect has no log to read")
+
+
+class _ProbeHarness(harnesses.Harness):
+    """A third harness that exists only to prove one is reachable without editing anything.
+
+    It deliberately cannot run: ADR 0002 forbids faking a CLI or its subprocess. ``run``
+    raises, and the test asserts it is never reached -- what is exercised is registration
+    and dispatch, which is what a new provider actually has to plug into.
+    """
+
+    dialect = _ProbeDialect()
+
     def invoke(self, *, skill: str, task: str) -> str:
         return f"probe:{skill} {task}"
 
     def run(self, **kwargs: object) -> RunResult:  # type: ignore[override]
         raise NotImplementedError("the probe harness never invokes anything")
-
-    def session_from_capture(self, session: SessionDir, stored: dict[str, Any]) -> Any:
-        raise NotImplementedError("the probe harness has no dialect to replay")
-
-    def classify_record(self, rec: dict[str, Any]) -> str:
-        return f"probe/{rec.get('kind') or 'unknown'}"
 
 
 @pytest.fixture
@@ -87,9 +106,9 @@ def test_a_third_harness_needs_no_edit_outside_its_own_module(probe_harness: har
     assert mx.expand(["probe/some-model"]) == [Cell(harness="probe", model="some-model")]
 
     # Classification is the harness's own, not a fall-through to Codex.
-    assert probe_harness.classify({"kind": "widget"}) == "probe/widget"
-    assert probe_harness.classify("not a record") == "probe/unknown"  # type: ignore[arg-type]
-    assert probe_harness.census([{"kind": "widget"}, {"kind": "widget"}, {}]) == {
+    assert probe_harness.dialect.classify({"kind": "widget"}) == "probe/widget"
+    assert probe_harness.dialect.classify("not a record") == "probe/unknown"  # type: ignore[arg-type]
+    assert probe_harness.dialect.census([{"kind": "widget"}, {"kind": "widget"}, {}]) == {
         "probe/unknown": 1,
         "probe/widget": 2,
     }

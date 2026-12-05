@@ -23,7 +23,6 @@ from pytest_xharness_eval import (
     evalcase,
     harness,
 )
-from pytest_xharness_eval.derive import skillcov
 from pytest_xharness_eval.emit.metrics import CellMetrics
 from pytest_xharness_eval.model.generators import Table
 from pytest_xharness_eval.model.layout import CacheLayout
@@ -33,6 +32,7 @@ from pytest_xharness_eval.plugin import cell as cellrun
 from pytest_xharness_eval.runtime import settings
 from pytest_xharness_eval.runtime.plan import CellPlan
 from tests.support import _late_transcript, _result, _skill, _unfoldable
+from xharness_analysis.derive import skillcov
 
 
 def eval_ok(output: CaseOutput) -> None:

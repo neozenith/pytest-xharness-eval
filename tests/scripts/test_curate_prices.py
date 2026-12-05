@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING
 import pytest
 
 # Our Libraries
-from pytest_xharness_eval.derive import pricing
-from pytest_xharness_eval.derive.catalogue import load_catalogue
+from xharness_analysis.derive import pricing
+from xharness_analysis.derive.catalogue import load_catalogue
 
 if TYPE_CHECKING:
     # Standard Library
@@ -168,10 +168,10 @@ def test_generations_compare_numerically_not_as_text() -> None:
     assert cp.generation("6") > cp.generation("5.6") and cp.generation("5.6") == (5, 6)
 
 
-def test_a_legal_configuration_fits_the_model_grammar() -> None:
+def test_a_domain_configuration_fits_the_model_grammar() -> None:
     entry = FEED["gpt-6-astra"]
-    rows, unpriced, unrecognised = cp.select({"gpt-6-astra-law": entry})
-    assert [(r.harness, r.model) for r in rows] == [("codex", "gpt-6-astra-law")]
+    rows, unpriced, unrecognised = cp.select({"gpt-6-astra-law": entry, "gpt-6.2-sol-healthcare": entry})
+    assert [(r.harness, r.model) for r in rows] == [("codex", "gpt-6-astra-law"), ("codex", "gpt-6.2-sol-healthcare")]
     assert unpriced == unrecognised == []
 
 
@@ -286,7 +286,7 @@ def nova_catalogued(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         + '\n[codex.models."gpt-6-nova"]\nline = "nova"\ntier = 2\nreleased = 2026-10-06\n',
         encoding="utf-8",
     )
-    monkeypatch.setattr("pytest_xharness_eval.derive.catalogue.MODELS_FILE", catalogue_file)
+    monkeypatch.setattr("xharness_analysis.derive.catalogue.MODELS_FILE", catalogue_file)
     return catalogue_file
 
 
@@ -369,7 +369,7 @@ def test_an_excluded_release_is_priced_but_not_catalogued(
         .replace('"gpt-5.6-cyber" = "gated"', '"gpt-5.6-cyber" = "gated"\n"gpt-6-nova" = "gated"'),
         encoding="utf-8",
     )
-    monkeypatch.setattr("pytest_xharness_eval.derive.catalogue.MODELS_FILE", catalogue_file)
+    monkeypatch.setattr("xharness_analysis.derive.catalogue.MODELS_FILE", catalogue_file)
     feed = tmp_path / "feed.json"
     feed.write_text(json.dumps(_feed_from_bundled(prices_dir, NOVA)), encoding="utf-8")
     assert cp.main(["--feed", str(feed), "--date", "2099-01-01"]) == 0
@@ -401,7 +401,7 @@ def test_an_empty_prices_directory_bootstraps_the_first_record(tmp_path: Path, m
     feed = tmp_path / "feed.json"
     # A feedless harness's credit rows cannot come from the feed, so a bootstrap from nothing
     # refuses while one is catalogued (ADR 0078); the feed-priced catalogue bootstraps alone.
-    bundled = (Path(cp.__file__).parents[2] / "src/pytest_xharness_eval/derive/prices/models.toml").read_text()
+    bundled = (pricing.PRICES_DIR / "models.toml").read_text()
     catalogue_file = tmp_path / "models.toml"
     catalogue_file.write_text(bundled.split("\n[kiro]")[0], encoding="utf-8")
     source = json.loads(json.dumps(FEED))
@@ -417,7 +417,7 @@ def test_an_empty_prices_directory_bootstraps_the_first_record(tmp_path: Path, m
     feed.write_text(json.dumps(source), encoding="utf-8")
     with pytest.raises(pricing.PricingError, match="kiro/claude-haiku-5.5"):
         cp.main(["--feed", str(feed), "--date", "2026-09-29"])
-    monkeypatch.setattr("pytest_xharness_eval.derive.catalogue.MODELS_FILE", catalogue_file)
+    monkeypatch.setattr("xharness_analysis.derive.catalogue.MODELS_FILE", catalogue_file)
     assert cp.main(["--feed", str(feed), "--date", "2026-09-29"]) == 0
     assert [p.name for p in empty.iterdir()] == ["prices-20260929.toml"]
 

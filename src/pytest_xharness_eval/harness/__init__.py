@@ -34,9 +34,10 @@ from pytest_xharness_eval.harness.base import (
     spawn,
     unregister,
 )
-from pytest_xharness_eval.harness.claude import CLAUDE, ClaudeHarness, ClaudeSessionLog
-from pytest_xharness_eval.harness.codex import CODEX, CodexHarness, CodexSessionLog
-from pytest_xharness_eval.harness.kiro import KIRO, KiroHarness, KiroSessionLog
+from pytest_xharness_eval.harness.claude import CLAUDE, ClaudeHarness
+from pytest_xharness_eval.harness.codex import CODEX, CodexHarness
+from pytest_xharness_eval.harness.kiro import KIRO, KiroHarness
+from xharness_analysis.dialect import ClaudeSessionLog, CodexSessionLog, KiroSessionLog
 
 __all__ = [
     "CLAUDE",

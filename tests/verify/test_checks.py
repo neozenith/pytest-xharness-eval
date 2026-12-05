@@ -31,7 +31,7 @@ def rollout(tmp_path: Path) -> CaseOutput:
     session = SessionDir(capture)
     stored = {"envelope": {}, "session_id": "sid1", "final_text": ""}
     agent = harness.get("claude")
-    result = agent.session_from_capture(session, stored).to_result(workspace, ["a.md"])
+    result = agent.dialect.session_from_capture(session, stored).to_result(workspace, ["a.md"])
     result.session_log = str(session.log)
     pricing.price(result, pricing.load_table(rows=PRICE_ROWS), RUN_DATE)
     result.skill_coverage = skillcov.annotate(SKILL, skillcov.catalog(skill_tree(tmp_path / "skill")), result)

@@ -114,7 +114,7 @@
         "file": "0003-runresult-is-a-stdlib-dataclass.md",
         "title": "RunResult is a stdlib dataclass serialised to JSON",
         "description": "RunResult is a stdlib dataclass serialised to JSON",
-        "status": "accepted",
+        "status": "superseded",
         "group": "architecture",
         "tags": "architecture"
       }
@@ -1171,9 +1171,61 @@
     },
     {
       "data": {
+        "id": "ADR-0079",
+        "label": "0079",
+        "parent": "group-packaging",
+        "colour": "#7c3aed",
+        "file": "0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md",
+        "title": "Log analysis and costing is a workspace package released in lockstep with the plugin",
+        "description": "Log analysis and costing is a workspace package released in lockstep with the plugin",
+        "status": "accepted",
+        "group": "packaging",
+        "tags": "packaging, architecture"
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0080",
+        "label": "0080",
+        "parent": "group-accounting",
+        "colour": "#ea580c",
+        "file": "0080-a-subagent-interval-is-its-observed-transcript-span.md",
+        "title": "A subagent's interval is its observed transcript span",
+        "description": "A subagent's interval is its observed transcript span",
+        "status": "accepted",
+        "group": "accounting",
+        "tags": "accounting, evidence"
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0081",
+        "label": "0081",
+        "parent": "group-collection",
+        "colour": "#4d7c0f",
+        "file": "0081-the-default-output-rate-limit-is-40.md",
+        "title": "The default output-rate limit is 40, so the apex tier stays out of the default matrix",
+        "description": "The default output-rate limit is 40, so the apex tier stays out of the default matrix",
+        "status": "accepted",
+        "group": "collection",
+        "tags": "collection, pricing"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded by\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0003-superseded_by-ADR-0079",
+        "source": "ADR-0003",
+        "target": "ADR-0079",
         "label": "superseded by",
         "relation": "superseded_by",
         "note": "the record's status line says \"superseded by\""
@@ -2711,6 +2763,16 @@
     },
     {
       "data": {
+        "id": "ADR-0058-superseded_by-ADR-0081",
+        "source": "ADR-0058",
+        "target": "ADR-0081",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded by\""
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0059-supersedes-ADR-0057",
         "source": "ADR-0059",
         "target": "ADR-0057",
@@ -3187,6 +3249,76 @@
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-supersedes-ADR-0003",
+        "source": "ADR-0079",
+        "target": "ADR-0003",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-extends-ADR-0017",
+        "source": "ADR-0079",
+        "target": "ADR-0017",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-extends-ADR-0034",
+        "source": "ADR-0079",
+        "target": "ADR-0034",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0079-extends-ADR-0039",
+        "source": "ADR-0079",
+        "target": "ADR-0039",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0080-extends-ADR-0072",
+        "source": "ADR-0080",
+        "target": "ADR-0072",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0080-extends-ADR-0079",
+        "source": "ADR-0080",
+        "target": "ADR-0079",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0081-supersedes-ADR-0058",
+        "source": "ADR-0081",
+        "target": "ADR-0058",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes\""
       }
     }
   ],

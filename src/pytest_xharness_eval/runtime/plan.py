@@ -7,7 +7,7 @@ prompt each harness is sent -- is settled at collection and frozen here, so the 
 the dry-run preview and the live run read one value rather than each re-deriving a part.
 
 The plan lives in ``runtime/`` because it is built from :class:`~.settings.Settings` and
-names a :class:`~pytest_xharness_eval.derive.skillcov.SkillFile` and a harness's prompt
+names a :class:`~xharness_analysis.derive.skillcov.SkillFile` and a harness's prompt
 rendering: ``model/`` may name neither ``derive/`` nor ``harness/`` (ADR 0039), and the
 plugin entry point is above every layer that might want to build one, a replay included.
 """
@@ -20,17 +20,17 @@ from typing import TYPE_CHECKING
 
 # Our Libraries
 from pytest_xharness_eval import harness
-from pytest_xharness_eval.model.runresult import CaseRef
 
 if TYPE_CHECKING:
     # Standard Library
     from pathlib import Path
 
     # Our Libraries
-    from pytest_xharness_eval.derive.skillcov import SkillFile
     from pytest_xharness_eval.model.case import EvalCase
     from pytest_xharness_eval.model.matrix import Cell
     from pytest_xharness_eval.model.scenario import Scenario
+    from xharness_analysis.derive.skillcov import SkillFile
+    from xharness_analysis.runresult import CaseRef
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -90,8 +90,7 @@ class CellPlan:
     @property
     def case_ref(self) -> CaseRef:
         """The case reference this cell's result carries: the case, its scenario, the subject's version."""
-        return CaseRef.of(
-            self.case,
+        return self.case.ref(
             self.suite,
             self.prompt,
             subject=self.subject,

@@ -8,6 +8,7 @@ status: accepted
 status_note: |-
   accepted, 2026-10-06.
   Refines [0015](0015-harness-is-the-axis-and-the-project-owns-the-matrix.md) (the project owns the matrix) and [0010](0010-matrix-options-and-dry-run.md) (the matrix is the spend dial) with how the plugin default is chosen.
+  The default value of 50 is superseded by [0081](0081-the-default-output-rate-limit-is-40.md): the default limit is 40, so the $40 apex models stay out.
 accepted_on: '2026-10-06'
 last_changed_on: '2026-10-06'
 group: collection
@@ -24,6 +25,9 @@ relates_to:
 - relation: extends
   target: ADR-0010
   note: the record's status line says "refines"
+- relation: superseded_by
+  target: ADR-0081
+  note: the record's status line says "superseded by"
 body:
   context: |-
     The plugin default matrix was a hand-kept list of six models that had to move with the price records.

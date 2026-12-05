@@ -6,8 +6,8 @@ from pathlib import Path
 
 # Our Libraries
 from pytest_xharness_eval.emit.unfolded import UnfoldedRecord
-from pytest_xharness_eval.model.runresult import CaseRef
 from tests.support import _unfoldable
+from xharness_analysis.runresult import CaseRef
 
 
 def test_the_record_keeps_the_refusal_and_what_a_later_fold_needs(tmp_path: Path) -> None:

@@ -106,7 +106,7 @@ class SessionDir:
 
     @property
     def result(self) -> Path:
-        """The normalised :class:`~pytest_xharness_eval.model.runresult.RunResult`."""
+        """The normalised :class:`~xharness_analysis.runresult.RunResult`."""
         return self.path / RESULT_NAME
 
     @property

@@ -1,0 +1,294 @@
+{
+  "api_duration_ms": 14874,
+  "baseline_tokens": 0,
+  "cache_read_share": null,
+  "calls": [
+    {
+      "at": "2026-11-12T04:45:25.255Z",
+      "context_pct": null,
+      "context_tokens": 0,
+      "executed": [],
+      "latency_ms": null,
+      "n": 1,
+      "output_tokens_per_sec": null,
+      "records": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "results_in": [
+        {
+          "chars": 514,
+          "content": "Skill directory: /home/user/play/pytest-xharness-eval/tmp/kiro-smoke/.xharness_eval_cache/build/eval_stamp-kiro-claude-haiku-5.5.kiro/kiro_home/skills/stamp\nRelative paths in this skill (e.g. references/, scripts/) resolve against that directory; read them with absolute paths.\n\n\n# Stamp\n\nCreate a file named `STAMP.txt` in the current working directory. Its first line is exactly\n`stamped-by-skill:7f3a`. Its second line is the word the user gave, in lowercase.\n\nWrite nothing else and change no other file.\n",
+          "id": "toolu_bdrk_014XMt5axf8LkGQmSGnVKBP6",
+          "tool": "disclose_context"
+        },
+        {
+          "chars": 144,
+          "content": "Created the /home/user/play/pytest-xharness-eval/tmp/kiro-smoke/.xharness_eval_cache/build/eval_stamp-kiro-claude-haiku-5.5/STAMP.txt file.",
+          "id": "toolu_bdrk_01Msjm877hi3D1yXUwMrvhVY",
+          "tool": "fs_write"
+        }
+      ],
+      "stop_reason": "end_turn",
+      "text": "I created `STAMP.txt` in the workspace root. It has two lines: `stamped-by-skill:7f3a` and `banana`. No other files were changed.",
+      "thinking": "The user ran /stamp Banana, which matches the \"stamp\" skill for writing a STAMP.txt file recording the word\u2014I need to disclose this context first to activate it.\nLowercasing \"Banana\" to \"banana\", I'll write STAMP.txt in the workspace root with the content \"stamped-by-skill:7f3a\" followed by \"banana\" on the next line.",
+      "tools": [
+        {
+          "duration_ms": 22,
+          "ended_at": "2026-11-12T04:45:16.792Z",
+          "id": "toolu_bdrk_014XMt5axf8LkGQmSGnVKBP6",
+          "input": {
+            "name": "stamp"
+          },
+          "name": "disclose_context",
+          "started_at": "2026-11-12T04:45:16.770Z",
+          "summary": "{\"name\": \"stamp\"}"
+        },
+        {
+          "duration_ms": 0,
+          "ended_at": "2026-11-12T04:45:22.573Z",
+          "id": "toolu_bdrk_01Msjm877hi3D1yXUwMrvhVY",
+          "input": {
+            "path": "/home/user/play/pytest-xharness-eval/tmp/kiro-smoke/.xharness_eval_cache/build/eval_stamp-kiro-claude-haiku-5.5/STAMP.txt",
+            "text": "stamped-by-skill:7f3a\nbanana\n"
+          },
+          "name": "fs_write",
+          "started_at": "2026-11-12T04:45:22.573Z",
+          "summary": "/home/user/play/pytest-xharness-eval/tmp/kiro-smoke/.xharness_eval_cache/build/eval_stamp-kiro-claude-haiku-5.5/STA"
+        }
+      ],
+      "usage": {
+        "cache_read_tokens": 0,
+        "cache_write_1h_tokens": 0,
+        "cache_write_5m_tokens": 0,
+        "cache_write_tokens": 0,
+        "credits": 0.03772158407960199,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "reasoning_tokens": 0
+      }
+    }
+  ],
+  "case": {
+    "fixture": "seed",
+    "kind": "skill",
+    "name": "eval_stamp",
+    "prompt": "/stamp Banana",
+    "scenario": null,
+    "scenario_fingerprint": null,
+    "scenario_params": {},
+    "skill": "stamp",
+    "subject_version": "9eb6456b5719",
+    "suite": "skills/stamp/evals/eval_stamp.py",
+    "task": "Banana"
+  },
+  "compactions": 0,
+  "context_window": null,
+  "context_window_pct": null,
+  "cost_by_tier": {
+    "cache_read": 0.0,
+    "cache_write_1h": 0.0,
+    "cache_write_5m": 0.0,
+    "credits": 0.001509,
+    "input": 0.0,
+    "output": 0.0
+  },
+  "cost_status": "priced",
+  "duration_ms": 14874,
+  "effort": null,
+  "envelope": {},
+  "estimated_cost_usd": 0.001509,
+  "exit_code": 0,
+  "family_tier": 1,
+  "files_written": [
+    "STAMP.txt"
+  ],
+  "final_context_pct": null,
+  "final_context_tokens": 0,
+  "final_text": "I created `STAMP.txt` in the workspace root. It has two lines: `stamped-by-skill:7f3a` and `banana`. No other files were changed.",
+  "harness": "kiro",
+  "harness_reported_cost_usd": null,
+  "idle_before_timeout_s": null,
+  "line": "haiku",
+  "long_context_calls": 0,
+  "model": "claude-haiku-5.5",
+  "output_tokens_per_sec": 0.0,
+  "output_tokens_per_sec_by_model": {},
+  "peak_context_tokens": 0,
+  "rates_applied": {
+    "applied_at": "2026-11-12T04:49:08+00:00",
+    "cache_read": 0.0,
+    "cache_write": 0.0,
+    "cache_write_12h": null,
+    "cache_write_1h": 0.0,
+    "credit": 0.04,
+    "credit_unit": "usd_per_credit",
+    "effective_from": "2026-11-09",
+    "effective_to": null,
+    "harness": "kiro",
+    "input": 0.0,
+    "long_context": null,
+    "model": "claude-haiku-5.5",
+    "output": 0.0,
+    "source": "/home/user/play/pytest-xharness-eval/src/pytest_xharness_eval/derive/prices/prices-20261109.toml",
+    "unit": "usd_per_mtok"
+  },
+  "reasoning_share": null,
+  "record_kinds": {
+    "kiro/agent_note": 1,
+    "kiro/assistant/reasoning": 2,
+    "kiro/assistant/say": 1,
+    "kiro/interaction_resolved": 2,
+    "kiro/pending_interaction": 2,
+    "kiro/session_event/session_pause": 1,
+    "kiro/session_metadata": 3,
+    "kiro/session_start": 1,
+    "kiro/tool_call": 2,
+    "kiro/tool_result": 2,
+    "kiro/turn_end": 1,
+    "kiro/turn_start": 1,
+    "kiro/usage_summary": 1,
+    "kiro/user": 1
+  },
+  "released": "2026-10-07",
+  "reported_model_usage": {},
+  "reported_turns": 1,
+  "reported_usage": {
+    "requests": 3
+  },
+  "session_id": "sess_b969b48b-e6a0-4f12-9565-50f8f991aefe",
+  "session_log": "tmp/kiro-smoke/.xharness_eval_cache/results/stamp/kiro/claude-haiku-5.5/20261112T044506Z/sess_b969b48b-e6a0-4f12-9565-50f8f991aefe/log.jsonl",
+  "skill_coverage": {
+    "files": [
+      {
+        "bytes": 353,
+        "ignored": false,
+        "kind": "doc",
+        "loaded": [
+          1
+        ],
+        "path": "SKILL.md",
+        "run": [],
+        "sha256": "a1029b284595ff91d882c2bcb91d56f97d70c59876c1da1b5d294dadcddb378d"
+      }
+    ],
+    "loaded": [
+      "SKILL.md"
+    ],
+    "not_loaded": [],
+    "not_run": [],
+    "run": [],
+    "skill": "stamp",
+    "summary": {
+      "assets": 0,
+      "docs": 1,
+      "files": 1,
+      "ignored": 0,
+      "loaded": 1,
+      "run": 0,
+      "scripts": 0,
+      "tests": 0
+    }
+  },
+  "skill_use": {
+    "cache_rereads": 0,
+    "context_cost_usd": 0,
+    "duration_ms": 0,
+    "events": [
+      {
+        "access": "loaded",
+        "context_cost_usd": 0,
+        "duration_ms": 22,
+        "issuing_cost_usd": 0.0,
+        "path": "SKILL.md",
+        "started_at": "2026-11-12T04:45:16.770Z",
+        "thread": "",
+        "tool": "disclose_context",
+        "tool_id": "toolu_bdrk_014XMt5axf8LkGQmSGnVKBP6",
+        "turn": 1
+      }
+    ],
+    "issuing_cost_usd": 0.0,
+    "last_at": "2026-11-12T04:45:16.770Z",
+    "last_turn": 1,
+    "skill": "stamp",
+    "tool_calls": 1,
+    "trigger": "prompt",
+    "triggered_at": "2026-11-12T04:45:25.255Z",
+    "triggered_turn": 1
+  },
+  "subagent_cost_share": 0.0,
+  "subagent_token_share": null,
+  "subagents": [],
+  "timed_out_after_s": null,
+  "tool_calls": {
+    "disclose_context": 1,
+    "fs_write": 1
+  },
+  "tool_costs": [
+    {
+      "cache_rereads": 0,
+      "context_cost_usd": 0,
+      "duration_ms": 22,
+      "ended_at": "2026-11-12T04:45:16.792Z",
+      "id": "toolu_bdrk_014XMt5axf8LkGQmSGnVKBP6",
+      "issuing_cost_usd": 0.0,
+      "name": "disclose_context",
+      "result_tokens": 0,
+      "started_at": "2026-11-12T04:45:16.770Z",
+      "summary": "{\"name\": \"stamp\"}",
+      "thread": "",
+      "trace": [],
+      "turn": 1
+    },
+    {
+      "cache_rereads": 0,
+      "context_cost_usd": 0,
+      "duration_ms": 0,
+      "ended_at": "2026-11-12T04:45:22.573Z",
+      "id": "toolu_bdrk_01Msjm877hi3D1yXUwMrvhVY",
+      "issuing_cost_usd": 0.0,
+      "name": "fs_write",
+      "result_tokens": 0,
+      "started_at": "2026-11-12T04:45:22.573Z",
+      "summary": "/home/user/play/pytest-xharness-eval/tmp/kiro-smoke/.xharness_eval_cache/build/eval_stamp-kiro-claude-haiku-5.5/STA",
+      "thread": "",
+      "trace": [],
+      "turn": 1
+    }
+  ],
+  "treatment": null,
+  "ttft_ms": null,
+  "turns": 1,
+  "usage": {
+    "accumulative_billed_tokens": 0,
+    "cache_read_tokens": 0,
+    "cache_write_1h_tokens": 0,
+    "cache_write_5m_tokens": 0,
+    "cache_write_tokens": 0,
+    "credits": 0.03772158407960199,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0
+  },
+  "workspace": "/home/user/play/pytest-xharness-eval/tmp/kiro-smoke/.xharness_eval_cache/build/eval_stamp-kiro-claude-haiku-5.5"
+}

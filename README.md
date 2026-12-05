@@ -5,7 +5,7 @@
     <a href="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/cicd.yml"><img src="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/cicd.yml/badge.svg" alt="CICD Checks"></a>
     <a href="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/publish.yml"><img src="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/publish.yml/badge.svg" alt="Build Status"></a>
     <!-- coverage-badge -->
-    <img src="https://img.shields.io/badge/coverage-97%25-brightgreen.svg" alt="Coverage">
+    <img src="https://img.shields.io/badge/coverage-98%25-brightgreen.svg" alt="Coverage">
     <!-- coverage-badge -->
 </p>
 <p align="center">
@@ -112,16 +112,16 @@ with `--dry-run` before a sweep. The design rationale lives in
 
    ```text
    xharness-eval: skills root = /repo/skills, cache = /repo/.xharness_eval_cache
-   xharness-eval: matrix = plugin default (13 of 22 catalogued models, output rate below $50/MTok; credit-metered models only when named); a case's models= overrides it
-   collected 13 items
-   skills/<skill>/evals/eval_<case>.py sssssssssssss
+   xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok; credit-metered models only when named); a case's models= overrides it
+   collected 14 items
+   skills/<skill>/evals/eval_<case>.py ssssssssssssss
 
    ============================ agent eval report ============================
      dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[claude/claude-haiku-4-5-20251001]
      dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[claude/claude-haiku-5-5]
      ...
-     dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[codex/gpt-6.1-sol]
-     total spend: $0.0000 across 13 cell(s)
+     dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[codex/gpt-6.2-sol]
+     total spend: $0.0000 across 14 cell(s)
      report: /repo/.xharness_eval_cache/report/report.json
    ```
 
@@ -355,15 +355,15 @@ project's `xharness_matrix` ini key, and the plugin's bundled default. The repor
 header names which one applied.
 
 The bundled default is every model in the **model catalogue** whose output rate is below
-`xharness_output_rate_limit` (default `50` USD per million tokens). Today that keeps every
+`xharness_output_rate_limit` (default `40` USD per million tokens). Today that keeps every
 catalogued model except the apex ones, Fable and Astra. Raise the limit to opt in to their
 cost, or name them in `xharness_matrix` or a case's `models=`, which the limit never filters
-(ADR 0058). Preview the default with `--dry-run` before a first paid run.
+(ADR 0058, ADR 0081). Preview the default with `--dry-run` before a first paid run.
 
 ### The model catalogue
 
 Every supported model is listed in one config file,
-[`src/pytest_xharness_eval/derive/prices/models.toml`](src/pytest_xharness_eval/derive/prices/models.toml),
+[`packages/xharness-analysis/src/xharness_analysis/derive/prices/models.toml`](packages/xharness-analysis/src/xharness_analysis/derive/prices/models.toml),
 beside the dated price records. Each model carries three facts that every record stores
 (ADR 0057, ADR 0059):
 
@@ -384,7 +384,7 @@ is spent. Add a new model before a plugin release with one ini line:
 
 ```ini
 xharness_models =
-    codex/gpt-6.2-sol: line=sol tier=3 released=2026-10-20
+    codex/gpt-6.3-sol: line=sol tier=3 released=2027-01-20
 ```
 
 Each harness's `excluded` table names the priced models the catalogue leaves out on purpose,
@@ -408,7 +408,7 @@ The ini keys, paths relative to pytest's rootdir:
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `xharness_matrix` | (plugin default) | Project matrix: `harness/model` or `harness/model/effort` entries every case sweeps unless it sets `models=` |
-| `xharness_output_rate_limit` | `50` | The plugin default matrix sweeps only catalogued models whose output rate, in USD per million tokens, is below this. Raise it to opt in to apex models (ADR 0058) |
+| `xharness_output_rate_limit` | `40` | The plugin default matrix sweeps only catalogued models whose output rate, in USD per million tokens, is below this. Raise it to opt in to apex models (ADR 0058, ADR 0081) |
 | `xharness_price_feed` | LiteLLM's feed | Where a model with no price row is priced live from at collection: a URL or a local path (ADR 0060) |
 | `xharness_models` | (none) | Model catalogue rows that add or correct a model before a plugin release: `<harness>/<model>: line=<line> tier=<n> released=YYYY-MM-DD [effort=false]`; `effort=false` marks a model whose CLI ignores a reasoning rung, so a matrix entry naming one is refused (ADR 0057, ADR 0063) |
 | `xharness_treatments` | (none) | Treatment names under each suite's `evals/treatments/`, swept beside the untreated control unless a case sets `treatments=` (ADR 0055) |
@@ -451,7 +451,7 @@ call. State that tier with `long_context_above` and the `long_*` keys. Every cal
 priced on its own prompt, from the per-call ledger, so one long call in a run is billed
 correctly beside many short ones (ADR 0051).
 
-The bundled rates are dated records, one `derive/prices/prices-YYYYMMDD.toml` per
+The bundled rates are dated records, one `xharness_analysis/derive/prices/prices-YYYYMMDD.toml` per
 interval, curated from LiteLLM's feed with `make prices`. Every run is priced from the
 record in effect on the day it ran, so a replay reproduces the bill it had then. Each
 estimate's `rates_applied` names the record, its interval and any long-context tier,
@@ -487,6 +487,31 @@ One cell flows left to right: a case is expanded into cells, each cell gets a fr
 workspace, the CLI runs, its own log is located and normalised, priced, graded, and
 reported. The hard part is the middle: the CLIs need different contracts to tie a
 verdict to the right log. [ARCHITECTURE.md](ARCHITECTURE.md) explains each.
+
+### Analysing sessions without running evals
+
+Folding, pricing and analysing a session log never needs pytest. That code lives in its
+own package, [`xharness-analysis`](packages/xharness-analysis/README.md), which this plugin
+depends on at exactly its own version (ADR 0079). Its `xharness-analysis` command reads
+captured sessions and the sessions Claude Code, Codex and Kiro leave on any machine:
+
+```sh
+uvx xharness-analysis analyse --latest 1 --pretty
+```
+
+Upgrading from a release before the split changes nothing on disk:
+`result.json`, `history.json` and the report keep their shape, and a cache built before it
+replays unchanged. The names `pytest_xharness_eval` exports at its top level (`RunResult`,
+`Usage`, `pricing`, `skillcov`, `normalise`, `records` and the rest) still resolve. Only
+imports of the moved modules by their old path change:
+
+| Before | After |
+|---|---|
+| `pytest_xharness_eval.model.runresult`, `.model.clock`, `.model.catalogue` | `xharness_analysis.runresult`, `.clock`, `.catalogue` |
+| `pytest_xharness_eval.derive.*` | `xharness_analysis.derive.*` |
+| `pytest_xharness_eval.harness.normalise`, `.threads`, `.records` | `xharness_analysis.dialect.normalise`, `.threads`, `.records` |
+| a harness's `session_from_capture`, `classify`, `census`, `shell_tools` | the same on `harness.get(name).dialect` |
+| `CaseRef.of(case, ...)` | `case.ref(...)` |
 
 ----
 

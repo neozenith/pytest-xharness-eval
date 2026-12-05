@@ -31,19 +31,21 @@ from __future__ import annotations
 from pytest_xharness_eval import emit as report
 from pytest_xharness_eval import verify as verify
 from pytest_xharness_eval.analyze import Analysis, Samples
-from pytest_xharness_eval.derive import pricing as pricing
-from pytest_xharness_eval.derive import skillcov as skillcov
-from pytest_xharness_eval.harness import normalise as normalise
-from pytest_xharness_eval.harness import records as records
 from pytest_xharness_eval.model import generators as generators
-from pytest_xharness_eval.model.case import CaseKind, EvalCase, evalcase
-from pytest_xharness_eval.model.catalogue import ModelSpec
+from pytest_xharness_eval.model.case import EvalCase, evalcase
 from pytest_xharness_eval.model.findings import Change, analyzer
 from pytest_xharness_eval.model.generators import Adversarial, Generated, Promoted, Table
 from pytest_xharness_eval.model.matrix import Cell
 from pytest_xharness_eval.model.output import CaseOutput, Seed
-from pytest_xharness_eval.model.runresult import (
+from pytest_xharness_eval.model.scenario import Draw, FixtureGenerator, GenerationContext, Scenario
+from xharness_analysis.catalogue import ModelSpec
+from xharness_analysis.derive import pricing as pricing
+from xharness_analysis.derive import skillcov as skillcov
+from xharness_analysis.dialect import normalise as normalise
+from xharness_analysis.dialect import records as records
+from xharness_analysis.runresult import (
     Call,
+    CaseKind,
     CaseRef,
     CostStatus,
     ExecutedCommand,
@@ -53,7 +55,6 @@ from pytest_xharness_eval.model.runresult import (
     ToolResult,
     Usage,
 )
-from pytest_xharness_eval.model.scenario import Draw, FixtureGenerator, GenerationContext, Scenario
 
 __all__ = [
     "Adversarial",

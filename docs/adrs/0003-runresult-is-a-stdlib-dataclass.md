@@ -4,15 +4,18 @@
 type: Architecture Decision
 title: RunResult is a stdlib dataclass serialised to JSON
 tags: [architecture]
-status: accepted
+status: superseded
 accepted_on: 2026-08-20
-last_changed_on: 2026-08-20
-generated: { by: human:neozenith, at: 2026-08-20T00:00:00Z }
+last_changed_on: 2026-11-30
+relates_to:
+  - { relation: superseded_by, target: ADR-0079 }
+generated: { by: human:neozenith, at: 2026-11-30T00:00:00Z }
 ---
 
 # 0003: RunResult is a stdlib dataclass serialised to JSON
 
-Status: accepted, 2026-08-20; JSON Schema file not yet written.
+Status: superseded by [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) on 2026-11-30, which keeps its stdlib dataclass and restates its dependency rule.
+accepted, 2026-08-20; JSON Schema file not yet written.
 
 ## Context
 

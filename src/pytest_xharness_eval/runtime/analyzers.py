@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING
 from pytest_xharness_eval import analyze
 from pytest_xharness_eval.analyze import Analysis, Samples
 from pytest_xharness_eval.emit.findings import AnalysisReport
-from pytest_xharness_eval.model.clock import now_iso
 from pytest_xharness_eval.model.suite import EvalSuite
+from xharness_analysis.clock import now_iso
 
 if TYPE_CHECKING:
     # Standard Library

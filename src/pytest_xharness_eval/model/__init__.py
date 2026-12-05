@@ -28,13 +28,16 @@ from __future__ import annotations
 
 # Our Libraries
 from pytest_xharness_eval.model.case import EvalCase, evalcase
-from pytest_xharness_eval.model.catalogue import Catalogue, ModelSpec
-from pytest_xharness_eval.model.clock import ms_between, now_iso
 from pytest_xharness_eval.model.documents import read_json_object
 from pytest_xharness_eval.model.layout import CacheLayout, LocatedSession, SessionDir
 from pytest_xharness_eval.model.matrix import Cell, catalogued, expand, known_harnesses, narrow
 from pytest_xharness_eval.model.registry import Shells
-from pytest_xharness_eval.model.runresult import (
+from pytest_xharness_eval.model.suite import EvalSuite, find_case, suites_under
+from pytest_xharness_eval.model.verdict import Verdict
+from pytest_xharness_eval.model.workspace import diff, materialise, snapshot
+from xharness_analysis.catalogue import Catalogue, ModelSpec
+from xharness_analysis.clock import ms_between, now_iso
+from xharness_analysis.runresult import (
     Call,
     CaseRef,
     CostStatus,
@@ -44,9 +47,6 @@ from pytest_xharness_eval.model.runresult import (
     ToolResult,
     Usage,
 )
-from pytest_xharness_eval.model.suite import EvalSuite, find_case, suites_under
-from pytest_xharness_eval.model.verdict import Verdict
-from pytest_xharness_eval.model.workspace import diff, materialise, snapshot
 
 __all__ = [
     "CacheLayout",

@@ -27,11 +27,11 @@ from typing import TYPE_CHECKING
 from pytest_xharness_eval import harness
 from pytest_xharness_eval.emit.metrics import Outcome
 from pytest_xharness_eval.model import workspace as ws
-from pytest_xharness_eval.model.clock import now_iso
 from pytest_xharness_eval.model.output import CaseOutput, Seed
 from pytest_xharness_eval.model.verdict import Verdict
 from pytest_xharness_eval.plugin.results import RECORD_KEY
 from pytest_xharness_eval.runtime import pipeline
+from xharness_analysis.clock import now_iso
 
 if TYPE_CHECKING:
     # Standard Library
@@ -44,9 +44,9 @@ if TYPE_CHECKING:
     # Our Libraries
     from pytest_xharness_eval.emit.metrics import CellMetrics
     from pytest_xharness_eval.model.layout import LocatedSession
-    from pytest_xharness_eval.model.runresult import RunResult
     from pytest_xharness_eval.runtime.plan import CellPlan
     from pytest_xharness_eval.runtime.settings import Settings
+    from xharness_analysis.runresult import RunResult
 
 # One UTC stamp per pytest session, exported so that xdist workers -- which are child
 # processes -- agree with the controller and a sweep's cells share one ``{run}`` level.

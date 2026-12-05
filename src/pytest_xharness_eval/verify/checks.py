@@ -23,15 +23,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 # Our Libraries
-from pytest_xharness_eval.model.runresult import CostStatus
+from xharness_analysis.runresult import CostStatus
 
 if TYPE_CHECKING:
     # Standard Library
     from collections.abc import Iterable
 
     # Our Libraries
-    from pytest_xharness_eval.derive.skillcov import SkillCoverage
     from pytest_xharness_eval.model.output import CaseOutput
+    from xharness_analysis.derive.skillcov import SkillCoverage
 
 
 # -- the evidence gate ------------------------------------------------------------------
