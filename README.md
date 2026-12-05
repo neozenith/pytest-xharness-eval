@@ -112,16 +112,16 @@ with `--dry-run` before a sweep. The design rationale lives in
 
    ```text
    xharness-eval: skills root = /repo/skills, cache = /repo/.xharness_eval_cache
-   xharness-eval: matrix = plugin default (13 of 22 catalogued models, output rate below $50/MTok; credit-metered models only when named); a case's models= overrides it
-   collected 13 items
-   evals/<skill>/eval_<case>.py sssssssssssss
+   xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok; credit-metered models only when named); a case's models= overrides it
+   collected 14 items
+   evals/<skill>/eval_<case>.py ssssssssssssss
 
    ============================ agent eval report ============================
      dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[claude/claude-haiku-4-5-20251001]
      dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[claude/claude-haiku-5-5]
      ...
-     dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[codex/gpt-6.1-sol]
-     total spend: $0.0000 across 13 cell(s)
+     dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[codex/gpt-6.2-sol]
+     total spend: $0.0000 across 14 cell(s)
      report: /repo/.xharness_eval_cache/report/report.json
    ```
 
@@ -355,10 +355,10 @@ project's `xharness_matrix` ini key, and the plugin's bundled default. The repor
 header names which one applied.
 
 The bundled default is every model in the **model catalogue** whose output rate is below
-`xharness_output_rate_limit` (default `50` USD per million tokens). Today that keeps every
+`xharness_output_rate_limit` (default `40` USD per million tokens). Today that keeps every
 catalogued model except the apex ones, Fable and Astra. Raise the limit to opt in to their
 cost, or name them in `xharness_matrix` or a case's `models=`, which the limit never filters
-(ADR 0058). Preview the default with `--dry-run` before a first paid run.
+(ADR 0058, ADR 0081). Preview the default with `--dry-run` before a first paid run.
 
 ### The model catalogue
 
@@ -384,7 +384,7 @@ is spent. Add a new model before a plugin release with one ini line:
 
 ```ini
 xharness_models =
-    codex/gpt-6.2-sol: line=sol tier=3 released=2026-10-20
+    codex/gpt-6.3-sol: line=sol tier=3 released=2027-01-20
 ```
 
 Each harness's `excluded` table names the priced models the catalogue leaves out on purpose,
@@ -408,7 +408,7 @@ The ini keys, paths relative to pytest's rootdir:
 | Key | Default | Purpose |
 |-----|---------|---------|
 | `xharness_matrix` | (plugin default) | Project matrix: `harness/model` or `harness/model/effort` entries every case sweeps unless it sets `models=` |
-| `xharness_output_rate_limit` | `50` | The plugin default matrix sweeps only catalogued models whose output rate, in USD per million tokens, is below this. Raise it to opt in to apex models (ADR 0058) |
+| `xharness_output_rate_limit` | `40` | The plugin default matrix sweeps only catalogued models whose output rate, in USD per million tokens, is below this. Raise it to opt in to apex models (ADR 0058, ADR 0081) |
 | `xharness_price_feed` | LiteLLM's feed | Where a model with no price row is priced live from at collection: a URL or a local path (ADR 0060) |
 | `xharness_models` | (none) | Model catalogue rows that add or correct a model before a plugin release: `<harness>/<model>: line=<line> tier=<n> released=YYYY-MM-DD [effort=false]`; `effort=false` marks a model whose CLI ignores a reasoning rung, so a matrix entry naming one is refused (ADR 0057, ADR 0063) |
 | `xharness_treatments` | (none) | Treatment names under each suite's `treatments/` (`evals/<skill>/treatments/`), swept beside the untreated control unless a case sets `treatments=` (ADR 0055) |

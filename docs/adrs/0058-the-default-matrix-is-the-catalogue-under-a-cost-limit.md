@@ -10,6 +10,7 @@ last_changed_on: 2026-10-06
 relates_to:
   - { relation: extends, target: ADR-0015 }
   - { relation: extends, target: ADR-0010 }
+  - { relation: superseded_by, target: ADR-0081 }
 generated: { by: human:neozenith, at: 2026-10-06T00:00:00Z }
 ---
 
@@ -17,6 +18,7 @@ generated: { by: human:neozenith, at: 2026-10-06T00:00:00Z }
 
 Status: accepted, 2026-10-06.
 Refines [0015](0015-harness-is-the-axis-and-the-project-owns-the-matrix.md) (the project owns the matrix) and [0010](0010-matrix-options-and-dry-run.md) (the matrix is the spend dial) with how the plugin default is chosen.
+The default value of 50 is superseded by [0081](0081-the-default-output-rate-limit-is-40.md): the default limit is 40, so the $40 apex models stay out.
 
 ## Context
 
