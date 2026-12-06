@@ -20,11 +20,11 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 # Our Libraries
-from pytest_xharness_eval.derive import catalogue, feed, pricing
-from pytest_xharness_eval.derive.catalogue import load_catalogue
 from pytest_xharness_eval.harness.base import DEFAULT_TIMEOUT_S
 from pytest_xharness_eval.model import matrix as mx
 from pytest_xharness_eval.model.layout import CacheLayout
+from xharness_analysis.derive import catalogue, feed, pricing
+from xharness_analysis.derive.catalogue import load_catalogue
 
 if TYPE_CHECKING:
     # Standard Library
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 
     # Our Libraries
     from pytest_xharness_eval.model.case import EvalCase
-    from pytest_xharness_eval.model.catalogue import Catalogue
+    from xharness_analysis.catalogue import Catalogue
 
 INI_SKILLS_DIR = "xharness_skills_dir"
 INI_EVALS_DIR = "xharness_evals_dir"

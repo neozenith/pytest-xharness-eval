@@ -19,8 +19,6 @@ from __future__ import annotations
 import pytest
 
 # Our Libraries
-from pytest_xharness_eval.derive import pricing
-from pytest_xharness_eval.derive.ignorerules import IgnoreRules
 from pytest_xharness_eval.model import matrix as mx
 from pytest_xharness_eval.model.effort import Effort
 from pytest_xharness_eval.model.layout import run_date
@@ -47,6 +45,8 @@ from pytest_xharness_eval.runtime.settings import (
     INI_TREATMENTS,
     Settings,
 )
+from xharness_analysis.derive import pricing
+from xharness_analysis.derive.ignorerules import IgnoreRules
 
 # The name the result collector is registered under; one per session.
 COLLECTOR_NAME = "xharness-eval-results"

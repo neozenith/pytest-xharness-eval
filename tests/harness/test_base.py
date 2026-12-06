@@ -2,6 +2,7 @@
 
 # Standard Library
 import os
+import subprocess
 from pathlib import Path
 
 # Our Libraries
@@ -38,3 +39,16 @@ def test_a_skill_is_copied_whole_but_for_interpreter_noise(tmp_path: Path) -> No
         "evals/notes.md",
         "scripts/run.py",
     ]
+
+
+def test_a_workspace_inside_a_repository_shows_git_no_repository(tmp_path: Path) -> None:
+    """The consuming project's branch, commits and remote stay out of the agent's view (ADR 0004, ADR 0084)."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    workspace = tmp_path / ".xharness_eval_cache" / "build" / "ws"
+    workspace.mkdir(parents=True)
+    probe = ["git", "-C", str(workspace), "rev-parse", "--show-toplevel"]
+    found = subprocess.run(probe, capture_output=True, text=True, check=False)
+    assert Path(found.stdout.strip()).resolve() == tmp_path.resolve()
+    env = {**os.environ, **base.ancestors_out(workspace)}
+    hidden = subprocess.run(probe, capture_output=True, text=True, check=False, env=env)
+    assert hidden.returncode != 0 and "not a git repository" in hidden.stderr

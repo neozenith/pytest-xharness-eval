@@ -569,7 +569,7 @@ sequenceDiagram
     participant WS as workspace
     participant CLI as agent CLI
     participant LOG as log store
-    participant TH as harness/threads.py
+    participant TH as xharness_analysis/dialect/threads.py
 
     alt claude
         H->>H: uuid4, plugin wrapper of skill dir in workspace.claude
@@ -618,8 +618,8 @@ its log is established in two different ways: derivation for Claude, isolation f
 | Token accounting | per assistant message `usage` block, repeated on every content-block record of that message | one `token_count` event per model call: `last_token_usage` for the call, `total_token_usage` cumulative | none: credits only, one `usage_summary` per prompt turn (ADR 0078) |
 | Cache-write TTL | `usage.cache_creation.ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens` | not billed | not reported |
 
-Two facts were learned from live runs and are encoded in `harness/claude.py` and
-`harness/codex.py`, each beside the dialect it belongs to. First, Claude's cwd slug
+Two facts were learned from live runs and are encoded in the analysis package's
+`dialect/claude.py` and `dialect/codex.py`, each beside the dialect it belongs to. First, Claude's cwd slug
 replaces every non-alphanumeric character with `-`, including underscores. Second,
 Codex's `input_tokens` already includes `cached_input_tokens`, so the cached share is
 subtracted before pricing.
@@ -629,7 +629,7 @@ its credentials, so the private directory is seeded with `auth.json`,
 `.credentials.json` and `config.toml` before the run (ADR 0005).
 
 Subagents are linked, not guessed: each harness's `spawns_in` reads its dialect's spawn
-records, and `harness/threads.py` pairs them with transcripts one to one. Anything else
+records, and `xharness_analysis/dialect/threads.py` pairs them with transcripts one to one. Anything else
 raises `SubagentMismatch`, which the harness wraps in `UnfoldedRun` with the `Evidence`
 the cell needs to keep the billed logs (ADR 0072).
 
@@ -710,7 +710,9 @@ flowchart LR
 | Ambient settings off | `--setting-sources ""` | `--ignore-user-config` | a private `KIRO_HOME` (no user settings, agents or steering) |
 | Working directory | process cwd, plus `--add-dir` | `-C <workspace>`, with `--skip-git-repo-check` (the workspace is no repository) | process cwd |
 | Skill under test in | `--plugin-dir <wrapper of skill dir>` | copied to `$CODEX_HOME/skills/<skill>` | copied to `$KIRO_HOME/skills/<skill>`, invoked as `/<skill>` |
-| Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | reads the workspace's `AGENTS.md` from its cwd | reads the workspace's `AGENTS.md` and `.kiro/steering/`; `--trust-workspace` for this launch only |
+| Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | `-c project_root_markers=[]`: the cwd is the project root, so it reads the workspace's `AGENTS.md` alone (ADR 0084) | reads the workspace's `AGENTS.md` and `.kiro/steering/`; `--trust-workspace` for this launch only |
+| Enclosing repository out | `GIT_CEILING_DIRECTORIES=<workspace parent>`, plus `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`: no git snapshot, no project memory (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>`: no commit, branch or remote in `session_meta` (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>` (ADR 0084) |
+| Host skills out | `--setting-sources ""` | each `SKILL.md` under `~/.agents/skills` and `/etc/codex/skills` disabled by path through `-c skills.config` (ADR 0084) | a private `KIRO_HOME` |
 | Permissions | `--permission-mode bypassPermissions` | `--sandbox workspace-write` | `--trust-all-tools` |
 | Reasoning budget | `--effort <rung>` | `-c model_reasoning_effort=<rung>` | `--effort <rung>` |
 
@@ -1103,8 +1105,8 @@ erDiagram
     class AppliedRates,LongContext,ToolCost,ToolCharge,SkillUse,SkillEvent,SkillCoverage,FileCoverage,CoverageSummary derive
 ```
 
-Sources: `model/runresult.py`, `derive/pricing.py`, `derive/toolcost.py`,
-`derive/skillcov.py`. `CaseRef.subject` is the skill under test or a scenario case's tool
+Sources: `xharness_analysis/runresult.py`, `xharness_analysis/derive/pricing.py`, `xharness_analysis/derive/toolcost.py`,
+`xharness_analysis/derive/skillcov.py`. `CaseRef.subject` is the skill under test or a scenario case's tool
 directory; it is written under the wire key `skill`, which every record has carried
 since before a subject could be anything else. A scenario case has no skill under test,
 so `skill_coverage` and `skill_use` are `None` (ADR 0074). Every field a grader may
@@ -1305,7 +1307,7 @@ A cell writes only inside its own `{run}/{session}/`, so parallel workers never 
 flowchart LR
     ROOT[(".xharness_eval_cache<br/>CacheLayout")]
     BUILD["build/cell_id/<br/>+ cell_id.claude, .codex"]
-    PRICING["pricing/<br/>derive/feed.py"]
+    PRICING["pricing/<br/>xharness_analysis/derive/feed.py"]
     SCN["scenarios/suite path/case/<br/>ScenarioStore"]
     SID["id/ tree"]
     SPROV["id.provenance.json<br/>Provenance"]
@@ -1872,7 +1874,7 @@ flowchart LR
 
 Neither session log carries cost. Claude reports `total_cost_usd` on its stdout
 envelope; Codex reports nothing. The plugin therefore prices every run itself
-(`derive/pricing.py`), and an unpriced model stops the sweep at collection, before any
+(`xharness_analysis/derive/pricing.py`), and an unpriced model stops the sweep at collection, before any
 money is spent (ADR 0007). The `--dry-run` option exercises the same check without a CLI.
 
 <details>
@@ -1881,7 +1883,7 @@ money is spent (ADR 0007). The `--dry-run` option exercises the same check witho
 ```mermaid
 flowchart TB
     subgraph SRC["Rate sources, layered"]
-        BUND["derive/prices/<br/>prices-YYYYMMDD.toml"]
+        BUND["xharness_analysis/derive/prices/<br/>prices-YYYYMMDD.toml"]
         INI["xharness_prices<br/>ini lines"]
         LIVE["cache/pricing/<br/>ensure_priced from the feed"]
     end
@@ -1918,7 +1920,7 @@ flowchart TB
 
 </details>
 
-The bundled records are `derive/prices/prices-YYYYMMDD.toml`, one per interval: each
+The bundled records are `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, one per interval: each
 states `effective_from` (and `effective_to` once superseded), groups its rows by harness,
 and states every rate in USD per million tokens, the unit providers publish. A row is
 found by `(harness, model, day)`, where the day is the session's `{run}` stamp, so a live
@@ -2073,7 +2075,7 @@ the module listed; the package root re-exports the case decorator and the record
 | `@evalcase(fixture=, task=, skill=, models=, treatments=, tracks=, precheck=)` | `model/case.py` | a `task`, never `prompt=` (a `TypeError`, ADR 0044); `skill=None` makes a scenario case; `task` may be omitted when every scenario names its own (ADR 0074) |
 | `Seed` | `model/output.py` | what a `precheck` is handed: the materialised `workspace` and the `scenario`; whatever it raises refuses the cell before it spends (ADR 0074) |
 | `CaseOutput` | `model/output.py` | what a grader is handed: `run`, `workspace`, `seeded`, `scenario`; accessors are listed in [docs/rollout.md](docs/rollout.md) (ADR 0045) |
-| `RunResult` and its parts | `model/runresult.py` | the run record, `result.json`; a field a suite may assert on is listed in `docs/rollout.md` |
+| `RunResult` and its parts | `xharness_analysis/runresult.py` | the run record, `result.json`; a field a suite may assert on is listed in `docs/rollout.md` |
 | `Verdict`, `Verdict.of_exception`, `Unmeasurable` | `model/verdict.py` | an assertion is a `fail`, anything else an `error`; raise `Unmeasurable` for what cannot be measured (ADR 0076) |
 | `check_*` verifiers, `check_all`, `Checker` | `verify/checks.py`, `conduct.py`, `content.py`, `tool.py`, `combine.py` | `(CaseOutput, ...) -> None`, raise `AssertionError` with evidence (ADR 0045) |
 | `GoldenCase`, `Facet`, the tolerances, facet extractors | `verify/golden.py`, `tolerance.py`, `facets.py` | every facet declares a tolerance; a grader never calls `GoldenCase.record` (ADR 0046) |

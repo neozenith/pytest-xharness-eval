@@ -4,7 +4,7 @@
 
 Browse it interactively in [graph.html](graph.html): click a node to read its record.
 
-80 decision records, 211 typed edges, grouped into 11 groups.
+84 decision records, 222 typed edges, grouped into 11 groups.
 Every edge comes from a record's `relates_to` block, so this view cannot drift from the records.
 
 ```cytoscape
@@ -189,4 +189,13 @@ These are gaps in the record set, not rendering artifacts.
 * `ADR-0078` declares `extends ADR-0034`, but `ADR-0034` has no `extended_by ADR-0078`
 * `ADR-0078` declares `extends ADR-0050`, but `ADR-0050` has no `extended_by ADR-0078`
 * `ADR-0078` declares `extends ADR-0058`, but `ADR-0058` has no `extended_by ADR-0078`
+* `ADR-0079` declares `extends ADR-0017`, but `ADR-0017` has no `extended_by ADR-0079`
+* `ADR-0079` declares `extends ADR-0034`, but `ADR-0034` has no `extended_by ADR-0079`
+* `ADR-0079` declares `extends ADR-0039`, but `ADR-0039` has no `extended_by ADR-0079`
+* `ADR-0080` declares `extends ADR-0072`, but `ADR-0072` has no `extended_by ADR-0080`
+* `ADR-0080` declares `extends ADR-0079`, but `ADR-0079` has no `extended_by ADR-0080`
+* `ADR-0082` declares `extends ADR-0080`, but `ADR-0080` has no `extended_by ADR-0082`
+* `ADR-0082` declares `extends ADR-0072`, but `ADR-0072` has no `extended_by ADR-0082`
 * `ADR-0083` declares `see_also ADR-0040`, but `ADR-0040` has no `see_also ADR-0083`
+* `ADR-0084` declares `extends ADR-0004`, but `ADR-0004` has no `extended_by ADR-0084`
+* `ADR-0084` declares `extends ADR-0055`, but `ADR-0055` has no `extended_by ADR-0084`

@@ -23,13 +23,11 @@ import pytest
 
 # Our Libraries
 from pytest_xharness_eval import harness
-from pytest_xharness_eval.derive import skillcov
 from pytest_xharness_eval.emit.metrics import CellMetrics
 from pytest_xharness_eval.emit.samples import scenario_outcomes
 from pytest_xharness_eval.model import matrix as mx
 from pytest_xharness_eval.model import treatment
 from pytest_xharness_eval.model import workspace as ws
-from pytest_xharness_eval.model.catalogue import CatalogueError
 from pytest_xharness_eval.model.layout import run_date
 from pytest_xharness_eval.model.scenario import GenerationContext
 from pytest_xharness_eval.model.suite import EvalSuite
@@ -37,6 +35,8 @@ from pytest_xharness_eval.plugin.cell import CellRun, run_stamp
 from pytest_xharness_eval.plugin.results import RECORD_KEY
 from pytest_xharness_eval.runtime.plan import CellPlan
 from pytest_xharness_eval.runtime.settings import Settings
+from xharness_analysis.catalogue import CatalogueError
+from xharness_analysis.derive import skillcov
 
 if TYPE_CHECKING:
     # Standard Library
@@ -45,8 +45,8 @@ if TYPE_CHECKING:
 
     # Our Libraries
     from pytest_xharness_eval.model.case import EvalCase
-    from pytest_xharness_eval.model.catalogue import Catalogue
     from pytest_xharness_eval.model.scenario import Scenario
+    from xharness_analysis.catalogue import Catalogue
 
 
 def pytest_collect_file(file_path: Path, parent: pytest.Collector) -> pytest.Collector | None:

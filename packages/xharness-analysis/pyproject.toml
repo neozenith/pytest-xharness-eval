@@ -1,0 +1,58 @@
+[build-system]
+requires = ["uv_build >= 0.7.19, <0.13.0"]
+build-backend = "uv_build"
+
+[project]
+requires-python = ">=3.12"
+name = "xharness-analysis"
+# Released in lockstep with pytest-xharness-eval, which pins this exact version (ADR 0079).
+version = "0.15.0"
+description = "Fold, price and analyse Claude Code, Codex and Kiro session logs."
+readme = "README.md"
+license = "MIT"
+authors = [
+  {name = "Josh Peak", email = "neozenith.dev@gmail.com"},
+]
+maintainers = [
+  {name = "Josh Peak", email = "neozenith.dev@gmail.com"}
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+]
+# The standard library alone (ADR 0079).
+dependencies = []
+
+[project.scripts]
+xharness-analysis = "xharness_analysis.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/neozenith/pytest-xharness-eval"
+Repository = "https://github.com/neozenith/pytest-xharness-eval.git"
+Issues = "https://github.com/neozenith/pytest-xharness-eval/issues"
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+# The pytest-xharness-eval plugin is installed in the same workspace venv and imports this
+# package at pytest startup, before coverage begins; keep it out so import-time lines count.
+addopts = "-p no:xharness_eval -vv --color=yes --cov --cov-report=term --cov-fail-under=90"
+
+[tool.coverage.run]
+source = ["xharness_analysis"]
+branch = true
+
+[tool.ruff]
+extend = "../../pyproject.toml"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Architecture fitness function for ADR 0079: the analysis package stands alone. It may
+# import the standard library and itself, never the plugin that consumes it or pytest.
+"pytest_xharness_eval".msg = "xharness-analysis must not import the plugin that consumes it (ADR 0079)"
+"pytest".msg = "xharness-analysis runs without pytest; only its tests may import it (ADR 0079)"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["TID251"]

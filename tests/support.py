@@ -16,12 +16,12 @@ from pytest_xharness_eval import (
     Usage,
 )
 from pytest_xharness_eval import harness as harnesses
-from pytest_xharness_eval.derive import pricing
 from pytest_xharness_eval.emit.metrics import CellMetrics, Outcome
-from pytest_xharness_eval.harness.threads import SubagentMismatch
 from pytest_xharness_eval.model.layout import CacheLayout
-from pytest_xharness_eval.model.runresult import Call, CaseRef, Subagent
 from pytest_xharness_eval.model.verdict import Verdict
+from xharness_analysis.derive import pricing
+from xharness_analysis.dialect.threads import SubagentMismatch
+from xharness_analysis.runresult import Call, CaseRef, Subagent
 
 
 def _subagent(calls: list[Call] | None = None, **overrides: Any) -> Subagent:

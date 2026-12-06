@@ -19,7 +19,7 @@ Edit the YAML; never the markdown.
 | ----- | ------- | -------- |
 | [0001](0001-ship-as-a-pytest-plugin.md) | Ship as a pytest plugin with per-skill opt-in evals | accepted, 2026-08-20. The in-repository package location named in the Decision is superseded by [0014](0014-register-through-the-pytest11-entry-point.md); the choice of a pytest plugin over a standalone CLI stands. |
 | [0002](0002-every-cell-invokes-the-real-cli.md) | Every eval cell always invokes the real CLI | accepted, 2026-08-20. Inside this package the boundary is the `pragma: no cover` on every function that spawns a CLI ([0014](0014-register-through-the-pytest11-entry-point.md)). |
-| [0003](0003-runresult-is-a-stdlib-dataclass.md) | RunResult is a stdlib dataclass serialised to JSON | accepted, 2026-08-20; JSON Schema file not yet written. |
+| [0003](0003-runresult-is-a-stdlib-dataclass.md) | RunResult is a stdlib dataclass serialised to JSON | superseded by [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) on 2026-11-30, which keeps its stdlib dataclass and restates its dependency rule. accepted, 2026-08-20; JSON Schema file not yet written. |
 | [0004](0004-workspace-is-a-plain-copy.md) | A workspace is a plain copy of the fixture tree, with no git context | accepted, 2026-08-20. The project `tmp/` location is now the `xharness_workdir` ini key, default `tmp/evals` ([0014](0014-register-through-the-pytest11-entry-point.md)). |
 | [0005](0005-private-codex-home-per-run.md) | A private per-run CODEX_HOME, seeded with the credential files | accepted, 2026-08-20; verified live 2026-08-21. |
 | [0006](0006-local-price-table-is-authoritative.md) | A local prices.toml is authoritative, with an optional upstream seed | accepted, 2026-08-21; `--seed-prices` not yet built. The table is now bundled inside the package and layered with the consumer's optional `xharness_prices` file ([0014](0014-register-through-the-pytest11-entry-point.md)). The project-level override moved from a rootdir `prices.toml` into `xharness_prices` ini lines with [0030](0030-price-rows-live-in-the-pytest-config.md); the bundled table is unchanged. Refined by [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md): the one table became dated `prices-YYYYMMDD.toml` records, grouped by harness, in USD per MTok. The upstream seed was built as `make prices` with [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md). |
@@ -95,8 +95,12 @@ Edit the YAML; never the markdown.
 | [0076](0076-a-cell-is-planned-once-and-every-check-is-classified-by-one-rule.md) | A cell is planned once at collection, and every check is classified by one rule | accepted, 2026-10-18. Extends [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md) (scenario cases and generated fixtures), whose suite reference, scenario store and case reference it gives one owner each. Extends [0075](0075-an-analyzer-is-a-checker-over-every-sample.md) (the Analyzer), whose modules it renames and whose metric directions it moves onto the record. Every argument of both records stands; only where their code lives changes. |
 | [0077](0077-published-cache-lifetime-rates-are-preserved.md) | Published cache lifetime rates are preserved without inventing usage | accepted, 2026-11-09. Extends [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md) with the published 12-hour cache-write rate. |
 | [0078](0078-a-credit-metered-harness-is-priced-from-its-metered-credits.md) | A credit-metered harness is priced from the credits its session log meters | accepted, 2026-11-11. Extends [0007](0007-unpriced-model-aborts-before-spend.md) (pricing fails loud), [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) (the per-call ledger), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class), [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) (dated price records) and [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md) (the default matrix). |
+| [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) | Log analysis and costing is a workspace package released in lockstep with the plugin | accepted, 2026-11-30, for issue #20. Supersedes [0003](0003-runresult-is-a-stdlib-dataclass.md) (its stdlib dataclass stands; its dependency rule is restated here). Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class) and [0039](0039-the-package-listing-is-the-architecture.md) (the layers). |
+| [0080](0080-a-subagent-interval-is-its-observed-transcript-span.md) | A subagent's interval is its observed transcript span | accepted, 2026-11-30, for issue #20. Extends [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (every subagent is linked, with its span) and [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package that reports it). |
 | [0081](0081-the-default-output-rate-limit-is-40.md) | The default output-rate limit is 40, so the apex tier stays out of the default matrix | accepted, 2026-12-05. Supersedes the default value of 50 in [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md). Its rule stands: the default matrix is the catalogue under an output-rate limit a project raises to opt in. |
+| [0082](0082-subagent-time-is-the-union-of-observed-spans.md) | A run's subagent time is the union of its subagents' observed spans, unknown when any span is | accepted, 2026-12-06, for issue #20. Extends [0080](0080-a-subagent-interval-is-its-observed-transcript-span.md), which left each aggregation over intervals to be decided where it is introduced, and [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (each subagent records its span). |
 | [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md) | Suites live under an evals root, and a skill folder ships whole | accepted, 2026-12-06. Supersedes in part [0008](0008-evals-are-eval-prefixed-modules.md) (the collected path shape), [0018](0018-fixtures-directory-and-metrics-history.md) (the layout under `<skill>/evals/`) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (the legacy capture migration). Removes the transitional `runtime/legacy.py` that [0040](0040-the-plugin-is-a-hook-manifest.md) kept deletable in one file. |
+| [0084](0084-a-workspace-sees-nothing-of-its-enclosing-repository.md) | A workspace sees nothing of the repository that encloses it | accepted, 2026-12-06, for issue #20. Extends [0004](0004-workspace-is-a-plain-copy.md) (a workspace has no git context) and [0055](0055-treatment-is-an-opt-in-axis-layered-over-the-fixture.md) (each CLI reads the workspace's own instructions file and nothing above it). |
 ## The typed relation graph
 
 Open [graph.html](graph.html) to browse it: records cluster by domain, selecting one renders it beside the graph, and a link inside a record navigates to it.
@@ -107,6 +111,7 @@ So this view cannot drift from the records the way the hand-maintained table it 
 The same edge set is [graph.md](graph.md) and, as raw data, [graph.json](graph.json).
 
 - ADR-0001 --superseded_by--> ADR-0014
+- ADR-0003 --superseded_by--> ADR-0079
 - ADR-0006 --extended_by--> ADR-0050
 - ADR-0006 --extended_by--> ADR-0051
 - ADR-0008 --extended_by--> ADR-0016
@@ -312,8 +317,18 @@ The same edge set is [graph.md](graph.md) and, as raw data, [graph.json](graph.j
 - ADR-0078 --extends--> ADR-0034
 - ADR-0078 --extends--> ADR-0050
 - ADR-0078 --extends--> ADR-0058
+- ADR-0079 --supersedes--> ADR-0003
+- ADR-0079 --extends--> ADR-0017
+- ADR-0079 --extends--> ADR-0034
+- ADR-0079 --extends--> ADR-0039
+- ADR-0080 --extends--> ADR-0072
+- ADR-0080 --extends--> ADR-0079
 - ADR-0081 --supersedes--> ADR-0058
+- ADR-0082 --extends--> ADR-0080
+- ADR-0082 --extends--> ADR-0072
 - ADR-0083 --supersedes--> ADR-0008
 - ADR-0083 --supersedes--> ADR-0018
 - ADR-0083 --supersedes--> ADR-0032
 - ADR-0083 --see_also--> ADR-0040
+- ADR-0084 --extends--> ADR-0004
+- ADR-0084 --extends--> ADR-0055

@@ -19,7 +19,7 @@ Run everything from the repository root.
 |------|---------|------|
 | Format | `make format` | free |
 | Lint and type-check (`ruff`, `isort`, `mypy --strict`) | `make check` | free |
-| Run the plugin's own tests with coverage (first runs `make prices-sync`, which curates a price snapshot only when `models.toml` lists an unpriced model, and otherwise exits offline) | `make test` | free |
+| Run the plugin's and the analysis package's tests, each with its own coverage gate (first runs `make prices-sync`, which curates a price snapshot only when `models.toml` lists an unpriced model, and otherwise exits offline) | `make test` | free |
 | Build a wheel | `make build` | free |
 | Check the decision records: generated markdown matches its `.yml`, and every record passes the pinned prose gates (fix findings in the `.yml`) | `make adrs-check`, `make adrs-prose` | free |
 | Curate a new dated price record from LiteLLM's feed (first-party rows of the watched families; writes only on a change; `ARGS="--dry-run"` stages under `tmp/curate-prices/`; stops on a release `models.toml` has not decided, naming it, ADR 0067) | `make prices` | free |
@@ -48,7 +48,18 @@ Never use `pip install` or invoke `python` directly; use `uv`.
 
 ## Layout by purpose
 
-All source lives under `src/pytest_xharness_eval/`, and the listing is the architecture
+The source is two packages in one uv workspace, released in lockstep (ADR 0079).
+`packages/xharness-analysis/src/xharness_analysis/` is everything computed from a session log
+without spending: the run record (`runresult.py`, `clock.py`, `catalogue.py`), each CLI's
+`dialect/` (the folds, `normalise.py`, the spawn linker `threads.py`, the record-kind catalogue
+`records.py`, and `base.py` with the `Dialect` contract, its registry and `Shells`), the
+captured-session shape `capture.py`, and `derive/` (pricing, the catalogue reader, the feed,
+tool cost, skill coverage, ignore rules and the bundled `prices/` records). It imports
+nothing but the standard library and itself; a ruff `TID251` rule in its own `pyproject.toml`
+fails the build on a plugin or pytest import. Its tests mirror it under
+`packages/xharness-analysis/tests/`.
+
+The plugin lives under `src/pytest_xharness_eval/`, and the listing is the architecture
 (ADR 0039, ADR 0075). The entry-point modules sit at the root because importlib resolves
 them by name -- `plugin/` (the `pytest11` entry point, a package whose `__init__` is the
 hook manifest, ADR 0040), and the `python -m` modules `replay.py`, `promote.py` (ADR 0074)
@@ -57,9 +68,8 @@ beneath them, each depending only on the ones above it in this list:
 
 | Layer | What lives there |
 |-------|------------------|
-| `model/` | the nouns: `runresult.py`, `case.py`, `output.py`, `suite.py`, `matrix.py`, `verdict.py`, `effort.py`, `treatment.py`, `catalogue.py`, `metrics.py`, `layout.py`, `workspace.py`, `clock.py`, `documents.py`, `scenario.py` (a generated fixture and the generator protocol), `generators.py` (the shipped generators and mutators), `findings.py` (the Analyzer's nouns and `@analyzer`), and `registry.py` -- the one module below `harness/` that names it |
-| `harness/` | one adapter class per agent CLI (`base.py`, `claude.py`, `codex.py`, `kiro.py`), the folding toolkit `normalise.py`, the spawn linker `threads.py`, and the record-kind catalogue `records.py` |
-| `derive/` | free derivations over a folded run: `pricing.py`, `skillcov.py`, `toolcost.py`, `ignorerules.py`, `catalogue.py` (reads `prices/models.toml`), `feed.py` (LiteLLM's feed into price records, for the curator and live pricing), and the bundled `prices/prices-YYYYMMDD.toml` records |
+| `model/` | the nouns: `case.py`, `output.py`, `suite.py`, `matrix.py`, `verdict.py`, `effort.py`, `treatment.py`, `metrics.py`, `layout.py`, `workspace.py`, `documents.py`, `scenario.py` (a generated fixture and the generator protocol), `generators.py` (the shipped generators and mutators), `findings.py` (the Analyzer's nouns and `@analyzer`), and `registry.py` -- the one module below `harness/` that names it |
+| `harness/` | one adapter class per agent CLI (`base.py`, `claude.py`, `codex.py`, `kiro.py`): how it is invoked and spawned, each holding its `xharness_analysis` dialect |
 | `verify/` | what a *grader* is written with: `checks.py` (the shared `check_*` verifiers), `tolerance.py` (`Facet` and the six tolerances), `facets.py` (markdown/mermaid extractors), `golden.py` (`GoldenCase`) |
 | `emit/` | the documents that leave: `metrics.py`, `index.py`, `samples.py`, `unfolded.py`, `summary.py`, `tokens.py`, `page.py`, `findings.py` (`report/analysis.json`) |
 | `analyze/` | questions asked across every sample after the sweep (ADR 0075): `sampleset.py` (`Samples`, metric resolution from the roles `CellMetrics` fields declare), `stats.py` (Wilson, bootstrap, Fisher, permutation, Benjamini-Hochberg, pass@k), `estimate.py`, `compare.py` (matched-cell comparison), `questions.py` (`Analysis`, `AnalysisFailure`), and `run_one` in `__init__.py`, which turns every outcome into a finding. Its nouns (`Change`, `Estimate`, `Comparison`, `Finding`, `AnalyzerSpec`, `@analyzer`) are `model/findings.py`, its document `emit/findings.py` |
@@ -72,17 +82,17 @@ the per-file-ignore list in `pyproject.toml` and nowhere else.
 |-----------------|------|
 | How a CLI is invoked or its log is found | `harness/claude.py`, `harness/codex.py` or `harness/kiro.py`; the shared spawn contract is `harness/base.py` (ADR 0034) |
 | How a skill is *named* to a CLI, or registered with it | `Harness.invoke` in `harness/<provider>.py` -- `/<skill> <task>` for claude (registered by `skill_plugin`'s `--plugin-dir` wrapper), `$<skill> <task>` for codex (copied into the private `CODEX_HOME/skills/`), `/<skill> <task>` for kiro (copied into the private `KIRO_HOME/skills/`). The one edge from beneath is `model/registry.invocation` (ADR 0044) |
-| A whole new agent CLI | one module under `harness/`: subclass `Harness`, implement `run`, `session_from_capture`, `classify_record`, `shell_tools` / `persistent_shells` (and `shell_commands` if its shell tool wraps commands, ADR 0066), `efforts` / `effort_args` (an empty ladder is a coherent "no effort control", ADR 0049), then `register()` it in `harness/__init__.py`. Nothing else dispatches on the name (ADR 0034) |
-| How subagent transcripts are found, attributed and billed | `harness/claude.py`, `harness/codex.py` and `harness/kiro.py` (`subagents_of` per dialect), `runtime/pipeline.py`'s `capture_subagents` (capture into `subagents/`) (ADR 0033) |
-| What counts as a spawn, or how a subagent is linked to it | the harness's `spawns_in` in `harness/<provider>.py` reads its dialect's spawn records; `harness/threads.py` (`link`) pairs them with the transcripts one to one and raises `SubagentMismatch` on anything else (ADR 0072) |
+| A whole new agent CLI | two modules. A dialect in `packages/xharness-analysis/src/xharness_analysis/dialect/<provider>.py`: subclass `Dialect`, implement `session_from_capture` and `classify_record`, set `shell_tools` / `persistent_shells` / `skill_tools` (and `shell_commands` if its shell tool wraps commands, ADR 0066), its `SessionLog` fold, and `register()` it in `dialect/__init__.py`. A harness in `harness/<provider>.py`: subclass `Harness` holding that dialect, implement `run`, `invoke`, `efforts` / `effort_args` (an empty ladder is a coherent "no effort control", ADR 0049), then `register()` it in `harness/__init__.py`. Nothing else dispatches on the name (ADR 0034, ADR 0079) |
+| How subagent transcripts are found, attributed and billed | `xharness_analysis/dialect/claude.py`, `codex.py` and `kiro.py` (`subagents_of` per dialect), `runtime/pipeline.py`'s `capture_subagents` (capture into `subagents/`) (ADR 0033) |
+| What counts as a spawn, or how a subagent is linked to it | the dialect's `spawns_in` in `xharness_analysis/dialect/<provider>.py` reads its dialect's spawn records; `xharness_analysis/dialect/threads.py` (`link`) pairs them with the transcripts one to one and raises `SubagentMismatch` on anything else (ADR 0072) |
 | What happens to a billed run whose logs will not fold | the harness wraps the refusal in `UnfoldedRun` with its `Evidence` (`harness/base.py`); `CellRun.quarantine` and `pipeline.quarantine` copy the logs and write `emit/unfolded.py`'s `UnfoldedRecord` as `unfolded.json`; `replay.rebuild` retries it (ADR 0072) |
-| How a session log maps to `RunResult` fields | the harness's `SessionLog.to_result` in `harness/<provider>.py`; the primitives both dialects fold with are `harness/normalise.py` |
-| A new field on the run record | `model/runresult.py`, then `harness/claude.py`, `harness/codex.py` and `harness/kiro.py` for every dialect |
-| A bundled model price | `derive/prices/` only, USD per MTok, rows under their harness's table. A credit-metered harness's row (Kiro) states `credit` in USD per credit instead, hand-curated with `# curate: keep`, since no feed prices it (ADR 0078). A price *change* never edits a closed record: set `effective_to` on the open one and add `prices-<date>.toml` whose `effective_from` is that date. `make prices` does both from LiteLLM's feed; the watched families are `WATCHES` in `.github/scripts/curate_prices.py`, and a row with a comment line starting `# curate: keep` is a local override it never re-prices. A long-context rate is a row's `long_context` sub-table, never a comment. A project overrides with `<harness>/<model>: ...` `xharness_prices` lines, optionally `from=`/`to=` bounded and with `long_context_above` / `long_*` keys (ADR 0030, ADR 0050, ADR 0051) |
+| How a session log maps to `RunResult` fields | the dialect's `SessionLog.to_result` in `xharness_analysis/dialect/<provider>.py`; the primitives both dialects fold with are `xharness_analysis/dialect/normalise.py` |
+| A new field on the run record | `xharness_analysis/runresult.py`, then `xharness_analysis/dialect/claude.py`, `codex.py` and `kiro.py` for every dialect |
+| A bundled model price | `xharness_analysis/derive/prices/` only, USD per MTok, rows under their harness's table. A credit-metered harness's row (Kiro) states `credit` in USD per credit instead, hand-curated with `# curate: keep`, since no feed prices it (ADR 0078). A price *change* never edits a closed record: set `effective_to` on the open one and add `prices-<date>.toml` whose `effective_from` is that date. `make prices` does both from LiteLLM's feed; the watched families are `WATCHES` in `.github/scripts/curate_prices.py`, and a row with a comment line starting `# curate: keep` is a local override it never re-prices. A long-context rate is a row's `long_context` sub-table, never a comment. A project overrides with `<harness>/<model>: ...` `xharness_prices` lines, optionally `from=`/`to=` bounded and with `long_context_above` / `long_*` keys (ADR 0030, ADR 0050, ADR 0051) |
 | The plugin-default matrix or narrowing | `model/matrix.py` (`catalogued`, `narrow`) and `Settings.default_matrix` in `runtime/settings.py`, which applies the `xharness_output_rate_limit` cost filter; the *known* harnesses are the registry, reached through `model/registry.py` and never a second list (ADR 0034, ADR 0039, ADR 0058) |
 | A model released since the last snapshot ("check for new models"), found without being named | run `make prices-check`. It reports whether a pricing PR is needed. A first-party release `models.toml` neither catalogues nor excludes stops it, named with its feed `source` link. Read the source for the release date and whether it is gated, then add it to `[<harness>.models]` (its line from the id, the tier of that line's role, `released`) or to `[<harness>.excluded]` with a reason. Then `make prices` and `make test`, and raise a PR following the `models.toml` row of the change table below. No pricing GitHub Action runs this process (ADR 0067, ADR 0070) |
-| The models the plugin supports, or a model's line, family tier or release date | `derive/prices/models.toml`, the one config file; `derive/catalogue.py` reads it, and the noun and the `xharness_models` line parser are `model/catalogue.py`. A tier is a hand-curated role, frozen at release, never derived from price. `make test` curates a price snapshot for a model added without one (ADR 0057, ADR 0059, ADR 0060) |
-| How a model with no price row is priced at collection | `Settings.ensure_priced` in `runtime/settings.py`, which reads the feed at `xharness_price_feed` and writes `<cache>/pricing/` records through `derive/feed.py`; the conversion is shared with `.github/scripts/curate_prices.py` (ADR 0060) |
+| The models the plugin supports, or a model's line, family tier or release date | `xharness_analysis/derive/prices/models.toml`, the one config file; `xharness_analysis/derive/catalogue.py` reads it, and the noun and the `xharness_models` line parser are `xharness_analysis/catalogue.py`. A tier is a hand-curated role, frozen at release, never derived from price. `make test` curates a price snapshot for a model added without one (ADR 0057, ADR 0059, ADR 0060) |
+| How a model with no price row is priced at collection | `Settings.ensure_priced` in `runtime/settings.py`, which reads the feed at `xharness_price_feed` and writes `<cache>/pricing/` records through `xharness_analysis/derive/feed.py`; the conversion is shared with `.github/scripts/curate_prices.py` (ADR 0060) |
 | How a treatment is named, found under `evals/<skill>/treatments/`, or refused at collection | `model/treatment.py`; the crossing with the control is `matrix.treat`, the overlay copy is `model/workspace.py`'s `materialise`, and how each CLI reads the overlaid instructions file is its harness's isolation lever (ADR 0055) |
 | The effort vocabulary, or a portable alias's meaning | `model/effort.py` (`Effort`, `resolve`); a harness's own ladder is `Harness.efforts` in `harness/<provider>.py` and the rendering is its `effort_args`, reached from beneath through `model/registry.py` (ADR 0049) |
 | A plugin option or ini key's registration | `plugin/options.py` (which also validates the price and ignore lines at configure time, and prints the header) |
@@ -100,12 +110,12 @@ the per-file-ignore list in `pyproject.toml` and nowhere else.
 | The browsable `report/report.html` | `report-ui/src/` (the SPA, ADR 0028, ADR 0031: Tamagui base, Plotly charts), then `make ui-promote`; `assets/report.html` is the built artifact, never edited by hand |
 | A page component, its id or its data contract | `report-ui/src/components/` or `views/`, `report-ui/src/lib/types.ts` (mirrors the JSON `emit/` writes), then the glossary |
 | The report's colours, fonts or chart palette | `assets/report.tokens.json` (the bundled design tokens); a project overrides them with `xharness_report_design_tokens` |
-| Context window, TTFT or tokens-per-second figures | `model/runresult.py` (the properties) and `harness/<provider>.py` (where each harness reports them); the derivation and its provider sources are `docs/token-accounting.md`, update it with them |
+| Context window, TTFT or tokens-per-second figures | `xharness_analysis/runresult.py` (the properties) and `xharness_analysis/dialect/<provider>.py` (where each harness reports them); the derivation and its provider sources are `docs/token-accounting.md`, update it with them |
 | A name, metric definition or id on the report | `assets/XHARNESS-REPORT-GLOSSARY.md` (shipped beside the page), then the element ids in `report-ui/src/` and the checklist in `report-ui/e2e/inline.spec.ts` |
-| A session-log record kind, its category or pill colour | the harness's `classify_record` in `harness/<provider>.py` for the kind, `harness/records.py` for the catalogue and category, then the mirrored tables in `report-ui/src/lib/records.ts` (and the local map in `report-ui/src/components/panels/helpers.ts`), then the glossary |
-| When a tool call ran and what it cost, or the skill under test's span and cost | the fold stamps `ToolCall.started_at` / `ended_at` in `harness/<provider>.py` (through `normalise.ended`); `derive/toolcost.py` attributes `issuing_cost_usd` and `context_cost_usd` per tool call and builds `SkillUse` from `skillcov.accesses`; `runtime/pipeline.py` attaches both last (ADR 0073) |
-| Which skill files count as loaded or run | `derive/skillcov.py` (`SkillFile` catalogued, `FileCoverage` annotated, `SkillCoverage` derived); the shell vocabulary it attributes with arrives as a `model.registry.Shells` value (ADR 0027, ADR 0039) |
-| How `xharness_skill_ignore` lines (`<pattern>` or `<skill>: <pattern>`) select and match | `derive/ignorerules.py` (ADR 0035) |
+| A session-log record kind, its category or pill colour | the dialect's `classify_record` in `xharness_analysis/dialect/<provider>.py` for the kind, `xharness_analysis/dialect/records.py` for the catalogue and category, then the mirrored tables in `report-ui/src/lib/records.ts` (and the local map in `report-ui/src/components/panels/helpers.ts`), then the glossary |
+| When a tool call ran and what it cost, or the skill under test's span and cost | the fold stamps `ToolCall.started_at` / `ended_at` in `xharness_analysis/dialect/<provider>.py` (through `normalise.ended`); `xharness_analysis/derive/toolcost.py` attributes `issuing_cost_usd` and `context_cost_usd` per tool call and builds `SkillUse` from `skillcov.accesses`; `runtime/pipeline.py` attaches both last (ADR 0073) |
+| Which skill files count as loaded or run | `xharness_analysis/derive/skillcov.py` (`SkillFile` catalogued, `FileCoverage` annotated, `SkillCoverage` derived); the shell vocabulary it attributes with arrives as a `xharness_analysis.dialect.base.Shells` value (ADR 0027, ADR 0039) |
+| How `xharness_skill_ignore` lines (`<pattern>` or `<skill>: <pattern>`) select and match | `xharness_analysis/derive/ignorerules.py` (ADR 0035) |
 | Rebuilding cached results without a paid run | `replay.py` (`uv run -m pytest_xharness_eval.replay <cache dir>`); re-asking the analyzers is `analysis.py` (ADR 0075) |
 | Where suites are collected from, or where the skill under test is installed from | `Settings.evals_root` / `evals_dir` / `suites` and `Settings.skills_root` / `skill_dir` in `runtime/settings.py`; the predicate is `pytest_collect_file` in `plugin/collect.py`, and the configure-time refusal of an evals root inside the skills root is `plugin/options.py` (ADR 0083) |
 | How a workspace is built or diffed | `model/workspace.py` |
@@ -163,7 +173,7 @@ in `emit/metrics.py`.
   (ADR 0050).
 - Never edit the rates in a closed price record, or re-price a run at a rate other than
   the one in effect on its `{run}` day. A price change is a new
-  `derive/prices/prices-YYYYMMDD.toml`, and history stays reproducible (ADR 0050).
+  `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, and history stays reproducible (ADR 0050).
 - Never reduce a published rate to a comment, and never price a threshold against a run's
   summed usage. A provider's long-context tier is data on the row, applied call by call
   from the per-call ledgers; a cost field the curator does not model stops curation
@@ -179,8 +189,8 @@ in `emit/metrics.py`.
   comparison vacuous (ADR 0046).
 - Never write run output under `evals/<skill>/fixtures/`. A fixture is copied into every
   workspace, so anything placed there leaks into the next agent's working directory.
-- Never add a runtime dependency beyond pytest and the standard library (ADR 0003).
-- Never derive a path from `__file__` except for the bundled `derive/prices/` records and
+- Never add a third-party runtime dependency. The plugin depends on pytest and its lockstep sibling `xharness-analysis`; that package depends on the standard library alone (ADR 0079).
+- Never derive a path from `__file__` except for the bundled `xharness_analysis/derive/prices/` records and
   the model catalogue beside them (`models.toml`, ADR 0059).
   Every other location is an ini key resolved against `config.rootpath` (ADR 0014, ADR 0050).
 - Never register the plugin through a `conftest.py` or `-p` flag. The `pytest11`
@@ -228,11 +238,11 @@ the code, add it to the glossary in the same change.
 | If you change | Also update |
 |---------------|-------------|
 | A CLI flag in `harness/<provider>.py` | The isolation-levers table in `ARCHITECTURE.md` |
-| `RunResult` fields | `harness/claude.py`, `harness/codex.py` and `harness/kiro.py`, and the vocabulary table |
+| `RunResult` fields | `xharness_analysis/dialect/claude.py`, `codex.py` and `kiro.py`, and the vocabulary table |
 | A term in [GLOSSARY.md](GLOSSARY.md) | The "How the terms relate" diagram beneath it; re-run the mermaid contrast and complexity gates |
 | A plugin option or ini key | `README.md` tables and `tests/test_plugin.py` |
 | A `RunResult` field, a `CaseOutput` accessor, or a bundled verifier | `docs/rollout.md` -- it is the published grader surface, so a field a suite may assert on and cannot find there does not exist |
-| The default matrix, or `derive/prices/models.toml` | `README.md`'s catalogue table (never a quickstart output listing: the header test in `tests/test_plugin.py` pins the counts, and a README copy only drifts), `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |
+| The default matrix, or `xharness_analysis/derive/prices/models.toml` | `README.md`'s catalogue table (never a quickstart output listing: the header test in `tests/test_plugin.py` pins the counts, and a README copy only drifts), `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |
 | A harness's `efforts` ladder, or a word in `model/effort.py` | `README.md`'s alias table, `GLOSSARY.md`, `ARCHITECTURE.md`'s isolation-levers table, and `tests/model/test_effort.py` -- the ladder is ordered, so adding a rung moves what `mid` resolves to |
 | A decision recorded in an ADR | Write a new ADR that supersedes it; do not change the old one's argument (shape-only prose fixes to its `.yml` are allowed, ADR 0054) |
 | Any ADR `.yml`, or `docs/adrs/templates/` | `make adrs`, then `make adrs-check` and `make adrs-prose` (both run in CI) |

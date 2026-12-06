@@ -10,7 +10,7 @@ It keeps only the first-party rows of the watched families and models every publ
 on them, including a long-context tier. It stages the new record under ``tmp/curate-prices/``.
 The staged record set must load through the plugin's own ``pricing.load_records`` and still
 price the default matrix before anything is written. Only then is the open record closed on
-the new date, and the new record written beside it into ``src/.../derive/prices/``. A closed
+the new date, and the new record written beside it into ``xharness_analysis/derive/prices/``. A closed
 record is never edited again (ADR 0050). With no record at all, the first one is bootstrapped.
 
 Run it with ``uv run`` from the repository root, inside the project environment. It imports
@@ -53,16 +53,16 @@ from pathlib import Path
 # Our Libraries
 # The feed conversion and the record format are the package's, shared with live pricing
 # (ADR 0060), so the two writers cannot disagree on how a feed entry becomes a row.
-from pytest_xharness_eval.derive import feed as shared
-from pytest_xharness_eval.derive import pricing
-from pytest_xharness_eval.derive.catalogue import load_catalogue, undecided
+from xharness_analysis.derive import feed as shared
+from xharness_analysis.derive import pricing
+from xharness_analysis.derive.catalogue import load_catalogue, undecided
 
 # The constants are re-exported for the curator's own tests.
-from pytest_xharness_eval.derive.feed import LITELLM_FIELD  # noqa: F401
-from pytest_xharness_eval.derive.feed import LONG_CONTEXT  # noqa: F401
-from pytest_xharness_eval.derive.feed import THRESHOLD  # noqa: F401
-from pytest_xharness_eval.derive.feed import FeedError as CurationError
-from pytest_xharness_eval.derive.feed import (
+from xharness_analysis.derive.feed import LITELLM_FIELD  # noqa: F401
+from xharness_analysis.derive.feed import LONG_CONTEXT  # noqa: F401
+from xharness_analysis.derive.feed import THRESHOLD  # noqa: F401
+from xharness_analysis.derive.feed import FeedError as CurationError
+from xharness_analysis.derive.feed import (
     Row,
     close,
     open_record,
@@ -72,7 +72,7 @@ from pytest_xharness_eval.derive.feed import (
 from pytest_xharness_eval.model import matrix
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-PRICES_DIR = PROJECT_ROOT / "src" / "pytest_xharness_eval" / "derive" / "prices"
+PRICES_DIR = pricing.PRICES_DIR
 STAGING = PROJECT_ROOT / "tmp" / "curate-prices"
 
 REPO = "BerriAI/litellm"

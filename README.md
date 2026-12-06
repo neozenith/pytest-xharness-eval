@@ -351,7 +351,7 @@ cost, or name them in `xharness_matrix` or a case's `models=`, which the limit n
 ### The model catalogue
 
 Every supported model is listed in one config file,
-[`src/pytest_xharness_eval/derive/prices/models.toml`](src/pytest_xharness_eval/derive/prices/models.toml),
+[`packages/xharness-analysis/src/xharness_analysis/derive/prices/models.toml`](packages/xharness-analysis/src/xharness_analysis/derive/prices/models.toml),
 beside the dated price records. Each model carries three facts that every record stores
 (ADR 0057, ADR 0059):
 
@@ -440,7 +440,7 @@ call. State that tier with `long_context_above` and the `long_*` keys. Every cal
 priced on its own prompt, from the per-call ledger, so one long call in a run is billed
 correctly beside many short ones (ADR 0051).
 
-The bundled rates are dated records, one `derive/prices/prices-YYYYMMDD.toml` per
+The bundled rates are dated records, one `xharness_analysis/derive/prices/prices-YYYYMMDD.toml` per
 interval, curated from LiteLLM's feed with `make prices`. Every run is priced from the
 record in effect on the day it ran, so a replay reproduces the bill it had then. Each
 estimate's `rates_applied` names the record, its interval and any long-context tier,
@@ -476,6 +476,31 @@ One cell flows left to right: a case is expanded into cells, each cell gets a fr
 workspace, the CLI runs, its own log is located and normalised, priced, graded, and
 reported. The hard part is the middle: the CLIs need different contracts to tie a
 verdict to the right log. [ARCHITECTURE.md](ARCHITECTURE.md) explains each.
+
+### Analysing sessions without running evals
+
+Folding, pricing and analysing a session log never needs pytest. That code lives in its
+own package, [`xharness-analysis`](packages/xharness-analysis/README.md), which this plugin
+depends on at exactly its own version (ADR 0079). Its `xharness-analysis` command reads
+captured sessions and the sessions Claude Code, Codex and Kiro leave on any machine:
+
+```sh
+uvx xharness-analysis analyse --latest 1 --pretty
+```
+
+Upgrading from a release before the split changes nothing on disk:
+`result.json`, `history.json` and the report keep their shape, and a cache built before it
+replays unchanged. The names `pytest_xharness_eval` exports at its top level (`RunResult`,
+`Usage`, `pricing`, `skillcov`, `normalise`, `records` and the rest) still resolve. Only
+imports of the moved modules by their old path change:
+
+| Before | After |
+|---|---|
+| `pytest_xharness_eval.model.runresult`, `.model.clock`, `.model.catalogue` | `xharness_analysis.runresult`, `.clock`, `.catalogue` |
+| `pytest_xharness_eval.derive.*` | `xharness_analysis.derive.*` |
+| `pytest_xharness_eval.harness.normalise`, `.threads`, `.records` | `xharness_analysis.dialect.normalise`, `.threads`, `.records` |
+| a harness's `session_from_capture`, `classify`, `census`, `shell_tools` | the same on `harness.get(name).dialect` |
+| `CaseRef.of(case, ...)` | `case.ref(...)` |
 
 ----
 

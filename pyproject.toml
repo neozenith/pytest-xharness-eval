@@ -2,6 +2,12 @@
 requires = ["uv_build >= 0.7.19, <0.13.0"]
 build-backend = "uv_build"
 
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+xharness-analysis = { workspace = true }
+
 [[tool.uv.index]]
 name = "testpypi"
 url = "https://test.pypi.org/simple/"
@@ -41,6 +47,8 @@ classifiers = [
 ]
 dependencies = [
     "pytest>=8.3",
+    # The analysis subsystem, released in lockstep at this same version (ADR 0079).
+    "xharness-analysis==0.15.0",
 ]
 
 [project.urls]
@@ -68,6 +76,8 @@ dev = [
 
 [tool.ruff]
 line-length = 120
+# Both packages are first-party: the plugin and its lockstep analysis package (ADR 0079).
+src = ["src", "packages/xharness-analysis/src"]
 
 [tool.ruff.lint]
 select = [
@@ -143,7 +153,7 @@ line_length = 120
 import_heading_stdlib = "Standard Library"
 import_heading_firstparty = "Our Libraries"
 import_heading_thirdparty = "Third Party"
-known_first_party = ["pytest_xharness_eval"]
+known_first_party = ["pytest_xharness_eval", "xharness_analysis"]
 
 [tool.coverage.run]
 # pytester spawns in-process pytest sessions; measure the plugin package, not the test harness.
