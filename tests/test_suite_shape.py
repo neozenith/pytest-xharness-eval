@@ -32,6 +32,7 @@ CROSS_CUTTING = {
     "test_plugin.py": "runs the installed plugin end to end in pytester sessions",
     "test_characterization.py": "pins the whole pipeline's output against goldens",
     "test_suite_shape.py": "checks the suite itself",
+    "test_captures.py": "replays genuine captured sessions through sources, dialects and pricing together",
 }
 # Modules that hold no tests: package markers, fixtures, and the shared builders.
 HELPERS = {"__init__.py", "conftest.py", "support.py", "characterization_fixtures.py"}
@@ -61,7 +62,7 @@ def _test_modules() -> list[Path]:
 
 @pytest.mark.parametrize("test", _test_modules(), ids=lambda p: str(p.relative_to(ROOT)))
 def test_each_test_module_mirrors_one_source_module(test: Path) -> None:
-    if test.parent == TESTS and test.name in CROSS_CUTTING:
+    if test.parent == _suite_of(test) and test.name in CROSS_CUTTING:
         return
     assert test.name.startswith("test_"), f"{test.name} holds no tests; name it test_* or add it to HELPERS"
     source = _source_for(test)
