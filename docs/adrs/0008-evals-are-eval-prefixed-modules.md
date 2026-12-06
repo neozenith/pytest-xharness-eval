@@ -10,6 +10,7 @@ last_changed_on: 2026-08-20
 relates_to:
   - { relation: extended_by, target: ADR-0016 }
   - { relation: extended_by, target: ADR-0014 }
+  - { relation: superseded_by, target: ADR-0083 }
 generated: { by: human:neozenith, at: 2026-08-20T00:00:00Z }
 ---
 
@@ -18,6 +19,7 @@ generated: { by: human:neozenith, at: 2026-08-20T00:00:00Z }
 Status: accepted, 2026-08-20.
 Refined by [0016](0016-results-travel-on-the-test-report.md): the `eval_` prefix also applies to case functions.
 The `skills/` root is now the `xharness_skills_dir` ini key ([0014](0014-register-through-the-pytest11-entry-point.md)).
+Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): suites are collected from `<evals root>/<skill>/`, not from inside the skill folder.
 
 ## Context
 

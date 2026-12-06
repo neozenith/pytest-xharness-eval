@@ -1171,6 +1171,20 @@
     },
     {
       "data": {
+        "id": "ADR-0083",
+        "label": "0083",
+        "parent": "group-collection",
+        "colour": "#4d7c0f",
+        "file": "0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md",
+        "title": "Suites live under an evals root, and a skill folder ships whole",
+        "description": "Suites live under an evals root, and a skill folder ships whole",
+        "status": "accepted",
+        "group": "collection",
+        "tags": "collection, packaging"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -1217,6 +1231,16 @@
         "label": "extended by",
         "relation": "extended_by",
         "note": "the record's status line says \"refined by\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0008-superseded_by-ADR-0083",
+        "source": "ADR-0008",
+        "target": "ADR-0083",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded in part by\""
       }
     },
     {
@@ -1317,6 +1341,16 @@
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"refines\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0018-superseded_by-ADR-0083",
+        "source": "ADR-0018",
+        "target": "ADR-0083",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded in part by\""
       }
     },
     {
@@ -1717,6 +1751,16 @@
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"refines\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0032-superseded_by-ADR-0083",
+        "source": "ADR-0032",
+        "target": "ADR-0083",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded in part by\""
       }
     },
     {
@@ -3187,6 +3231,46 @@
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0083-supersedes-ADR-0008",
+        "source": "ADR-0083",
+        "target": "ADR-0008",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes in part\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0083-supersedes-ADR-0018",
+        "source": "ADR-0083",
+        "target": "ADR-0018",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes in part\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0083-supersedes-ADR-0032",
+        "source": "ADR-0083",
+        "target": "ADR-0032",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes in part\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0083-see_also-ADR-0040",
+        "source": "ADR-0083",
+        "target": "ADR-0040",
+        "label": "see also",
+        "relation": "see_also",
+        "note": "the record's status line says it removes the module 0040 kept deletable"
       }
     }
   ],

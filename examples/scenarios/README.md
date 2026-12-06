@@ -43,7 +43,7 @@ subject version. The grader always judges with the unwrapped gate.
   0.67 to 0.88 on `gpt-6-luna` and from 0.88 to 1.00 on `claude-haiku-5-5`.
 - **The adversarial loop.** The adversary bred `paragraph-over-budget` with
   `no_final_newline` and `trailing_whitespace`, which `gpt-6-luna` failed three times in
-  five. One command (`python -m pytest_xharness_eval.promote <session> <evals dir>`) froze
+  five. One command (`python -m pytest_xharness_eval.promote <session> <suite dir>`) froze
   it into `fixtures/paragraph-no-final-newline/` with its provenance beside it, and the
   `Promoted` regression case reproduced the failure live, two runs in three.
 - **mermaidjs-lint.** 22 of 24 cells passed at two samples each; the two `gpt-6-luna`

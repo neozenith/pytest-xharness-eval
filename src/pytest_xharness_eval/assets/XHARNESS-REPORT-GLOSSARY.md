@@ -102,7 +102,7 @@ are still fetched.
 ## Replay (no spend)
 
 ```text
-uv run -m pytest_xharness_eval.replay skills/<skill>/evals/captured
+uv run -m pytest_xharness_eval.replay .xharness_eval_cache
 make evals-replay SKILL=<skill>
 ```
 
@@ -174,7 +174,7 @@ matching `history.jsonl` lines (verdict, timestamps, wall clock kept), and regen
 ### How skill coverage is detected
 
 The skill's files are catalogued when the suite is collected (path, kind, bytes,
-sha256), excluding `evals/`, `node_modules/`, caches and dotfiles. Kinds: `doc`
+sha256), excluding `node_modules/`, caches and dotfiles. Kinds: `doc`
 (markdown, text), `script` (`.py .ts .js .sh .mjs`, `Makefile`), `test`
 (`test_*.py`, `*.test.ts`, `conftest.py`; never expected to run), `asset` (the rest).
 A tool call **loads** a file when its arguments contain `<skill>/<path>`; a shell
