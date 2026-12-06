@@ -17,7 +17,12 @@ from __future__ import annotations
 
 # Standard Library
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    # Standard Library
+    from collections.abc import Iterable
 
 
 def now_iso() -> str:
@@ -56,8 +61,7 @@ class Interval:
         if not start or not end:
             return cls(start, end, None, "missing start" if not start else "missing end")
         try:
-            a = datetime.fromisoformat(start.replace("Z", "+00:00"))
-            b = datetime.fromisoformat(end.replace("Z", "+00:00"))
+            a, b = _parse(start), _parse(end)
         except ValueError:
             return cls(start, end, None, "unparseable timestamp")
         try:
@@ -77,3 +81,36 @@ class Interval:
             "duration_ms": self.duration_ms,
             "unavailable": self.unavailable,
         }
+
+
+def covered_ms(intervals: Iterable[Interval]) -> int | None:
+    """Milliseconds at least one interval covers, each overlap counted once (ADR 0082).
+
+    Parallel spans are not sequential time: two threads running side by side for ten
+    seconds cover ten seconds, not twenty. None when any interval is unavailable, or when
+    zoned and unzoned spans cannot be placed on one line, because a union missing a span
+    is a reading the logs never made. No intervals cover 0.
+    """
+    spans = list(intervals)
+    if any(s.duration_ms is None for s in spans):
+        return None
+    try:
+        ordered = sorted((_parse(s.started_at), _parse(s.ended_at)) for s in spans)
+    except TypeError:
+        return None
+    covered = timedelta(0)
+    current: tuple[datetime, datetime] | None = None
+    for start, end in ordered:
+        if current is None or start > current[1]:
+            covered += current[1] - current[0] if current else timedelta(0)
+            current = (start, end)
+        else:
+            current = (current[0], max(current[1], end))
+    if current is not None:
+        covered += current[1] - current[0]
+    return int(covered.total_seconds() * 1000)
+
+
+def _parse(stamp: str) -> datetime:
+    """An ISO-8601 stamp, reading a trailing ``Z`` as UTC; raises ValueError when unparseable."""
+    return datetime.fromisoformat(stamp.replace("Z", "+00:00"))

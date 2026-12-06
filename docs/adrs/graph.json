@@ -1213,6 +1213,20 @@
     },
     {
       "data": {
+        "id": "ADR-0082",
+        "label": "0082",
+        "parent": "group-accounting",
+        "colour": "#ea580c",
+        "file": "0082-subagent-time-is-the-union-of-observed-spans.md",
+        "title": "A run's subagent time is the union of its subagents' observed spans, unknown when any span is",
+        "description": "A run's subagent time is the union of its subagents' observed spans, unknown when any span is",
+        "status": "accepted",
+        "group": "accounting",
+        "tags": "accounting, evidence"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -3319,6 +3333,26 @@
         "label": "supersedes",
         "relation": "supersedes",
         "note": "the record's status line says \"supersedes\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0082-extends-ADR-0080",
+        "source": "ADR-0082",
+        "target": "ADR-0080",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0082-extends-ADR-0072",
+        "source": "ADR-0082",
+        "target": "ADR-0072",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
       }
     }
   ],

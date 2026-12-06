@@ -98,6 +98,7 @@ Edit the YAML; never the markdown.
 | [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) | Log analysis and costing is a workspace package released in lockstep with the plugin | accepted, 2026-11-30, for issue #20. Supersedes [0003](0003-runresult-is-a-stdlib-dataclass.md) (its stdlib dataclass stands; its dependency rule is restated here). Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class) and [0039](0039-the-package-listing-is-the-architecture.md) (the layers). |
 | [0080](0080-a-subagent-interval-is-its-observed-transcript-span.md) | A subagent's interval is its observed transcript span | accepted, 2026-11-30, for issue #20. Extends [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (every subagent is linked, with its span) and [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (the analysis package that reports it). |
 | [0081](0081-the-default-output-rate-limit-is-40.md) | The default output-rate limit is 40, so the apex tier stays out of the default matrix | accepted, 2026-12-05. Supersedes the default value of 50 in [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md). Its rule stands: the default matrix is the catalogue under an output-rate limit a project raises to opt in. |
+| [0082](0082-subagent-time-is-the-union-of-observed-spans.md) | A run's subagent time is the union of its subagents' observed spans, unknown when any span is | accepted, 2026-12-06, for issue #20. Extends [0080](0080-a-subagent-interval-is-its-observed-transcript-span.md), which left each aggregation over intervals to be decided where it is introduced, and [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (each subagent records its span). |
 ## The typed relation graph
 
 Open [graph.html](graph.html) to browse it: records cluster by domain, selecting one renders it beside the graph, and a link inside a record navigates to it.
@@ -318,3 +319,5 @@ The same edge set is [graph.md](graph.md) and, as raw data, [graph.json](graph.j
 - ADR-0080 --extends--> ADR-0072
 - ADR-0080 --extends--> ADR-0079
 - ADR-0081 --supersedes--> ADR-0058
+- ADR-0082 --extends--> ADR-0080
+- ADR-0082 --extends--> ADR-0072

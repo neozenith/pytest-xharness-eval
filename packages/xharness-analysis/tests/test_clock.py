@@ -4,7 +4,7 @@
 import pytest
 
 # Our Libraries
-from xharness_analysis.clock import Interval, ms_between, now_iso
+from xharness_analysis.clock import Interval, covered_ms, ms_between, now_iso
 from xharness_analysis.runresult import Subagent
 
 START = "2026-10-01T00:00:00.000Z"
@@ -46,3 +46,27 @@ def test_a_subagent_reports_its_transcript_span_as_an_interval() -> None:
 
 def test_now_is_utc_to_the_second() -> None:
     assert now_iso().endswith("+00:00") and "." not in now_iso()
+
+
+def _at(seconds: int) -> str:
+    return f"2026-10-01T00:00:{seconds:02d}.000Z"
+
+
+@pytest.mark.parametrize(
+    ("spans", "covered"),
+    [
+        ([], 0),
+        ([(0, 10)], 10_000),
+        ([(0, 10), (2, 5)], 10_000),  # nested: counted once
+        ([(0, 6), (4, 10)], 10_000),  # overlapping: the union, not 12 s
+        ([(0, 3), (5, 9)], 7_000),  # disjoint: the gap is not covered
+        ([(5, 9), (0, 3), (3, 4)], 8_000),  # unordered, and touching spans join
+    ],
+)
+def test_parallel_spans_cover_wall_clock_once_never_summed(spans: list[tuple[int, int]], covered: int) -> None:
+    assert covered_ms(Interval.of(_at(a), _at(b)) for a, b in spans) == covered
+
+
+def test_a_union_with_an_unmeasurable_span_is_unknown_not_a_smaller_total() -> None:
+    assert covered_ms([Interval.of(_at(0), _at(5)), Interval.of(_at(1), "")]) is None
+    assert covered_ms([Interval.of(_at(0), _at(5)), Interval.of("2026-10-01T00:00:01", "2026-10-01T00:00:02")]) is None

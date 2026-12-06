@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING, Any, Final, Self, Union, get_args, get_origin,
 from pytest_xharness_eval.model.documents import read_json_object
 from pytest_xharness_eval.model.metrics import Direction, MetricKind, fact, measured
 from pytest_xharness_eval.model.verdict import Verdict
+from xharness_analysis.clock import covered_ms
 from xharness_analysis.runresult import CaseKind, CostStatus
 
 if TYPE_CHECKING:
@@ -215,7 +216,9 @@ class CellMetrics:
     cache_read_share: float | None = measured(None, MetricKind.FRACTION, Direction.HIGHER)
     # The subagents' spans and per-thread extremes (ADR 0072). One convention: a count or a
     # span over zero subagents is 0, consistent with ``subagents = 0``; a figure that needs a
-    # measurement the run lacks (a price, a context window) is None. None on every record
+    # measurement the run lacks (a price, a context window, a thread's span) is None.
+    # ``subagent_ms`` is the wall-clock time at least one subagent ran, parallel threads
+    # counted once, never their sum (ADR 0082). None on every record
     # written before them. The peak context share is each thread's largest prompt over the
     # run's reported window, the window of the model the primary ran on.
     subagent_ms: int | None = measured(None, MetricKind.SPREAD, Direction.LOWER)
@@ -523,22 +526,26 @@ def _triggered(result: RunResult) -> int | None:
 
 
 def _subagent_figures(result: RunResult) -> dict[str, Any]:
-    """Each thread's span, cost and context reduced to the run's: summed, deepest, longest, costliest, fullest.
+    """Each thread's span, cost and context reduced to the run's: covered, deepest, longest, costliest, fullest.
 
-    Zero subagents is 0 for the counts and spans; the cost is None while the run is unpriced
-    or any thread carries no estimate, and the context share None without a window.
+    Zero subagents is 0 for the counts and spans. Both spans are None when any thread's
+    interval is unavailable, never a total that silently drops it (ADR 0080, ADR 0082). The
+    cost is None while the run is unpriced or any thread carries no estimate, and the
+    context share None without a window.
     """
     subs = result.subagents
     costs = [s.estimated_cost_usd for s in subs]
     priced = result.cost_status is CostStatus.PRICED and all(c is not None for c in costs)
     peak = max((c.context_tokens for s in subs for c in s.calls), default=0)
+    spans = [s.duration_ms for s in subs]
+    timed = all(ms is not None for ms in spans)
     return {
         "subagents": len(subs),
         "subagent_token_share": result.subagent_token_share,
         "subagent_cost_share": result.subagent_cost_share,
-        "subagent_ms": sum(s.duration_ms or 0 for s in subs),
+        "subagent_ms": covered_ms(s.interval for s in subs),
         "subagent_max_depth": max((s.depth for s in subs), default=0),
-        "subagent_max_ms": max((s.duration_ms or 0 for s in subs), default=0),
+        "subagent_max_ms": max((ms for ms in spans if ms is not None), default=0) if timed else None,
         "subagent_max_cost_usd": round(max((c or 0.0 for c in costs), default=0.0), 6) if priced else None,
         "subagent_peak_context_pct": result.pct_of_window(peak),
     }

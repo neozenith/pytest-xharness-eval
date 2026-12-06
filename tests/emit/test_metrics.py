@@ -341,7 +341,8 @@ def test_the_tool_skill_cache_and_subagent_figures_reach_the_record() -> None:
     assert (rec["skill_cost_share"], rec["skill_context_cost_share"]) == (0.25, 0.125)
     # Counts over every thread, beside the primary-only wire field, so ms per call divides like by like.
     assert (rec["tool_calls_by_name"], rec["tool_calls_by_name_all"]) == ({}, {"Bash": 3, "Read": 1})
-    assert (rec["subagent_ms"], rec["subagent_max_depth"], rec["subagent_max_ms"]) == (15000, 2, 10000)
+    # The threads ran side by side (0-10 s and 0-5 s): they cover 10 s of wall clock, not 15 (ADR 0082).
+    assert (rec["subagent_ms"], rec["subagent_max_depth"], rec["subagent_max_ms"]) == (10000, 2, 10000)
     # A thread with no estimate of its own leaves the costliest thread unknown, not zero.
     assert rec["subagent_max_cost_usd"] is None
     r.subagents[0].estimated_cost_usd, r.subagents[1].estimated_cost_usd = 0.3, 0.1
@@ -430,3 +431,11 @@ def test_a_credit_metered_run_shows_its_credits_where_tokens_would_be() -> None:
     r = _result("claude-haiku-5.5", Usage(credits=0.0377), harness="kiro")
     r.turns, r.estimated_cost_usd = 1, 0.0015
     assert _metrics(r, wall_ms=20_400).status_word().startswith("est $0.0015  0.0377 credits  20.4s  1 turns")
+
+
+def test_a_subagent_span_the_log_cannot_measure_leaves_both_spans_unknown_not_zero() -> None:
+    """A union or a maximum missing one thread is a reading the logs never made (ADR 0080, ADR 0082)."""
+    r = _result("m", Usage(input_tokens=10))
+    r.subagents = [_subagent(), _subagent(id="a2", depth=2, parent="a1", ended_at="")]
+    rec = _metrics(r).to_dict()
+    assert (rec["subagent_ms"], rec["subagent_max_ms"], rec["subagent_max_depth"]) == (None, None, 2)
