@@ -110,20 +110,8 @@ with `--dry-run` before a sweep. The design rationale lives in
    uv run pytest evals/<skill> --dry-run
    ```
 
-   ```text
-   xharness-eval: skills root = /repo/skills, cache = /repo/.xharness_eval_cache
-   xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok; credit-metered models only when named); a case's models= overrides it
-   collected 14 items
-   evals/<skill>/eval_<case>.py ssssssssssssss
-
-   ============================ agent eval report ============================
-     dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[claude/claude-haiku-4-5-20251001]
-     dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[claude/claude-haiku-5-5]
-     ...
-     dry-run          -  evals/<skill>/eval_<case>.py::eval_<case>[codex/gpt-6.2-sol]
-     total spend: $0.0000 across 14 cell(s)
-     report: /repo/.xharness_eval_cache/report/report.json
-   ```
+   The header names the skills root, the evals root, the cache and the matrix in effect.
+   Each cell is then listed as `dry-run` with its `harness/model`, and the total spend is $0.
 
 5. Run it live, with `-v` so every cell reports its verdict, USD, context, wall
    clock, turns, and tool calls as it lands. Add `-n 2` to run cells in parallel.
