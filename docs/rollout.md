@@ -42,7 +42,7 @@ itself; the artifact is the directory it worked in.
 | Member | Type | What it is |
 |---|---|---|
 | `output.run` | `RunResult` | The normalised record: usage, cost, the per-call ledger, coverage, the record census. [Below.](#outputrun-what-the-cli-did) |
-| `output.workspace` | `Path` | The directory the agent worked in: a fresh copy of `evals/fixtures/<fixture>/`. |
+| `output.workspace` | `Path` | The directory the agent worked in: a fresh copy of `evals/<skill>/fixtures/<fixture>/`. |
 | `output.read(rel)` | `str` | The text of a workspace file. **Fails as an assertion**, naming what the workspace does hold, when the file is absent. |
 | `output.path(rel)` | `Path` | The absolute path, for the cases that need to hand a file to a subprocess. |
 | `output.exists(rel)` | `bool` | Whether the path is there at all. |
@@ -67,8 +67,8 @@ that only checks `exists` passes for a run that did nothing at all.
 |---|---|
 | `task` | For a skill case, what a user types *after* naming the skill (ADR 0044). For a scenario case, the whole prompt, sent verbatim to every harness. A generated case may omit it when every scenario carries its own task; a scenario left with none stops collection. |
 | `skill` | The skill under test. **Omit it for a scenario case**: no skill is registered, and coverage and skill use stay `None`. |
-| `fixture` | A directory name under `evals/fixtures/`, or a fixture generator whose every scenario becomes its own cells, `eval_x[<scenario id>/<cell id>]`. |
-| `tracks` | Paths, relative to the project root, absolute, or outside it, whose content digest is recorded as `subject_version`. A skill case tracks its skill directory less `evals/` by default. |
+| `fixture` | A directory name under `evals/<skill>/fixtures/`, or a fixture generator whose every scenario becomes its own cells, `eval_x[<scenario id>/<cell id>]`. |
+| `tracks` | Paths, relative to the project root, absolute, or outside it, whose content digest is recorded as `subject_version`. A skill case tracks its whole skill directory by default (ADR 0083). |
 | `precheck` | A function over the [`Seed`](#seed-what-a-precheck-is-handed) that raises when the input no longer sets up what the case is about. It runs before the paid invoke, and under `--dry-run`. |
 
 The generators ship in `pytest_xharness_eval.model.generators`. Generation runs at
@@ -79,11 +79,11 @@ collection on every xdist worker, so a generator and its oracle must be determin
 | `Table(name, rows, build, version=1, label=None, task=None, expect=())` | One scenario per row; `build(row)` returns its files, `task` is a format string over the row. The row keys named in `expect` become the scenario's expectations: they reach the grader through `output.params` but not the scenario id, so tuning one keeps its history. |
 | `Generated(name, build, count, seed=0, version=1, task=None)` | `count` scenarios, `build(draw)` returning `(params, files)` from `Draw(name, version, seed, i)`. A `label` key in the params labels the id. |
 | `from_dir(name, root, transform=None)` | One scenario per subdirectory of `root`, each text file optionally rewritten by `transform(path, text)`. |
-| `Promoted(name, source=None, task=None)` | Every promoted fixture under `evals/fixtures/` (of generator `source`). None found collects no cells and warns by name, so a regression case may exist before its first promotion. `task` is a format string over each scenario's params and expectations that replaces its frozen task, so a task naming one machine's path (the tool under test) is rendered afresh; the bytes and the id are untouched. |
+| `Promoted(name, source=None, task=None)` | Every promoted fixture under `evals/<skill>/fixtures/` (of generator `source`). None found collects no cells and warns by name, so a regression case may exist before its first promotion. `task` is a format string over each scenario's params and expectations that replaces its frozen task, so a task naming one machine's path (the tool under test) is rendered afresh; the bytes and the id are untouched. |
 | `Adversarial(name, seeds, mutators, budget, seed=0, depth=2, oracle=None, version=1, attempts=20)` | Re-runs stored mutants that failed, up to half the budget, then new mutants of `seeds`' scenarios, screened by the free `oracle`. Each mutant's params are its parent's plus a `mutation` record (parent, mutators, generation, attempt); its `expect` is its parent's. A search that finds nothing new warns rather than failing collection. [Its fields](#adversarial-field-by-field) and [the mutators](#mutators) are below. |
 
 A failing scenario is frozen into a regression fixture with
-`uv run -m pytest_xharness_eval.promote <scenario or session dir> <evals dir> [--name NAME]`.
+`uv run -m pytest_xharness_eval.promote <scenario or session dir> <suite dir> [--name NAME]`.
 
 ### Writing your own generator
 
@@ -144,7 +144,7 @@ def eval_rewrap(output: CaseOutput) -> None:
 ```
 
 A module beside the suite (a `_shared.py` holding the seed table, the oracle and the
-command a check runs) is imported by bare name: the plugin puts the evals directory on
+command a check runs) is imported by bare name: the plugin puts the suite's directory on
 `sys.path` before it imports a suite, so it needs no `conftest.py` (ADR 0074). Its name
 must not start with `eval_`, or it is collected as a suite.
 
@@ -152,7 +152,7 @@ must not start with `eval_`, or it is collected as a suite.
 
 | Field | Type | What it is |
 |---|---|---|
-| `context.evals_dir` | `Path` | The suite's `evals/` directory: where a generator reads seed material. |
+| `context.evals_dir` | `Path` | The suite's own directory, `evals/<skill>/`: where a generator reads seed material. |
 | `context.case` | `str` | The case function's name. |
 | `context.outcomes` | `Mapping[str, tuple[int, int]]` | Scenario id to `(failed, sampled)` over every stored record of this case: where the subject already breaks. Empty on a first sweep. |
 | `context.store` | `ScenarioStore \| None` | Where collection writes this case's scenarios (`<cache>/scenarios/<suite path>/<case>/`); `None` for a generator asked outside a sweep, which then sees no history. `.stored()`, `.provenance(id)` and `.lineage()` read it back. |
@@ -207,7 +207,7 @@ an index, as `Generated` does, never from `hash()`.
 | `write_tree(files, dest)` | Writes `files` under `dest`, emptying it first, and raises `ValueError` for a path that escapes it. What an oracle uses to put a candidate on disk for the subject's own tool. |
 
 An oracle runs on every xdist worker at once, so it writes to a directory per process
-(`<project>/tmp/oracle/<pid>/`, say), and never under `evals/fixtures/`, which is copied
+(`<project>/tmp/oracle/<pid>/`, say), and never under `evals/<skill>/fixtures/`, which is copied
 into every workspace.
 
 #### Mutators
@@ -527,7 +527,7 @@ Anything else is a plain function beside your case. That has always been the con
 ## Goldens
 
 When you can write down what a correct answer looks like, commit one at
-`evals/goldens/<name>/<path>`, mirroring `evals/fixtures/<name>/<path>`, and compare
+`evals/<skill>/goldens/<name>/<path>`, mirroring `evals/<skill>/fixtures/<name>/<path>`, and compare
 facet by facet, each with a declared tolerance.
 
 ```python
@@ -576,7 +576,7 @@ was missing and what was extra:
 
 ```
 ARCHITECTURE.md is outside the golden's tolerances (1 of 3 facets failed)
-  golden: skills/mermaidjs-diagrams/evals/goldens/unstyled_diagram/ARCHITECTURE.md
+  golden: evals/mermaidjs-diagrams/goldens/unstyled_diagram/ARCHITECTURE.md
   [ok  ] fences  (exact: equal)
   [FAIL] nodes  (overlap >= 0.90: overlap 0.71)
            why: the fixture fixes what exists; only the naming is the agent's
@@ -669,7 +669,7 @@ and a failed one fails the session. Rerun every analyzer for free over the cache
 `--suite` to narrow and `--seed` to reseed; it exits 1 when one fails:
 
 ```bash
-uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite skills/x/evals/eval_x.py] [--seed N]
+uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite evals/x/eval_x.py] [--seed N]
 ```
 
 ### Scripted hill-climbing
@@ -742,6 +742,6 @@ first; `Analysis(history=..., min_n=5)` matches a `--xharness-repeat 5` sweep. T
   the "two different experiments" failure ADR 0044 exists to end. Name the `resources/`
   and `scripts/` files it points at instead: both dialects reach those when they follow
   the skill. `check_skill_was_loaded` has no default and refuses an empty call.
-- **Not that the skill's own `evals/` tree is out of reach by accident.** It is excluded
-  from what either harness ships to the agent (`harness/base.py`), because it holds the
-  fixtures and the goldens, the answer key.
+- **Not that the answer key is out of reach by accident.** Suites, fixtures and goldens
+  live under the evals root, never in the skill folder a harness ships to the agent
+  (ADR 0083); a file placed inside `skills/<skill>/` ships with the skill.

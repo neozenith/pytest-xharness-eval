@@ -188,7 +188,6 @@ def _skill(tmp_path: Path) -> Path:
         "scripts/check.test.ts": "test",
         "scripts/package.json": "{}",
         "assets/icon.png": "png",
-        "evals/eval_demo.py": "not part of the skill surface",
         "scripts/node_modules/x/index.js": "vendored",
         "scripts/__pycache__/a.pyc": "cache",
         ".hidden": "dotfile",
@@ -252,10 +251,13 @@ def make_tree(
     *,
     models: str = "",
     skills_dir: str = "skills",
+    evals_dir: str = "evals",
     ini: str = "",
     matrix: str | None = PINNED_MATRIX,
 ) -> Path:
-    """Lay out ``<skills_dir>/demo/evals/eval_demo.py`` with ``fixtures/seed/`` and return the evals dir.
+    """Lay out ``<skills_dir>/demo/`` and ``<evals_dir>/demo/eval_demo.py`` with ``fixtures/seed/``.
+
+    Returns the suite's own directory, ``<evals_dir>/demo/`` (ADR 0083).
 
     Live pricing reads a local, empty feed unless a test names its own, so no session in
     the suite ever reaches the network (ADR 0060).
@@ -268,11 +270,13 @@ def make_tree(
         ini = f"{ini}\nxharness_price_feed = {empty}"
     pytester.makeini(f"[pytest]\n{ini}\n")
     skill = pytester.path / skills_dir / "demo"
-    (skill / "evals" / "fixtures" / "seed").mkdir(parents=True)
+    skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("# demo skill\n", encoding="utf-8")
-    (skill / "evals" / "fixtures" / "seed" / "README.md").write_text("seed\n", encoding="utf-8")
-    (skill / "evals" / "eval_demo.py").write_text(CASE.format(models=models), encoding="utf-8")
-    return skill / "evals"
+    evals = pytester.path / evals_dir / "demo"
+    (evals / "fixtures" / "seed").mkdir(parents=True)
+    (evals / "fixtures" / "seed" / "README.md").write_text("seed\n", encoding="utf-8")
+    (evals / "eval_demo.py").write_text(CASE.format(models=models), encoding="utf-8")
+    return evals
 
 
 def cell_ids(result: pytest.RunResult) -> list[str]:

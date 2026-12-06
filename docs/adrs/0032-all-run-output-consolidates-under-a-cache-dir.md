@@ -11,6 +11,7 @@ relates_to:
   - { relation: extends, target: ADR-0014 }
   - { relation: extends, target: ADR-0018 }
   - { relation: extends, target: ADR-0020 }
+  - { relation: superseded_by, target: ADR-0083 }
 generated: { by: human:neozenith, at: 2026-08-27T00:00:00Z }
 ---
 
@@ -18,6 +19,7 @@ generated: { by: human:neozenith, at: 2026-08-27T00:00:00Z }
 
 Status: accepted, 2026-08-27.
 Refines [0014](0014-register-through-the-pytest11-entry-point.md) (path resolution), [0018](0018-fixtures-directory-and-metrics-history.md) (history) and [0020](0020-captured-report-is-a-static-microsite.md) (the microsite); supersedes 0018's `captured/` location, 0020's one-report-per-captured-directory rule, and the `xharness_workdir` ini key.
+Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): the legacy `captured/` migration and replay's migration mode are removed.
 
 ## Context
 

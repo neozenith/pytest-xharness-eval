@@ -206,9 +206,9 @@ TASK = 'task="Clear every lint finding in doc.md", '
 def _tool_suite(
     pytester: pytest.Pytester, fixture: str = '"seed"', head: str = "", *, task: str = TASK, extra: str = ""
 ) -> Path:
-    """``skills/lint/evals/eval_lint.py``: a scenario case under a directory that holds no skill at all."""
+    """``evals/lint/eval_lint.py``: a scenario case whose subject has no skill under the skills root."""
     make_tree(pytester)
-    evals = pytester.path / "skills" / "lint" / "evals"
+    evals = pytester.path / "evals" / "lint"
     (evals / "fixtures" / "seed").mkdir(parents=True)
     (evals / "fixtures" / "seed" / "doc.md").write_text("# bad  \n", encoding="utf-8")
     (evals / "eval_lint.py").write_text(
@@ -222,7 +222,7 @@ ROWS = 'ROWS = Table(name="rows", rows=[{"n": 1}, {"n": 2}], build=lambda r: {"d
 
 def test_a_scenario_case_collects_without_a_skill_and_previews_its_task_verbatim(pytester: pytest.Pytester) -> None:
     evals = _tool_suite(pytester)
-    assert not (evals.parent / "SKILL.md").exists()
+    assert not (pytester.path / "skills" / "lint").exists()
     result = pytester.runpytest(str(evals), "--dry-run", "-v", "-rs")
     result.assert_outcomes(skipped=2)
     result.stdout.fnmatch_lines(
@@ -239,9 +239,7 @@ def test_a_generator_case_collects_one_item_per_scenario_and_cell_and_stores_eac
     nodes = [line.split("::", 1)[1] for line in result.stdout.lines if "::eval_lint[" in line]
     assert len(nodes) == 4
     # Keyed by the suite's whole path, so another subject's eval_lint.py never shares the store.
-    store = pytester.path.joinpath(
-        ".xharness_eval_cache", "scenarios", "skills", "lint", "evals", "eval_lint", "eval_lint"
-    )
+    store = pytester.path.joinpath(".xharness_eval_cache", "scenarios", "evals", "lint", "eval_lint", "eval_lint")
     ids = sorted(p.name for p in store.iterdir() if p.is_dir())
     assert [i.split("--")[0] for i in ids] == ["1", "2"]
     assert sorted(nodes) == sorted(

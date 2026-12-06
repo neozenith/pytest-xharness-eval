@@ -78,7 +78,7 @@ REGRESSIONS = Promoted(name="prose-gates-regressions", source=ADVERSARY.name, ta
 
 @evalcase(fixture=REGRESSIONS, tracks=TRACKS, precheck=_seed_reproduces)
 def eval_gate_regressions(output: CaseOutput) -> None:
-    """Every adversarial failure promoted into evals/fixtures/: frozen bytes, re-run every sweep."""
+    """Every adversarial failure promoted into fixtures/ beside this suite: frozen bytes, re-run every sweep."""
     _grade(output)
 
 

@@ -58,8 +58,8 @@ def test_a_malformed_skill_ignore_line_stops_the_session_before_collection(pytes
 
 def test_skill_ignore_lines_scope_by_skill_name(pytester: pytest.Pytester) -> None:
     """A bare line applies to every skill; a '<skill>: <pattern>' line only to the skills it names."""
-    evals = make_tree(pytester, ini="xharness_skill_ignore =\n    assets/\n    demo: README.md\n    other: SKILL.md\n")
-    skill = evals.parent
+    make_tree(pytester, ini="xharness_skill_ignore =\n    assets/\n    demo: README.md\n    other: SKILL.md\n")
+    skill = pytester.path / "skills" / "demo"
     (skill / "assets").mkdir()
     (skill / "assets" / "icon.png").write_bytes(b"png")
     (skill / "README.md").write_text("readme\n", encoding="utf-8")
@@ -76,24 +76,26 @@ def test_skill_ignore_lines_scope_by_skill_name(pytester: pytest.Pytester) -> No
     result.stdout.fnmatch_lines(["FILE SKILL.md False", "FILE assets/icon.png True", "FILE README.md True"])
 
 
-def test_header_names_the_skills_root_and_matrix_source(pytester: pytest.Pytester) -> None:
+def test_header_names_both_roots_and_the_matrix_source(pytester: pytest.Pytester) -> None:
     make_tree(pytester, matrix=None)
     result = pytester.runpytest("--collect-only")
     result.stdout.fnmatch_lines(
         [
-            "xharness-eval: skills root = *skills, cache = *.xharness_eval_cache",
+            "xharness-eval: skills root = *skills, evals root = *evals, cache = *.xharness_eval_cache",
             "xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok;"
             " credit-metered models only when named)*",
         ]
     )
 
 
-def test_missing_skills_root_is_named_in_the_header_without_warning(pytester: pytest.Pytester) -> None:
+def test_missing_evals_root_is_named_in_the_header_without_warning(pytester: pytest.Pytester) -> None:
     pytester.makeini("[pytest]\n")
     pytester.makepyfile(test_plain="def test_plain(): pass")
     result = pytester.runpytest()
     result.assert_outcomes(passed=1, warnings=0)
-    result.stdout.fnmatch_lines(["xharness-eval: skills root = *skills (missing: no eval cells will be collected)*"])
+    result.stdout.fnmatch_lines(
+        ["xharness-eval: skills root = *skills, evals root = *evals (missing: no eval cells will be collected)*"]
+    )
 
 
 # -- matrix scopes: case > project ini > plugin default (ADR 0015) ---------------
@@ -235,8 +237,8 @@ def test_dry_run_writes_report_and_summary(pytester: pytest.Pytester) -> None:
         [
             "*agent eval report*",
             # fnmatch treats [...] as a character class, hence ? for the brackets.
-            "*dry-run * -  skills/demo/evals/eval_demo.py::eval_demo?claude/claude-opus-5?",
-            "*dry-run * -  skills/demo/evals/eval_demo.py::eval_demo?codex/gpt-5.6-sol?",
+            "*dry-run * -  evals/demo/eval_demo.py::eval_demo?claude/claude-opus-5?",
+            "*dry-run * -  evals/demo/eval_demo.py::eval_demo?codex/gpt-5.6-sol?",
             "*total estimated spend: $0.0000 across 2 cell(s)",
         ]
     )
@@ -288,8 +290,8 @@ def test_xdist_keeps_status_words_and_report(pytester: pytest.Pytester) -> None:
     result.assert_outcomes(skipped=2)
     # xdist puts the status word before the node id: "[gw0] [ 50%] DRY-RUN skills/...".
     out = result.stdout.str()
-    assert "DRY-RUN skills/demo/evals/eval_demo.py::eval_demo[claude/claude-opus-5]" in out
-    assert "DRY-RUN skills/demo/evals/eval_demo.py::eval_demo[codex/gpt-5.6-sol]" in out
+    assert "DRY-RUN evals/demo/eval_demo.py::eval_demo[claude/claude-opus-5]" in out
+    assert "DRY-RUN evals/demo/eval_demo.py::eval_demo[codex/gpt-5.6-sol]" in out
     result.stdout.fnmatch_lines(["*total estimated spend: $0.0000 across 2 cell(s)"])
 
 
@@ -411,20 +413,49 @@ def test_missing_fixture_fails_even_in_dry_run(pytester: pytest.Pytester) -> Non
 # -- layout rules ----------------------------------------------------------------
 
 
-def test_eval_modules_outside_the_skills_root_are_ignored(pytester: pytest.Pytester) -> None:
+@pytest.mark.parametrize(
+    "stray",
+    [
+        pytest.param("elsewhere/demo/eval_stray.py", id="outside-both-roots"),
+        pytest.param("skills/demo/evals/eval_stray.py", id="inside-a-skill-folder"),
+        pytest.param("evals/eval_stray.py", id="directly-under-the-evals-root"),
+        pytest.param("evals/demo/nested/eval_stray.py", id="nested-below-a-skills-suites"),
+    ],
+)
+def test_eval_modules_anywhere_but_evals_root_skill_are_never_imported(pytester: pytest.Pytester, stray: str) -> None:
+    """ADR 0083: one layout. A suite left in a skill folder is not a suite, and nothing says so."""
     make_tree(pytester)
-    stray = pytester.path / "elsewhere" / "demo" / "evals"
-    stray.mkdir(parents=True)
-    (stray / "eval_stray.py").write_text("raise RuntimeError('must never be imported')\n", encoding="utf-8")
+    path = pytester.path / stray
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("raise RuntimeError('must never be imported')\n", encoding="utf-8")
     result = pytester.runpytest("--collect-only", "-q")
     assert "eval_stray" not in result.stdout.str()
     assert cell_ids(result) == ["claude/claude-opus-5", "codex/gpt-5.6-sol"]
+    result.assert_outcomes(warnings=0)
 
 
-def test_custom_skills_dir_ini(pytester: pytest.Pytester) -> None:
+def test_custom_skills_dir_ini_installs_the_skill_from_there(pytester: pytest.Pytester) -> None:
+    """The suite is still collected from the evals root; the skill under test resolves from the skills root."""
     make_tree(pytester, skills_dir="agent_skills", ini="xharness_skills_dir = agent_skills")
+    result = pytester.runpytest("--dry-run")
+    # A skill the cell could not find fails even under --dry-run, so two skips prove it resolved.
+    result.assert_outcomes(skipped=2)
+    result.stdout.fnmatch_lines(["xharness-eval: skills root = *agent_skills, evals root = *evals, *"])
+
+
+def test_custom_evals_dir_ini_collects_suites_from_there(pytester: pytest.Pytester) -> None:
+    make_tree(pytester, evals_dir="agent_evals", ini="xharness_evals_dir = agent_evals")
     result = pytester.runpytest("--collect-only", "-q")
-    result.stdout.fnmatch_lines(["agent_skills/demo/evals/eval_demo.py::eval_demo[claude/claude-opus-5]"])
+    result.stdout.fnmatch_lines(["agent_evals/demo/eval_demo.py::eval_demo[claude/claude-opus-5]"])
+
+
+@pytest.mark.parametrize("evals_dir", ["skills", "skills/evals"])
+def test_an_evals_root_at_or_inside_the_skills_root_is_a_usage_error(pytester: pytest.Pytester, evals_dir: str) -> None:
+    """ADR 0083: a suite inside a skill folder would ship with the skill, so the config is refused."""
+    pytester.makeini(f"[pytest]\nxharness_evals_dir = {evals_dir}\n")
+    result = pytester.runpytest("--collect-only")
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*xharness_evals_dir (*) must not be xharness_skills_dir (*) or sit inside it*"])
 
 
 def test_custom_cache_dir_ini_relocates_the_report(pytester: pytest.Pytester) -> None:

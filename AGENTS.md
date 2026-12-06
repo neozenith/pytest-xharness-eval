@@ -31,17 +31,18 @@ In a consuming repository with the plugin installed:
 
 | Task | Command | Cost |
 |------|---------|------|
-| List cells without running | `pytest --collect-only -q skills/<skill>/evals` | free |
-| Preview cells and validate pricing | `pytest skills/<skill>/evals --dry-run` | free |
-| Run one skill's evals, or all | `pytest skills/<skill>/evals -v`, `pytest skills/*/evals -v` | paid |
-| Run cells in parallel | `pytest skills/*/evals -v -n 4`; add `--dist loadgroup` to keep each harness serial | paid |
-| Run one harness, model, effort or treatment only | `pytest skills/<skill>/evals --harness codex`, `--model opus`, `--effort max`, `--treatment control`, `-k "opus or sol"` | paid |
-| Sample every cell N times in one sweep, for an analyzer comparison that can decide | `pytest skills/<skill>/evals --xharness-repeat 5` | paid |
+| List cells without running | `pytest --collect-only -q evals/<skill>` | free |
+| Preview cells and validate pricing | `pytest evals/<skill> --dry-run` | free |
+| Run one skill's evals, or all | `pytest evals/<skill> -v`, `pytest evals -v` | paid |
+| Run cells in parallel | `pytest evals -v -n 4`; add `--dist loadgroup` to keep each harness serial | paid |
+| Run one harness, model, effort or treatment only | `pytest evals/<skill> --harness codex`, `--model opus`, `--effort max`, `--treatment control`, `-k "opus or sol"` | paid |
+| Sample every cell N times in one sweep, for an analyzer comparison that can decide | `pytest evals/<skill> --xharness-repeat 5` | paid |
 | Re-ask every suite's analyzers over the cache (exit 1 on a failed one; ADR 0075) | `uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite <eval_x.py>] [--seed N]` | free |
 | Read the last report | `cat .xharness_eval_cache/report/report.json` | free |
-| Rebuild results, history and `report.html` from captured logs after a plugin change | `uv run -m pytest_xharness_eval.replay .xharness_eval_cache` (a legacy `<skill>/evals/captured` dir migrates into the cache, ADR 0032) | free |
+| Rebuild results, history and `report.html` from captured logs after a plugin change | `uv run -m pytest_xharness_eval.replay .xharness_eval_cache` | free |
 
-Never `pytest skills` from the root: it collects every skill's `scripts/` unit tests.
+Suites live under `evals/<skill>/`, never inside a skill folder (ADR 0083). Never `pytest skills`
+from the root: it collects every skill's `scripts/` unit tests instead of any eval.
 
 Never use `pip install` or invoke `python` directly; use `uv`.
 
@@ -72,7 +73,7 @@ beneath them, each depending only on the ones above it in this list:
 | `verify/` | what a *grader* is written with: `checks.py` (the shared `check_*` verifiers), `tolerance.py` (`Facet` and the six tolerances), `facets.py` (markdown/mermaid extractors), `golden.py` (`GoldenCase`) |
 | `emit/` | the documents that leave: `metrics.py`, `index.py`, `samples.py`, `unfolded.py`, `summary.py`, `tokens.py`, `page.py`, `findings.py` (`report/analysis.json`) |
 | `analyze/` | questions asked across every sample after the sweep (ADR 0075): `sampleset.py` (`Samples`, metric resolution from the roles `CellMetrics` fields declare), `stats.py` (Wilson, bootstrap, Fisher, permutation, Benjamini-Hochberg, pass@k), `estimate.py`, `compare.py` (matched-cell comparison), `questions.py` (`Analysis`, `AnalysisFailure`), and `run_one` in `__init__.py`, which turns every outcome into a finding. Its nouns (`Change`, `Estimate`, `Comparison`, `Finding`, `AnalyzerSpec`, `@analyzer`) are `model/findings.py`, its document `emit/findings.py` |
-| `runtime/` | how a sweep is wired: `settings.py` (`Settings.suite_ref` names a suite for every record), `pipeline.py`, `plan.py` (`CellPlan`, what collection resolves per cell), `analyzers.py` (`analyze_suites`, shared by the hook and the CLI), and the transitional `legacy.py` |
+| `runtime/` | how a sweep is wired: `settings.py` (`Settings.suite_ref` names a suite for every record), `pipeline.py`, `plan.py` (`CellPlan`, what collection resolves per cell), and `analyzers.py` (`analyze_suites`, shared by the hook and the CLI) |
 
 A ruff `TID251` rule fails the build when a layer names one above it; the exceptions are
 the per-file-ignore list in `pyproject.toml` and nowhere else.
@@ -92,7 +93,7 @@ the per-file-ignore list in `pyproject.toml` and nowhere else.
 | A model released since the last snapshot ("check for new models"), found without being named | run `make prices-check`. It reports whether a pricing PR is needed. A first-party release `models.toml` neither catalogues nor excludes stops it, named with its feed `source` link. Read the source for the release date and whether it is gated, then add it to `[<harness>.models]` (its line from the id, the tier of that line's role, `released`) or to `[<harness>.excluded]` with a reason. Then `make prices` and `make test`, and raise a PR following the `models.toml` row of the change table below. No pricing GitHub Action runs this process (ADR 0067, ADR 0070) |
 | The models the plugin supports, or a model's line, family tier or release date | `xharness_analysis/derive/prices/models.toml`, the one config file; `xharness_analysis/derive/catalogue.py` reads it, and the noun and the `xharness_models` line parser are `xharness_analysis/catalogue.py`. A tier is a hand-curated role, frozen at release, never derived from price. `make test` curates a price snapshot for a model added without one (ADR 0057, ADR 0059, ADR 0060) |
 | How a model with no price row is priced at collection | `Settings.ensure_priced` in `runtime/settings.py`, which reads the feed at `xharness_price_feed` and writes `<cache>/pricing/` records through `xharness_analysis/derive/feed.py`; the conversion is shared with `.github/scripts/curate_prices.py` (ADR 0060) |
-| How a treatment is named, found under `evals/treatments/`, or refused at collection | `model/treatment.py`; the crossing with the control is `matrix.treat`, the overlay copy is `model/workspace.py`'s `materialise`, and how each CLI reads the overlaid instructions file is its harness's isolation lever (ADR 0055) |
+| How a treatment is named, found under `evals/<skill>/treatments/`, or refused at collection | `model/treatment.py`; the crossing with the control is `matrix.treat`, the overlay copy is `model/workspace.py`'s `materialise`, and how each CLI reads the overlaid instructions file is its harness's isolation lever (ADR 0055) |
 | The effort vocabulary, or a portable alias's meaning | `model/effort.py` (`Effort`, `resolve`); a harness's own ladder is `Harness.efforts` in `harness/<provider>.py` and the rendering is its `effort_args`, reached from beneath through `model/registry.py` (ADR 0049) |
 | A plugin option or ini key's registration | `plugin/options.py` (which also validates the price and ignore lines at configure time, and prints the header) |
 | The collection rule, the cell item, or how one cell runs | `plugin/collect.py` (`EvalFile`, `EvalItem`), which resolves each cell once into `runtime/plan.py`'s frozen `CellPlan`; `plugin/cell.py` (`CellRun`: materialise, invoke, store, grade, record; only `invoke` spends, ADR 0002). Its suite name is `Settings.suite_ref` alone (ADR 0076) |
@@ -116,11 +117,11 @@ the per-file-ignore list in `pyproject.toml` and nowhere else.
 | Which skill files count as loaded or run | `xharness_analysis/derive/skillcov.py` (`SkillFile` catalogued, `FileCoverage` annotated, `SkillCoverage` derived); the shell vocabulary it attributes with arrives as a `xharness_analysis.dialect.base.Shells` value (ADR 0027, ADR 0039) |
 | How `xharness_skill_ignore` lines (`<pattern>` or `<skill>: <pattern>`) select and match | `xharness_analysis/derive/ignorerules.py` (ADR 0035) |
 | Rebuilding cached results without a paid run | `replay.py` (`uv run -m pytest_xharness_eval.replay <cache dir>`); re-asking the analyzers is `analysis.py` (ADR 0075) |
-| Migrating a legacy pre-0032 `captured/` dir | `runtime/legacy.py` (`LegacyCapture`); transitional, deletable in one file (ADR 0040) |
+| Where suites are collected from, or where the skill under test is installed from | `Settings.evals_root` / `evals_dir` / `suites` and `Settings.skills_root` / `skill_dir` in `runtime/settings.py`; the predicate is `pytest_collect_file` in `plugin/collect.py`, and the configure-time refusal of an evals root inside the skills root is `plugin/options.py` (ADR 0083) |
 | How a workspace is built or diffed | `model/workspace.py` |
 | The `@evalcase` contract, or what a case declares | `model/case.py` (`task=`, never `prompt=`, ADR 0044; `skill=` optional, `fixture=` a name or a generator, `tracks=`, ADR 0074) |
 | A fixture generator or scenario: its id, fingerprint, `Draw`, where it is stored, or an adversary's search | `model/scenario.py` (`Scenario`, `Draw`, `ScenarioStore`, `Provenance`, `FixtureGenerator`), `model/generators.py` (`Table`, `Generated`, `from_dir`, `Promoted`, `Adversarial`, the text mutators); collection's expansion and store is `plugin/collect.py` (`EvalFile._scenarios`), the history an adversary reads is `emit/samples.py`'s `scenario_outcomes`, then `docs/rollout.md` (ADR 0074) |
-| Promotion of a failing scenario into a committed fixture | `promote.py` (`uv run -m pytest_xharness_eval.promote <scenario or session dir> <evals dir>`); provenance sits beside the fixture as `<name>.provenance.json`, never inside it (ADR 0074) |
+| Promotion of a failing scenario into a committed fixture | `promote.py` (`uv run -m pytest_xharness_eval.promote <scenario or session dir> <suite dir>`); provenance sits beside the fixture as `<name>.provenance.json`, never inside it (ADR 0074) |
 | A scenario case's prompt, or the subject and its version | `Harness.prompt` in `harness/base.py` (the task verbatim when no skill), `EvalItem.subject` and `EvalFile._version` in `plugin/collect.py`, `model/workspace.py`'s `version` (ADR 0074) |
 | What a grader is handed, or an accessor over the workspace | `model/output.py` (`CaseOutput`), then the surface table in `docs/rollout.md` (ADR 0045) |
 | A precheck, or what it is handed | `model/output.py` (`Seed`), `model/case.py` (`precheck=`), `CellRun.precheck` in `plugin/cell.py` (before the paid invoke, raising `RunError`) and `EvalItem._precheck_free` in `plugin/collect.py` (under `--dry-run`), then `docs/rollout.md` (ADR 0074) |
@@ -131,10 +132,11 @@ the per-file-ignore list in `pyproject.toml` and nowhere else.
 | A golden tolerance, or a markdown/mermaid facet extractor | `verify/tolerance.py` or `verify/facets.py`, then `docs/rollout.md` (ADR 0046) |
 | A behaviour of the plugin | `tests/<layer>/test_<module>.py`, mirroring `src/pytest_xharness_eval/<layer>/<module>.py` (shared builders in `tests/support.py`); whole-plugin sessions in `tests/test_plugin.py` (pytester). `tests/test_suite_shape.py` fails the build on a module that mirrors nothing or outgrows its budget (ADR 0053) |
 
-Evals themselves do not live here. They live beside the skill they grade, in the
-consuming repository: `skills/<skill>/evals/eval_<suite>.py`, seed trees under
-`evals/fixtures/<name>/`, and known-good outputs under `evals/goldens/<name>/` mirroring
-them (ADR 0046). Run output never lands in the skills tree (ADR 0032): each
+Evals themselves do not live here. They live in a tree beside the skills they grade, in the
+consuming repository: `evals/<skill>/eval_<suite>.py`, seed trees under
+`evals/<skill>/fixtures/<name>/`, and known-good outputs under `evals/<skill>/goldens/<name>/` mirroring
+them (ADR 0046, ADR 0083). The skill folder `skills/<skill>/` holds the skill alone and is copied whole.
+Run output never lands in either tree (ADR 0032): each
 session's evidence is `.xharness_eval_cache/results/{skill}/{harness}/{model}[--{effort}]/{run}/{session}/`
 (`log.jsonl`, `result.json`, `history.json`, all git-ignored by the `.*_cache` convention),
 and the aggregated report is `.xharness_eval_cache/report/`. Per-cell metrics are built
@@ -185,7 +187,7 @@ in `emit/metrics.py`.
 - Never give a golden facet no tolerance, and never call `GoldenCase.record` from a
   grader: a run that laundered its own output into the reference makes every later
   comparison vacuous (ADR 0046).
-- Never write run output under `evals/fixtures/`. A fixture is copied into every
+- Never write run output under `evals/<skill>/fixtures/`. A fixture is copied into every
   workspace, so anything placed there leaks into the next agent's working directory.
 - Never add a third-party runtime dependency. The plugin depends on pytest and its lockstep sibling `xharness-analysis`; that package depends on the standard library alone (ADR 0079).
 - Never derive a path from `__file__` except for the bundled `xharness_analysis/derive/prices/` records and
@@ -224,7 +226,7 @@ in `emit/metrics.py`.
 
 Use the terms in [GLOSSARY.md](GLOSSARY.md) for identifiers, docs, and conversation:
 *case*, *cell*, *harness*, *matrix*, *effort*, *rung*, *alias*, *fixture*, *treatment*,
-*control*, *workspace*, *session log*, *RunResult*, *captured*, *skills root*. The first
+*control*, *workspace*, *session log*, *RunResult*, *captured*, *skills root*, *evals root*. The first
 matrix axis is *harness*, never *cli* (ADR 0015); the third is *effort*, and one level of a
 harness's ladder is a *rung*, never a "level" or a "thinking budget" (ADR 0049); the fourth
 is *treatment*, and the untreated cell is the *control*, never a "baseline" or a "null
@@ -240,7 +242,7 @@ the code, add it to the glossary in the same change.
 | A term in [GLOSSARY.md](GLOSSARY.md) | The "How the terms relate" diagram beneath it; re-run the mermaid contrast and complexity gates |
 | A plugin option or ini key | `README.md` tables and `tests/test_plugin.py` |
 | A `RunResult` field, a `CaseOutput` accessor, or a bundled verifier | `docs/rollout.md` -- it is the published grader surface, so a field a suite may assert on and cannot find there does not exist |
-| The default matrix, or `xharness_analysis/derive/prices/models.toml` | `README.md` Quickstart expected output and its catalogue table, `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |
+| The default matrix, or `xharness_analysis/derive/prices/models.toml` | `README.md`'s catalogue table (never a quickstart output listing: the header test in `tests/test_plugin.py` pins the counts, and a README copy only drifts), `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |
 | A harness's `efforts` ladder, or a word in `model/effort.py` | `README.md`'s alias table, `GLOSSARY.md`, `ARCHITECTURE.md`'s isolation-levers table, and `tests/model/test_effort.py` -- the ladder is ordered, so adding a rung moves what `mid` resolves to |
 | A decision recorded in an ADR | Write a new ADR that supersedes it; do not change the old one's argument (shape-only prose fixes to its `.yml` are allowed, ADR 0054) |
 | Any ADR `.yml`, or `docs/adrs/templates/` | `make adrs`, then `make adrs-check` and `make adrs-prose` (both run in CI) |

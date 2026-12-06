@@ -107,34 +107,22 @@ with `--dry-run` before a sweep. The design rationale lives in
 4. Preview the matrix. Nothing is invoked:
 
    ```sh
-   uv run pytest skills/<skill>/evals --dry-run
+   uv run pytest evals/<skill> --dry-run
    ```
 
-   ```text
-   xharness-eval: skills root = /repo/skills, cache = /repo/.xharness_eval_cache
-   xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok; credit-metered models only when named); a case's models= overrides it
-   collected 14 items
-   skills/<skill>/evals/eval_<case>.py ssssssssssssss
-
-   ============================ agent eval report ============================
-     dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[claude/claude-haiku-4-5-20251001]
-     dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[claude/claude-haiku-5-5]
-     ...
-     dry-run          -  skills/<skill>/evals/eval_<case>.py::eval_<case>[codex/gpt-6.2-sol]
-     total spend: $0.0000 across 14 cell(s)
-     report: /repo/.xharness_eval_cache/report/report.json
-   ```
+   The header names the skills root, the evals root, the cache and the matrix in effect.
+   Each cell is then listed as `dry-run` with its `harness/model`, and the total spend is $0.
 
 5. Run it live, with `-v` so every cell reports its verdict, USD, context, wall
    clock, turns, and tool calls as it lands. Add `-n 2` to run cells in parallel.
    This spends money:
 
    ```sh
-   uv run pytest skills/<skill>/evals -v
+   uv run pytest evals/<skill> -v
    ```
 
    ```text
-   skills/<skill>/evals/eval_<case>.py::eval_<case>[claude/claude-opus-5] PASSED  est $0.5762 (harness $0.5773)  352,451 accumulative_billed_tokens  23,898 baseline_tokens  76.0s  9 turns  8 tools
+   evals/<skill>/eval_<case>.py::eval_<case>[claude/claude-opus-5] PASSED  est $0.5762 (harness $0.5773)  352,451 accumulative_billed_tokens  23,898 baseline_tokens  76.0s  9 turns  8 tools
    ```
 
    Read the status word as: this plugin's estimate from its price table (and the
@@ -173,20 +161,20 @@ stock pytest (`-k`, `-x`, `-m eval`, node ids).
 
 | Option | Effect | Example |
 |--------|--------|---------|
-| path | One skill or all of them | `pytest skills/x/evals`, `pytest skills/*/evals` |
-| `--harness <name>` | Only cells for that harness (`claude`, `codex` or `kiro`), repeatable | `pytest skills/x/evals --harness codex` |
-| `--model <substring>` | Only cells whose model id contains the string, or one exact `harness/model`, repeatable | `pytest skills/x/evals --model opus` |
-| `--effort <rung>` | Only cells at that reasoning rung, repeatable. Matches the *resolved* rung, so `--effort max` selects claude's `max` and codex's `xhigh` alike | `pytest skills/x/evals --effort max` |
-| `--treatment <name>` | Only cells under that treatment, repeatable. `control` names the untreated cell (ADR 0055) | `pytest skills/x/evals --treatment control` |
+| path | One skill or all of them | `pytest evals/x`, `pytest evals` |
+| `--harness <name>` | Only cells for that harness (`claude`, `codex` or `kiro`), repeatable | `pytest evals/x --harness codex` |
+| `--model <substring>` | Only cells whose model id contains the string, or one exact `harness/model`, repeatable | `pytest evals/x --model opus` |
+| `--effort <rung>` | Only cells at that reasoning rung, repeatable. Matches the *resolved* rung, so `--effort max` selects claude's `max` and codex's `xhigh` alike | `pytest evals/x --effort max` |
+| `--treatment <name>` | Only cells under that treatment, repeatable. `control` names the untreated cell (ADR 0055) | `pytest evals/x --treatment control` |
 | `-k <expr>` | Boolean slices over cell ids and case names (stock pytest) | `-k "opus or sol"`, `-k "codex and not sol"` |
-| `--xharness-timeout <s>` | Seconds one cell's CLI may run before it is killed (default 600). Raise it for the top effort rungs, which think for longer by design | `pytest skills/x/evals --xharness-timeout 1800` |
-| `--xharness-repeat <n>` | Run every cell `n` times in this sweep, each a separate sample, node ids suffixed `#1` to `#n` (default 1). An analyzer comparing versions needs five per cell to reach significance (ADR 0075) | `pytest skills/x/evals --xharness-repeat 5` |
-| `--xharness-keep-workspaces` | Leave each finished cell's build workspace in `.xharness_eval_cache/build/` for inspection. By default it is removed once its evidence is captured and graded | `pytest skills/x/evals --xharness-keep-workspaces` |
-| `--dry-run` | Enumerate cells and validate pricing, invoke nothing | `pytest skills/x/evals --dry-run` |
-| `--collect-only -q` | List cell node ids (stock pytest) | `pytest --collect-only -q skills/x/evals` |
+| `--xharness-timeout <s>` | Seconds one cell's CLI may run before it is killed (default 600). Raise it for the top effort rungs, which think for longer by design | `pytest evals/x --xharness-timeout 1800` |
+| `--xharness-repeat <n>` | Run every cell `n` times in this sweep, each a separate sample, node ids suffixed `#1` to `#n` (default 1). An analyzer comparing versions needs five per cell to reach significance (ADR 0075) | `pytest evals/x --xharness-repeat 5` |
+| `--xharness-keep-workspaces` | Leave each finished cell's build workspace in `.xharness_eval_cache/build/` for inspection. By default it is removed once its evidence is captured and graded | `pytest evals/x --xharness-keep-workspaces` |
+| `--dry-run` | Enumerate cells and validate pricing, invoke nothing | `pytest evals/x --dry-run` |
+| `--collect-only -q` | List cell node ids (stock pytest) | `pytest --collect-only -q evals/x` |
 
-Do not run `pytest skills` from the root: it walks into every skill's `scripts/`
-directory and collects their unit tests too. `skills/*/evals` is the full matrix.
+Run `pytest evals` for the full matrix. Do not run `pytest skills`: it walks into every
+skill's `scripts/` directory and collects their unit tests instead of any eval.
 
 A case overrides the matrix with `@evalcase(..., models=["codex/gpt-5.6-sol"])`.
 
@@ -235,8 +223,8 @@ A treatment is a directory of files copied over a case's fixture: an `AGENTS.md`
 to the agent's standing instructions change what the same cell costs and how well it does?"
 
 ```text
-evals/treatments/cheap_eval_subagents/AGENTS.md          # every harness gets this
-evals/treatments/cheap_eval_subagents__claude/CLAUDE.md  # claude also gets this: "@AGENTS.md"
+evals/<skill>/treatments/cheap_eval_subagents/AGENTS.md          # every harness gets this
+evals/<skill>/treatments/cheap_eval_subagents__claude/CLAUDE.md  # claude also gets this: "@AGENTS.md"
 ```
 
 Name it on the case, or for every case with the `xharness_treatments` ini key:
@@ -294,8 +282,8 @@ cell runs, and `tracks=` records which version of the tool ran. The `precheck` g
 seed before the paid run, and `--dry-run` runs it for free. `Table(expect=[...])` names
 row keys that are grader knobs, kept out of the scenario id. `Adversarial` mutates seed
 scenarios where the tool already fails, and
-`uv run -m pytest_xharness_eval.promote <scenario dir> <evals dir>` freezes a failure into
-`evals/fixtures/` for `Promoted` to replay. The whole surface is
+`uv run -m pytest_xharness_eval.promote <scenario dir> <suite dir>` freezes a failure into
+`evals/<skill>/fixtures/` for `Promoted` to replay. The whole surface is
 [docs/rollout.md](docs/rollout.md#what-a-case-declares) (ADR 0074), including
 [writing your own generator](docs/rollout.md#writing-your-own-generator) and the
 shipped mutators.
@@ -334,8 +322,8 @@ publishes what it found with `a.note(...)`, pass or fail. The hill-climbing loop
 the subject, sweep the cells that matter, then ask again for free:
 
 ```bash
-pytest skills/x/evals --xharness-repeat 5 -n 4
-uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite skills/x/evals/eval_x.py] [--seed N]
+pytest evals/x --xharness-repeat 5 -n 4
+uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite evals/x/eval_x.py] [--seed N]
 ```
 
 The CLI exits 1 when an analyzer fails. A comparison says `improved` or `regressed` only
@@ -411,8 +399,9 @@ The ini keys, paths relative to pytest's rootdir:
 | `xharness_output_rate_limit` | `40` | The plugin default matrix sweeps only catalogued models whose output rate, in USD per million tokens, is below this. Raise it to opt in to apex models (ADR 0058, ADR 0081) |
 | `xharness_price_feed` | LiteLLM's feed | Where a model with no price row is priced live from at collection: a URL or a local path (ADR 0060) |
 | `xharness_models` | (none) | Model catalogue rows that add or correct a model before a plugin release: `<harness>/<model>: line=<line> tier=<n> released=YYYY-MM-DD [effort=false]`; `effort=false` marks a model whose CLI ignores a reasoning rung, so a matrix entry naming one is refused (ADR 0057, ADR 0063) |
-| `xharness_treatments` | (none) | Treatment names under each suite's `evals/treatments/`, swept beside the untreated control unless a case sets `treatments=` (ADR 0055) |
-| `xharness_skills_dir` | `skills` | Directory holding `<skill>/evals/` trees |
+| `xharness_treatments` | (none) | Treatment names under each suite's `treatments/` (`evals/<skill>/treatments/`), swept beside the untreated control unless a case sets `treatments=` (ADR 0055) |
+| `xharness_skills_dir` | `skills` | Directory holding the skills under test, `<skill>/`, each copied whole into a cell |
+| `xharness_evals_dir` | `evals` | Directory holding each skill's suites, `<skill>/eval_*.py`, with its `fixtures/`, `goldens/` and `treatments/`. Must not be the skills dir or sit inside it (ADR 0083) |
 | `xharness_cache_dir` | `.xharness_eval_cache` | The git-ignored root for build workspaces, results and the report (ADR 0032) |
 | `xharness_skill_ignore` | (none) | gitignore-style patterns for skill files that are not decision surface; a bare pattern applies to every skill, `<skill>: <pattern>` to the skills matching the selector (ADR 0026) |
 | `xharness_report_design_tokens` | bundled | design tokens JSON that themes `report/report.html` (flag: `--xharness-report-design-tokens FILE`) |

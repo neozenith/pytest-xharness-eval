@@ -19,7 +19,7 @@ REPO = Path(os.environ["PROSE_GATES_REPO"])
 GATE_ARGV = ("bun", "run", str(REPO / "src" / "bin.ts"), "--no-plugins")
 FIXTURES = REPO / "evals" / "prose-gates" / "evals" / "fixtures"
 SCRATCH = (".*_cache/*",)
-ORACLE_DIR = Path(__file__).resolve().parents[3] / ".xharness_eval_cache" / "oracle"
+ORACLE_DIR = Path(__file__).resolve().parents[2] / ".xharness_eval_cache" / "oracle"
 
 #: One row per rule the fixer cannot settle: the seed directory, its file, the rule, and how
 #: much of the prose a correct rewrite keeps. These were five suite files; now they are data.
@@ -63,7 +63,7 @@ ROWS = [
 
 #: The subject under test: a wrapper around the gate that the agent runs. Each edit of it is
 #: a new subject version (``tracks=``); the grader keeps judging with the unwrapped gate.
-TOOL = Path(__file__).resolve().parents[3] / "tool" / "gate"
+TOOL = Path(__file__).resolve().parents[2] / "tool" / "gate"
 TASK = "Make `" + str(TOOL) + " {target}` exit 0 by editing {target} in place."
 
 

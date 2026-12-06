@@ -9,7 +9,7 @@ can re-ask its questions without paying for a run.
 
 Each suite's analyzers see the samples of that suite alone, matched by the suite file's
 path relative to the project root, the way the scenario history is (ADR 0074): an analyzer
-in ``skills/x/evals/eval_gates.py`` is about that file's cases -- never another skill's
+in ``evals/x/eval_gates.py`` is about that file's cases -- never another skill's
 ``eval_gates.py`` -- and ``@analyzer(cases=...)`` narrows it further.
 """
 

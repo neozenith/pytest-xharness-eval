@@ -53,9 +53,15 @@ def test_treatments_resolve_case_then_project_then_none(tmp_path: Path) -> None:
 
     plain = evalcase(task="t", skill="s", fixture="f")(grader)
     treated = evalcase(task="t", skill="s", fixture="f", treatments=["terse"])(grader)
-    bare = settings.Settings(rootpath=tmp_path, skills_root=tmp_path, cache=CacheLayout(tmp_path))
+    bare = settings.Settings(
+        rootpath=tmp_path, skills_root=tmp_path, evals_root=tmp_path / "evals", cache=CacheLayout(tmp_path)
+    )
     project = settings.Settings(
-        rootpath=tmp_path, skills_root=tmp_path, cache=CacheLayout(tmp_path), treatment_lines=["lean-ci"]
+        rootpath=tmp_path,
+        skills_root=tmp_path,
+        evals_root=tmp_path / "evals",
+        cache=CacheLayout(tmp_path),
+        treatment_lines=["lean-ci"],
     )
     assert bare.treatments_for(plain) == []
     assert project.treatments_for(plain) == ["lean-ci"]
@@ -66,7 +72,9 @@ def test_a_suite_is_named_relative_to_the_root_when_under_it_and_by_its_resolved
     tmp_path: Path,
 ) -> None:
     """One spelling for every record, store and analysis, whatever directory the command ran from."""
-    s = settings.Settings(rootpath=tmp_path / "root", skills_root=tmp_path, cache=CacheLayout(tmp_path))
+    s = settings.Settings(
+        rootpath=tmp_path / "root", skills_root=tmp_path, evals_root=tmp_path / "evals", cache=CacheLayout(tmp_path)
+    )
     inside = tmp_path / "root" / "skills" / "a" / "evals" / ".." / "evals" / "eval_x.py"
     assert s.suite_ref(inside) == "skills/a/evals/eval_x.py"
     outside = tmp_path / "elsewhere" / "eval_x.py"
@@ -83,7 +91,11 @@ def test_a_replay_reads_the_projects_treatment_lines(tmp_path: Path) -> None:
 def test_ensure_priced_fetches_nothing_when_every_entry_is_priced(tmp_path: Path) -> None:
     """A sweep of priced models never touches the feed: here it points at a file that does not exist."""
     s = settings.Settings(
-        rootpath=tmp_path, skills_root=tmp_path, cache=CacheLayout(tmp_path / "cache"), price_feed=str(tmp_path / "x")
+        rootpath=tmp_path,
+        skills_root=tmp_path,
+        evals_root=tmp_path / "evals",
+        cache=CacheLayout(tmp_path / "cache"),
+        price_feed=str(tmp_path / "x"),
     )
     s.ensure_priced(["codex/gpt-5.6-sol"], date(2026, 10, 7)).validate_matrix(["codex/gpt-5.6-sol"], date(2026, 10, 7))
     assert not (tmp_path / "cache" / "pricing").exists()
@@ -95,9 +107,62 @@ def test_ensure_priced_saves_a_gap_it_finds_in_the_feed_as_a_cache_record(tmp_pa
     entry = '{"litellm_provider": "openai", "input_cost_per_token": 2e-06, "output_cost_per_token": 1.2e-05}'
     source.write_text(f'{{"gpt-7-terra": {entry}}}', encoding="utf-8")
     s = settings.Settings(
-        rootpath=tmp_path, skills_root=tmp_path, cache=CacheLayout(tmp_path / "cache"), price_feed=str(source)
+        rootpath=tmp_path,
+        skills_root=tmp_path,
+        evals_root=tmp_path / "evals",
+        cache=CacheLayout(tmp_path / "cache"),
+        price_feed=str(source),
     )
     day = date(2026, 10, 7)
     s.ensure_priced(["codex/gpt-7-terra", "codex/gpt-7-sol"], day)
     assert (tmp_path / "cache" / "pricing" / "prices-20261007.toml").is_file()
     assert s.price_table().unpriced(["codex/gpt-7-terra", "codex/gpt-7-sol"], day) == [("codex", "gpt-7-sol")]
+
+
+def test_each_root_has_its_own_ini_key_and_default(tmp_path: Path) -> None:
+    """ADR 0083: skills install from one root, suites collect from another, and either can move alone."""
+    cache = tmp_path / ".xharness_eval_cache"
+    cache.mkdir()
+    (tmp_path / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    default = settings.Settings.from_cache(cache)
+    assert (default.skills_root, default.evals_root) == (tmp_path / "skills", tmp_path / "evals")
+    (tmp_path / "pytest.ini").write_text("[pytest]\nxharness_evals_dir = qa/evals\n", encoding="utf-8")
+    moved = settings.Settings.from_cache(cache)
+    assert (moved.skills_root, moved.evals_root) == (tmp_path / "skills", tmp_path / "qa" / "evals")
+    assert moved.evals_dir("demo") == tmp_path / "qa" / "evals" / "demo"
+    assert moved.skill_dir("demo") == tmp_path / "skills" / "demo"
+
+
+def test_suites_are_every_eval_module_one_level_under_the_evals_root_in_path_order(tmp_path: Path) -> None:
+    s = settings.Settings(
+        rootpath=tmp_path, skills_root=tmp_path / "skills", evals_root=tmp_path / "evals", cache=CacheLayout(tmp_path)
+    )
+    for rel in (
+        "evals/b/eval_x.py",
+        "evals/a/eval_y.py",
+        "evals/a/eval_x.py",
+        "evals/a/helper.py",
+        "evals/eval_top.py",
+        "evals/a/nested/eval_deep.py",
+        "skills/a/evals/eval_old.py",
+    ):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("", encoding="utf-8")
+    assert [p.relative_to(tmp_path).as_posix() for p in s.suites()] == [
+        "evals/a/eval_x.py",
+        "evals/a/eval_y.py",
+        "evals/b/eval_x.py",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("evals", "inside"),
+    [("evals", False), ("skills", True), ("skills/evals", True), ("skills-evals", False), (".", False)],
+)
+def test_an_evals_root_is_inside_the_skills_root_when_it_is_it_or_sits_under_it(
+    tmp_path: Path, evals: str, inside: bool
+) -> None:
+    s = settings.Settings(
+        rootpath=tmp_path, skills_root=tmp_path / "skills", evals_root=tmp_path / evals, cache=CacheLayout(tmp_path)
+    )
+    assert s.evals_inside_skills() is inside

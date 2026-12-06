@@ -100,7 +100,7 @@ class EvalCase:
 
         ``prompt`` is supplied rather than derived here, because only the caller knows which
         harness this run is for and the rendering belongs to that harness (ADR 0044).
-        ``subject`` is the directory the case's ``evals/`` sits under, which only collection
+        ``subject`` is the name of the suite's directory under the evals root, which only collection
         knows; for a skill case it is the skill. The record itself is plain data in the
         analysis package, which knows nothing of cases (ADR 0079).
         """

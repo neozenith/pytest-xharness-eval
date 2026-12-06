@@ -414,8 +414,8 @@ sequenceDiagram
 |------|--------|----------|-------|---------------|
 | `pytest_addoption` | `plugin/options.py` | the parser | every `--` option (including `--xharness-repeat`) and `xharness_*` ini key | none |
 | `pytest_configure` | `plugin/options.py` | ini lines | the run stamp in `XHARNESS_EVAL_RUN_TS` (inherited by xdist workers), the `RESULTS_KEY` stash, a registered `ResultCollector`; a `UsageError` on a malformed line | none |
-| `pytest_report_header` | `plugin/options.py` | `Settings` | the skills root (marked `(missing)`), cache root, matrix and treatment source | none |
-| `pytest_collect_file` | `plugin/collect.py` | an `eval_*.py` in `<skills root>/<skill>/evals/` | an `EvalFile`, whose `collect` yields one `EvalItem` per `CellPlan`: case, scenario, cell and repeat (`#k` under `--xharness-repeat`) | `<cache>/scenarios/<suite path>/<case>/<id>/` and `<id>.provenance.json`; `<cache>/pricing/` rows priced live |
+| `pytest_report_header` | `plugin/options.py` | `Settings` | the skills root, the evals root (marked `(missing)`), cache root, matrix and treatment source | none |
+| `pytest_collect_file` | `plugin/collect.py` | an `eval_*.py` in `<evals root>/<skill>/` (ADR 0083) | an `EvalFile`, whose `collect` yields one `EvalItem` per `CellPlan`: case, scenario, cell and repeat (`#k` under `--xharness-repeat`) | `<cache>/scenarios/<suite path>/<case>/<id>/` and `<id>.provenance.json`; `<cache>/pricing/` rows priced live |
 | `runtest` (pytest's own call) | `plugin/collect.py`, `plugin/cell.py` | the item's plan | a `CellMetrics` in the item's `RECORD_KEY` stash; under `--dry-run` a free precheck and a skip | `<cache>/build/<cell>/`; `results/.../{session}/log.jsonl`, `result.json` or `unfolded.json`, `subagents/`, `history.json` |
 | `pytest_runtest_makereport` | `plugin/results.py` | the stashed record | `("xharness_eval", dict)` plus flat `xharness_*` scalars on the call report (JUnit sees them too) | none |
 | `pytest_runtest_logreport` | `ResultCollector` in `plugin/results.py` | a call report | the decoded record into `RESULTS_KEY`, by node id | none |
@@ -814,7 +814,7 @@ erDiagram
         map promoted_from "session facts"
     }
     ScenarioStore {
-        path root "cache/scenarios/suite/case or evals/fixtures"
+        path root "cache/scenarios/suite/case or evals/skill/fixtures"
     }
     Table {
         str name
@@ -884,7 +884,7 @@ erDiagram
     FixtureGenerator ||--o{ Scenario : "yields"
     ScenarioStore ||--o{ Scenario : "tree per id"
     Scenario ||--|| Provenance : "id.provenance.json"
-    Promoted ||--|| ScenarioStore : "reads evals/fixtures"
+    Promoted ||--|| ScenarioStore : "reads evals/skill/fixtures"
     EvalCase ||--|{ CellPlan : "scenario x cell x repeat"
     CellPlan }o--|| Cell : "matrix point"
     CellPlan }o--o| Scenario : "runs on"
@@ -906,7 +906,7 @@ Sources: `model/case.py`, `model/scenario.py` (`Scenario`, `Provenance`,
 (`CellPlan`), `plugin/collect.py`. A store is keyed by the suite path relative to the
 project root (`Settings.suite_ref`), so two skills' `eval_main.py` never share one.
 `ScenarioStore` is the one owner of the tree-plus-provenance layout, for the cache and for
-a suite's promoted `evals/fixtures/` alike.
+a suite's promoted `evals/<skill>/fixtures/` alike.
 
 </details>
 
@@ -1558,14 +1558,14 @@ stateDiagram-v2
     Confirming --> Failed : fails again
     Confirming --> Passed : passes
     Failed --> Promoted : python -m pytest_xharness_eval.promote
-    Promoted --> Regression : Promoted yields it from evals/fixtures
+    Promoted --> Regression : Promoted yields it from evals/skill/fixtures
     Regression --> Broken : bytes no longer match fingerprint
     Regression --> Run : every sweep
     Seed --> Exhausted : nothing new, nothing failed
     Exhausted --> [*] : may_be_empty, collection warns
 
     note right of Promoted
-        evals/fixtures/name/ plus
+        evals/skill/fixtures/name/ plus
         name.provenance.json beside it
     end note
 
@@ -1684,7 +1684,7 @@ this sweep's (ADR 0075). Only suites that graded a live cell this session are an
 and a session whose suites declare no `analyze_*` writes no `analysis.json`. A failed
 finding turns an otherwise passing session into `TESTS_FAILED`. The same run is free from
 the command line: `python -m pytest_xharness_eval.analysis <cache> [--suite ...] [--seed N]`
-calls the same `analyze_suites` over every suite under the skills root and exits 1 on a
+calls the same `analyze_suites` over every suite under the evals root and exits 1 on a
 failed finding.
 
 The combine step is per cache root, not per cell: it rebuilds one browsable report over
@@ -1751,9 +1751,7 @@ sequenceDiagram
 
 `replay.py` rebuilds every `result.json` and `history.json` from the captured
 `log.jsonl`, re-prices each at the record in effect on its `{run}` day (ADR 0050), and
-runs the combine step. No CLI runs and nothing is spent. Pointed at a legacy
-`<skill>/evals/captured` directory, it migrates that evidence first
-(`runtime/legacy.py`, ADR 0040).
+runs the combine step. No CLI runs and nothing is spent.
 
 <details>
 <summary>Detailed replay, including the quarantine retry</summary>
@@ -1803,7 +1801,7 @@ sequenceDiagram
     participant U as developer
     participant PR as promote.py
     participant SS as ScenarioStore
-    participant FX as evals/fixtures
+    participant FX as evals/skill/fixtures
 
     U->>PR: python -m pytest_xharness_eval.promote source evals
     PR->>SS: Scenario.promoted, fingerprint checked
@@ -1824,7 +1822,7 @@ sequenceDiagram
     participant SD as results/.../session
     participant CL as CacheLayout
     participant SS as ScenarioStore
-    participant FX as evals/fixtures
+    participant FX as evals/skill/fixtures
 
     alt source holds result.json
         PR->>SD: read CaseRef from result.json
@@ -2086,7 +2084,7 @@ the module listed; the package root re-exports the case decorator and the record
 | `Harness`, `register`, `get` | `harness/base.py` | one adapter class per CLI, reached by name (ADR 0034) |
 | `EvalFile`, `EvalItem`, `PROPERTY`, `RECORD_KEY`, `RESULTS_KEY` | `plugin/` | the compatibility names a `conftest.py` may reach for (ADR 0041) |
 | `python -m pytest_xharness_eval.replay <cache>` | `replay.py` | rebuild results, history and the report, free |
-| `python -m pytest_xharness_eval.promote <source> <evals dir> [--name]` | `promote.py` | freeze a scenario into `evals/fixtures/` with provenance |
+| `python -m pytest_xharness_eval.promote <source> <suite dir> [--name]` | `promote.py` | freeze a scenario into `evals/<skill>/fixtures/` with provenance |
 | `python -m pytest_xharness_eval.analysis <cache> [--suite] [--seed]` | `analysis.py` | re-run every suite's analyzers over the cache, free; writes `report/analysis.json`, exits 1 on a failed finding |
 | Options (`--xharness-repeat`, `--dry-run`, narrowing) and `xharness_*` ini keys | `plugin/options.py` | the option tables in [README.md](README.md) |
 | The emitted documents | `emit/` | one type per file, `to_dict` and `write`; `report-ui/src/lib/types.ts` mirrors them |
@@ -2096,7 +2094,8 @@ the module listed; the package root re-exports the case decorator and the record
 The plugin is installed, so nothing about the consuming repository can be derived from
 `__file__` (the bundled price records and model catalogue are the one exception, ADR
 0059). Locations are ini keys resolved against pytest's `rootpath`: the skills root
-(`xharness_skills_dir`, default `skills`) and the cache root (`xharness_cache_dir`,
+(`xharness_skills_dir`, default `skills`), the evals root (`xharness_evals_dir`, default
+`evals`, never inside the skills root, ADR 0083) and the cache root (`xharness_cache_dir`,
 default `.xharness_eval_cache`) (ADR 0014). Prices are `xharness_prices` lines, not a
 file. A suite is named everywhere (records, scenario stores, findings) by its path
 relative to the root, through `Settings.suite_ref`. The matrix follows the same shape: a
@@ -2106,8 +2105,8 @@ plugin's bundled default is the floor (ADR 0015).
 The consequence worth knowing: pytest picks the rootdir from the first config file it
 finds walking up from the arguments. A repository with no `[tool.pytest.ini_options]`
 table gets a rootdir equal to the common ancestor of the arguments, which for
-`pytest skills/x/evals` is the `evals/` directory itself, and no cell is collected.
-The report header names the resolved skills root and marks it `(missing)` so this is
+`pytest evals/x` is `evals/x/` itself, and no cell is collected.
+The report header names both resolved roots and marks a missing evals root so this is
 visible on the first line of output.
 
 ## Known limits

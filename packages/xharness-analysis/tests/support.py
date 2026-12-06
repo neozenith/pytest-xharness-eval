@@ -68,7 +68,6 @@ def _skill(tmp_path: Path) -> Path:
         "scripts/check.test.ts": "test",
         "scripts/package.json": "{}",
         "assets/icon.png": "png",
-        "evals/eval_demo.py": "not part of the skill surface",
         "scripts/node_modules/x/index.js": "vendored",
         "scripts/__pycache__/a.pyc": "cache",
         ".hidden": "dotfile",

@@ -12,11 +12,6 @@ skill coverage against the skill's current tree and ignore rules, rewrites each
 session's ``history.json`` (verdict, timestamps and wall clock are kept; metrics
 are recomputed), and runs the combine step (``report/``). No CLI is invoked and
 nothing is spent.
-
-Pointed at a legacy ``<skill>/evals/captured`` directory instead, it migrates that
-evidence into the project's cache root and then rebuilds; that transitional path is
-:mod:`~pytest_xharness_eval.runtime.legacy`, so what is left here is the rebuild and
-the command line that drives it (ADR 0040).
 """
 
 from __future__ import annotations
@@ -36,14 +31,7 @@ from pytest_xharness_eval.emit.metrics import CellMetrics
 from pytest_xharness_eval.model.layout import SessionDir
 from pytest_xharness_eval.model.suite import find_case
 from pytest_xharness_eval.runtime import pipeline
-from pytest_xharness_eval.runtime.legacy import LegacyCapture
-from pytest_xharness_eval.runtime.settings import (
-    DEFAULT_CACHE_DIR,
-    INI_CACHE_DIR,
-    Settings,
-    find_rootpath,
-    ini_value,
-)
+from pytest_xharness_eval.runtime.settings import Settings
 from xharness_analysis.catalogue import ModelSpec
 from xharness_analysis.derive import pricing, skillcov
 from xharness_analysis.dialect.threads import SubagentMismatch
@@ -138,7 +126,7 @@ def case_meta(session: SessionDir, skill: str, agent: harness.Harness, settings:
     """The :class:`CaseRef` recovered from the skill's suites, or None when it cannot be.
 
     The case name comes from the session's own metrics record; the suites sit at
-    ``<skills root>/<skill>/evals/eval_*.py`` and are searched by
+    ``<evals root>/<skill>/eval_*.py`` and are searched by
     :func:`~pytest_xharness_eval.model.suite.find_case`, which is the same loader
     collection imports a suite with.
 
@@ -151,7 +139,7 @@ def case_meta(session: SessionDir, skill: str, agent: harness.Harness, settings:
     name = (previous.case if previous else None) or ""
     if not name:
         return None
-    found = find_case(settings.skill_dir(skill) / "evals", name)
+    found = find_case(settings.evals_dir(skill), name)
     if found is None:
         return None
     suite_path, case = found
@@ -228,11 +216,6 @@ def rebuild(
     return rewritten
 
 
-def cache_root_for(legacy: LegacyCapture) -> Path:
-    """The cache root a legacy capture directory migrates into: its project's ``xharness_cache_dir``."""
-    return find_rootpath(legacy.path) / str(ini_value(legacy.path, INI_CACHE_DIR) or DEFAULT_CACHE_DIR)
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Rebuild cached eval results from their session logs; no CLI runs, nothing is spent."
@@ -240,7 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "cache",
         type=Path,
-        help="the project's cache root (.xharness_eval_cache), or a legacy <skill>/evals/captured directory to migrate",
+        help="the project's cache root (.xharness_eval_cache)",
     )
     parser.add_argument(
         "--price",
@@ -271,17 +254,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Parse the command line, migrate a legacy directory if that is what it names, and rebuild."""
+    """Parse the command line and rebuild the cache it names."""
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(message)s")
     target = args.cache
     if not target.is_dir():
         raise SystemExit(f"not a directory: {target}")
-    legacy = LegacyCapture.found_at(target)
-    if legacy is not None:
-        target = cache_root_for(legacy)
-        count = legacy.migrate_into(target)
-        log.info("migrated %d session(s) from %s into %s", count, legacy.path, target)
     rebuilt = rebuild(
         target,
         prices=args.price,

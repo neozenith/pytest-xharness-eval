@@ -17,7 +17,7 @@ explicit = true
 [project]
 requires-python = ">=3.12"
 name = "pytest-xharness-eval"
-version = "0.14.0"
+version = "0.15.0"
 description = "pytest plugin for running the same evaluation suite across AI agent harnesses (cross-harness eval)."
 readme = "README.md"
 license = "MIT"
@@ -48,7 +48,7 @@ classifiers = [
 dependencies = [
     "pytest>=8.3",
     # The analysis subsystem, released in lockstep at this same version (ADR 0079).
-    "xharness-analysis==0.14.0",
+    "xharness-analysis==0.15.0",
 ]
 
 [project.urls]
