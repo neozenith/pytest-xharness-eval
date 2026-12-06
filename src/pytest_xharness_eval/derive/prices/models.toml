@@ -32,6 +32,7 @@ one_hour_cache_write_is_five_minute = false
 "claude-haiku-4-5"           = "undated alias of claude-haiku-4-5-20251001"
 "claude-mythos-5"            = "gated"
 "claude-mythos-5-1"          = "gated"
+"claude-mythos-5-2"          = "gated: limited availability, verification programs only"
 "claude-mythos-preview"      = "gated"
 "claude-opus-4-5"            = "previous generation"
 "claude-opus-4-5-20251101"   = "previous generation"
@@ -87,6 +88,11 @@ line = "fable"
 tier = 4
 released = 2026-09-01
 
+[claude.models."claude-fable-5-2"]
+line = "fable"
+tier = 4
+released = 2026-11-09
+
 [codex]
 feed_provider = "openai"
 one_hour_cache_write_is_five_minute = true
@@ -97,6 +103,11 @@ one_hour_cache_write_is_five_minute = true
 "gpt-6-rosalind" = "gated: Rosalind Research trusted-access approval required"
 "gpt-6-cyber" = "gated: Daybreak Red approval required"
 "gpt-6-astra-law" = "gated: selected law firms through Trusted Access"
+"gpt-6.2-astra-law" = "gated: selected law firms through Trusted Access, as gpt-6-astra-law; no public model page"
+"gpt-6-astra-healthcare" = "specialty healthcare configuration of gpt-6-astra, not for general-purpose use; out of scope"
+"gpt-6.1-sol-healthcare" = "specialty healthcare configuration of gpt-6.1-sol, not for general-purpose use; out of scope"
+"gpt-6.2-astra-healthcare" = "specialty healthcare configuration of gpt-6.2-astra, not for general-purpose use; out of scope"
+"gpt-6.2-sol-healthcare" = "specialty healthcare configuration of gpt-6.2-sol, not for general-purpose use; out of scope"
 
 [codex.models."gpt-5.6-luna"]
 line = "luna"
@@ -133,10 +144,20 @@ line = "sol"
 tier = 3
 released = 2026-09-29
 
+[codex.models."gpt-6.2-sol"]
+line = "sol"
+tier = 3
+released = 2026-11-17
+
 [codex.models."gpt-6-astra"]
 line = "astra"
 tier = 4
 released = 2026-09-03
+
+[codex.models."gpt-6.2-astra"]
+line = "astra"
+tier = 4
+released = 2026-11-17
 
 # Kiro routes to other providers' models and bills credits, not tokens (ADR 0078). It has no
 # first-party rows in LiteLLM's feed, so it states no `feed_provider`: its rows are curated by

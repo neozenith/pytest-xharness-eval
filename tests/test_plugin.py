@@ -82,7 +82,7 @@ def test_header_names_both_roots_and_the_matrix_source(pytester: pytest.Pytester
     result.stdout.fnmatch_lines(
         [
             "xharness-eval: skills root = *skills, evals root = *evals, cache = *.xharness_eval_cache",
-            "xharness-eval: matrix = plugin default (13 of 22 catalogued models, output rate below $50/MTok;"
+            "xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok;"
             " credit-metered models only when named)*",
         ]
     )
@@ -115,11 +115,12 @@ DEFAULT_CELLS = [
     "codex/gpt-6.1-terra",
     "codex/gpt-6-sol",
     "codex/gpt-6.1-sol",
+    "codex/gpt-6.2-sol",
 ]
 
 
 def test_plugin_default_matrix_is_the_catalogue_under_the_output_rate_limit(pytester: pytest.Pytester) -> None:
-    """Fable and Astra bill $50/MTok output, so the default limit of 50 leaves them out (ADR 0058)."""
+    """Fable and Astra bill $40/MTok output or more, so the default limit of 40 omits them (ADR 0081)."""
     make_tree(pytester, matrix=None)
     assert cell_ids(pytester.runpytest("--collect-only", "-q")) == DEFAULT_CELLS
 
@@ -128,7 +129,7 @@ def test_raising_the_output_rate_limit_opts_in_to_apex_models(pytester: pytest.P
     make_tree(pytester, matrix=None, ini="xharness_output_rate_limit = 51\n")
     ids = cell_ids(pytester.runpytest("--collect-only", "-q"))
     assert {"claude/claude-fable-5", "claude/claude-fable-5-1", "codex/gpt-6-astra"} <= set(ids)
-    assert len(ids) == 16
+    assert len(ids) == 19
 
 
 def test_an_uncatalogued_model_stops_collection_naming_the_line_that_adds_it(pytester: pytest.Pytester) -> None:
