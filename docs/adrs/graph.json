@@ -1241,6 +1241,20 @@
     },
     {
       "data": {
+        "id": "ADR-0084",
+        "label": "0084",
+        "parent": "group-harness",
+        "colour": "#4f46e5",
+        "file": "0084-a-workspace-sees-nothing-of-its-enclosing-repository.md",
+        "title": "A workspace sees nothing of the repository that encloses it",
+        "description": "A workspace sees nothing of the repository that encloses it",
+        "status": "accepted",
+        "group": "harness",
+        "tags": "harness, evidence"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -3437,6 +3451,26 @@
         "label": "see also",
         "relation": "see_also",
         "note": "the record's status line says it removes the module 0040 kept deletable"
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0084-extends-ADR-0004",
+        "source": "ADR-0084",
+        "target": "ADR-0004",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0084-extends-ADR-0055",
+        "source": "ADR-0084",
+        "target": "ADR-0055",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
       }
     }
   ],

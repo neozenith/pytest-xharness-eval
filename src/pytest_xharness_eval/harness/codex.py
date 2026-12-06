@@ -17,6 +17,7 @@ one integer.
 from __future__ import annotations
 
 # Standard Library
+import json
 import os
 import shutil
 import time
@@ -31,6 +32,7 @@ from pytest_xharness_eval.harness.base import (
     Harness,
     RunError,
     UnfoldedRun,
+    ancestors_out,
     copy_skill,
     mark_timed_out,
     register,
@@ -48,8 +50,11 @@ if TYPE_CHECKING:
     from xharness_analysis.runresult import RunResult
 
 
-# Isolation levers verified against the installed CLI (codex 0.148.0).
-_ISOLATION = ["--ignore-user-config", "--skip-git-repo-check"]
+# Isolation levers verified against the installed CLI (codex 0.148.0). An empty
+# ``project_root_markers`` makes the cwd the project root, so Codex reads the workspace's
+# AGENTS.md alone rather than every one from the enclosing repository down (ADR 0084;
+# codex 0.174.0).
+_ISOLATION = ["--ignore-user-config", "--skip-git-repo-check", "-c", "project_root_markers=[]"]
 
 # Credential material Codex keeps inside CODEX_HOME (ADR 0005, risk accepted).
 _CRED_FILES = ["auth.json", ".credentials.json", "config.toml"]
@@ -110,6 +115,32 @@ def effort_argv(effort: str | None) -> list[str]:
     return ["-c", f"{EFFORT_CONFIG_KEY}={effort}"] if effort else []
 
 
+def host_skill_roots(home: Path) -> list[Path]:
+    """The skill folders Codex reads from the host whatever its CODEX_HOME: user, then admin.
+
+    Codex documents ``$HOME/.agents/skills`` and ``/etc/codex/skills`` as discovery
+    locations of their own, beside ``$CODEX_HOME/skills`` where the skill under test is
+    copied, and documents no switch for a whole location (ADR 0084).
+    """
+    return [home / ".agents" / "skills", Path("/etc/codex/skills")]
+
+
+def host_skills_off_argv(roots: list[Path]) -> list[str]:
+    """``-c skills.config=[...]`` disabling every skill under ``roots`` by path (ADR 0084).
+
+    A developer's own skills would otherwise sit in the catalogue beside the skill under
+    test, and could answer the task in its place. Each is turned off by the absolute path of
+    its ``SKILL.md``, the per-skill rule Codex documents, so the copy under the private
+    CODEX_HOME stays on even when a host skill shares its name. Nothing when there is none.
+    """
+    found = sorted(str(p.resolve()) for root in roots for p in root.glob("*/SKILL.md"))
+    if not found:
+        return []
+    # A JSON string literal is a valid TOML basic string, escapes included.
+    rules = ", ".join(f"{{ path = {json.dumps(p)}, enabled = false }}" for p in found)
+    return ["-c", f"skills.config=[{rules}]"]
+
+
 def run_codex(
     prompt: str,
     model: str,
@@ -129,7 +160,7 @@ def run_codex(
         dest.parent.mkdir(parents=True, exist_ok=True)
         copy_skill(skill_dir, dest)
 
-    env = {**os.environ, "CODEX_HOME": str(private_home)}
+    env = {**os.environ, "CODEX_HOME": str(private_home), **ancestors_out(workspace)}
     cmd = [
         "codex",
         "exec",
@@ -143,6 +174,7 @@ def run_codex(
         "workspace-write",
         *effort_argv(effort),
         *_ISOLATION,
+        *host_skills_off_argv(host_skill_roots(Path.home())),
     ]
 
     before = ws.snapshot(workspace)

@@ -31,6 +31,7 @@ from pytest_xharness_eval.harness.base import (
     Harness,
     RunError,
     UnfoldedRun,
+    ancestors_out,
     copy_skill,
     mark_timed_out,
     register,
@@ -60,6 +61,22 @@ _WORKSPACE_MEMORY_ENV = {"CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD": "1"}
 def workspace_memory_argv(workspace: Path) -> list[str]:
     """``--add-dir <workspace>``: with :data:`_WORKSPACE_MEMORY_ENV`, its CLAUDE.md is read."""
     return ["--add-dir", str(workspace)]
+
+
+# Context Claude Code injects from outside the workspace, off for every run (ADR 0084;
+# claude 2.1.337). Auto memory keys its directory on the enclosing git repository, so a
+# workspace inside the consuming project loaded that project's memory index; and the git
+# status snapshot described the project's branch, commits and author. Neither is a
+# settings level, so ``--setting-sources ""`` leaves both on.
+_AMBIENT_CONTEXT_OFF_ENV = {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1",
+}
+
+
+def run_env(workspace: Path, inherited: dict[str, str]) -> dict[str, str]:
+    """The environment ``claude -p`` runs under: the inherited one with every isolation lever set."""
+    return {**inherited, **_WORKSPACE_MEMORY_ENV, **_AMBIENT_CONTEXT_OFF_ENV, **ancestors_out(workspace)}
 
 
 # -- invocation ------------------------------------------------------------------------
@@ -138,7 +155,7 @@ def run_claude(
         cmd += ["--plugin-dir", str(skill_plugin(skill_dir, run_dir))]
 
     before = ws.snapshot(workspace)
-    proc = spawn(cmd, cwd=workspace, env={**os.environ, **_WORKSPACE_MEMORY_ENV}, timeout_s=timeout_s)
+    proc = spawn(cmd, cwd=workspace, env=run_env(workspace, dict(os.environ)), timeout_s=timeout_s)
     ended_at = time.time()
     after = ws.snapshot(workspace)
     log = claude_log_path(config_dir, workspace, session_id)

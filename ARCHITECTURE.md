@@ -710,7 +710,9 @@ flowchart LR
 | Ambient settings off | `--setting-sources ""` | `--ignore-user-config` | a private `KIRO_HOME` (no user settings, agents or steering) |
 | Working directory | process cwd, plus `--add-dir` | `-C <workspace>`, with `--skip-git-repo-check` (the workspace is no repository) | process cwd |
 | Skill under test in | `--plugin-dir <wrapper of skill dir>` | copied to `$CODEX_HOME/skills/<skill>` | copied to `$KIRO_HOME/skills/<skill>`, invoked as `/<skill>` |
-| Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | reads the workspace's `AGENTS.md` from its cwd | reads the workspace's `AGENTS.md` and `.kiro/steering/`; `--trust-workspace` for this launch only |
+| Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | `-c project_root_markers=[]`: the cwd is the project root, so it reads the workspace's `AGENTS.md` alone (ADR 0084) | reads the workspace's `AGENTS.md` and `.kiro/steering/`; `--trust-workspace` for this launch only |
+| Enclosing repository out | `GIT_CEILING_DIRECTORIES=<workspace parent>`, plus `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`: no git snapshot, no project memory (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>`: no commit, branch or remote in `session_meta` (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>` (ADR 0084) |
+| Host skills out | `--setting-sources ""` | each `SKILL.md` under `~/.agents/skills` and `/etc/codex/skills` disabled by path through `-c skills.config` (ADR 0084) | a private `KIRO_HOME` |
 | Permissions | `--permission-mode bypassPermissions` | `--sandbox workspace-write` | `--trust-all-tools` |
 | Reasoning budget | `--effort <rung>` | `-c model_reasoning_effort=<rung>` | `--effort <rung>` |
 

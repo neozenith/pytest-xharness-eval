@@ -79,6 +79,18 @@ class UnfoldedRun(RunError):
 TIMED_OUT = 124
 
 
+def ancestors_out(workspace: Path) -> dict[str, str]:
+    """The environment that stops git finding any repository above ``workspace`` (ADR 0084).
+
+    A workspace lives under the cache, which a consuming project keeps inside its own
+    repository. Without a ceiling, git -- and every CLI that runs it to describe where it
+    is -- walks up into that repository, and the agent sees its branch, commits, author and
+    remote: the git context a workspace must not have (ADR 0004). Git still looks in the
+    workspace itself; it only refuses to step up into its parent.
+    """
+    return {"GIT_CEILING_DIRECTORIES": str(workspace.parent)}
+
+
 def spawn(
     cmd: list[str], cwd: Path, env: dict[str, str], timeout_s: int
 ) -> subprocess.CompletedProcess[str]:  # pragma: no cover - spawns a real CLI (ADR 0002)

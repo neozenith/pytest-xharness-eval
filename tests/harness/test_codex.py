@@ -1,0 +1,34 @@
+"""The Codex harness's spawn side: what it adds to ``codex exec`` (the fold is xharness-analysis's)."""
+
+# Standard Library
+import tomllib
+from pathlib import Path
+
+# Our Libraries
+from pytest_xharness_eval.harness import codex as codex_harness
+
+
+def test_the_workspace_is_the_project_root_so_no_enclosing_agents_md_is_read() -> None:
+    """An empty marker list stops Codex walking up to the consuming repository's root (ADR 0084)."""
+    flags = codex_harness._ISOLATION
+    assert flags[flags.index("-c") + 1] == "project_root_markers=[]"
+    assert {"--ignore-user-config", "--skip-git-repo-check"} <= set(flags)
+
+
+def test_every_host_skill_is_disabled_by_path_and_none_means_no_override(tmp_path: Path) -> None:
+    """A developer's own skills must not answer in place of the skill under test (ADR 0084)."""
+    user = tmp_path / ".agents" / "skills"
+    for name in ("beta", "alpha"):
+        (user / name).mkdir(parents=True)
+        (user / name / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+    (user / "no-skill-here").mkdir()
+    roots = codex_harness.host_skill_roots(tmp_path)
+    assert roots[0] == user and roots[1] == Path("/etc/codex/skills")
+    flag, value = codex_harness.host_skills_off_argv([user, tmp_path / "absent"])
+    assert flag == "-c"
+    assert value == (
+        f'skills.config=[{{ path = "{(user / "alpha" / "SKILL.md").resolve()}", enabled = false }}, '
+        f'{{ path = "{(user / "beta" / "SKILL.md").resolve()}", enabled = false }}]'
+    )
+    assert tomllib.loads(value.replace("skills.config", "rules", 1))["rules"][0]["enabled"] is False
+    assert codex_harness.host_skills_off_argv([tmp_path / "absent"]) == []

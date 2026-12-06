@@ -100,6 +100,7 @@ Edit the YAML; never the markdown.
 | [0081](0081-the-default-output-rate-limit-is-40.md) | The default output-rate limit is 40, so the apex tier stays out of the default matrix | accepted, 2026-12-05. Supersedes the default value of 50 in [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md). Its rule stands: the default matrix is the catalogue under an output-rate limit a project raises to opt in. |
 | [0082](0082-subagent-time-is-the-union-of-observed-spans.md) | A run's subagent time is the union of its subagents' observed spans, unknown when any span is | accepted, 2026-12-06, for issue #20. Extends [0080](0080-a-subagent-interval-is-its-observed-transcript-span.md), which left each aggregation over intervals to be decided where it is introduced, and [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (each subagent records its span). |
 | [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md) | Suites live under an evals root, and a skill folder ships whole | accepted, 2026-12-06. Supersedes in part [0008](0008-evals-are-eval-prefixed-modules.md) (the collected path shape), [0018](0018-fixtures-directory-and-metrics-history.md) (the layout under `<skill>/evals/`) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (the legacy capture migration). Removes the transitional `runtime/legacy.py` that [0040](0040-the-plugin-is-a-hook-manifest.md) kept deletable in one file. |
+| [0084](0084-a-workspace-sees-nothing-of-its-enclosing-repository.md) | A workspace sees nothing of the repository that encloses it | accepted, 2026-12-06, for issue #20. Extends [0004](0004-workspace-is-a-plain-copy.md) (a workspace has no git context) and [0055](0055-treatment-is-an-opt-in-axis-layered-over-the-fixture.md) (each CLI reads the workspace's own instructions file and nothing above it). |
 ## The typed relation graph
 
 Open [graph.html](graph.html) to browse it: records cluster by domain, selecting one renders it beside the graph, and a link inside a record navigates to it.
@@ -329,3 +330,5 @@ The same edge set is [graph.md](graph.md) and, as raw data, [graph.json](graph.j
 - ADR-0083 --supersedes--> ADR-0018
 - ADR-0083 --supersedes--> ADR-0032
 - ADR-0083 --see_also--> ADR-0040
+- ADR-0084 --extends--> ADR-0004
+- ADR-0084 --extends--> ADR-0055

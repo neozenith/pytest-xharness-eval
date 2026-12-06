@@ -39,6 +39,7 @@ from pytest_xharness_eval.harness.base import (
     Evidence,
     Harness,
     UnfoldedRun,
+    ancestors_out,
     copy_skill,
     mark_timed_out,
     register,
@@ -93,7 +94,7 @@ def run_kiro(
     if skill_dir is not None:
         copy_skill(skill_dir, private_home / "skills" / skill_dir.name)
 
-    env = {**os.environ, "KIRO_HOME": str(private_home)}
+    env = {**os.environ, "KIRO_HOME": str(private_home), **ancestors_out(workspace)}
     cmd = ["kiro-cli", "chat", *_HEADLESS, "--model", model, *effort_argv(effort), prompt]
 
     before = ws.snapshot(workspace)
