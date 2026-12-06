@@ -82,7 +82,7 @@ def promote(source: Path, evals_dir: Path, name: str | None = None) -> Path:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pytest_xharness_eval.promote", description=__doc__.split("\n")[0])
     parser.add_argument("source", type=Path, help="a <cache>/scenarios/... directory, or a <cache>/results/... session")
-    parser.add_argument("evals_dir", type=Path, help="the suite's evals/ directory")
+    parser.add_argument("evals_dir", type=Path, help="the suite's own directory, <evals root>/<skill>/")
     parser.add_argument("--name", help="the committed fixture's directory name (default: the scenario id)")
     args = parser.parse_args(argv)
     target = promote(args.source, args.evals_dir, args.name)

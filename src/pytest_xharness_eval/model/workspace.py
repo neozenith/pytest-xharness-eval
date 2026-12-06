@@ -76,8 +76,8 @@ _UNVERSIONED = frozenset({"__pycache__", "node_modules", ".git", ".venv", ".pyte
 def version(root: Path, paths: Sequence[str], *, exclude: Sequence[str] = ()) -> str:
     """The digest of every file under ``paths`` (relative to ``root``): the subject's version (ADR 0074).
 
-    ``exclude`` names further directory names to skip -- a skill's own ``evals/`` grade the
-    skill and are not part of it. A missing path raises: a case that tracks a file that is not
+    ``exclude`` names further directory names to skip: parts of a tracked tree that are not
+    part of the subject. A missing path raises: a case that tracks a file that is not
     there would record one version for every edit of the subject.
     """
     skipped = _UNVERSIONED | set(exclude)

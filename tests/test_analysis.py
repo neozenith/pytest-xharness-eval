@@ -14,7 +14,7 @@ from pytest_xharness_eval.model.layout import CacheLayout
 from pytest_xharness_eval.model.verdict import Verdict
 from tests.support import _case_record, _store_record
 
-SUITE = "agent-skills/demo/evals/eval_demo.py"
+SUITE = "agent-evals/demo/eval_demo.py"
 ANALYZER = """
 from pytest_xharness_eval import analyzer
 
@@ -25,9 +25,9 @@ def analyze_passes(analysis):
 
 
 def _project(tmp_path: Path, *verdicts: Verdict, body: str = ANALYZER) -> CacheLayout:
-    """A project whose ``pyproject.toml`` names its skills root, one suite, and its stored samples."""
+    """A project whose ``pyproject.toml`` names its evals root, one suite, and its stored samples."""
     (tmp_path / "pyproject.toml").write_text(
-        '[tool.pytest.ini_options]\nxharness_skills_dir = "agent-skills"\n', encoding="utf-8"
+        '[tool.pytest.ini_options]\nxharness_evals_dir = "agent-evals"\n', encoding="utf-8"
     )
     suite = tmp_path / SUITE
     suite.parent.mkdir(parents=True)
@@ -55,14 +55,14 @@ def test_a_failed_analyzer_exits_one_so_a_script_can_branch_on_it(
     assert f"  FAIL  {SUITE}::analyze_passes" in out and "        a sample failed" in out
 
 
-def test_suite_names_the_suites_to_analyze_instead_of_every_one_under_the_skills_root(
+def test_suite_names_the_suites_to_analyze_instead_of_every_one_under_the_evals_root(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     cache = _project(tmp_path, Verdict.FAIL)
     other = tmp_path / "elsewhere" / "eval_other.py"
     other.parent.mkdir()
     other.write_text("X = 1\n", encoding="utf-8")
-    # The named suite declares no analyzer, so the one under the skills root is not run either.
+    # The named suite declares no analyzer, so the one under the evals root is not run either.
     assert analysis.main([str(cache.root), "--suite", str(other)]) == analysis.NOTHING_TO_ANALYZE
     assert capsys.readouterr().err == f"nothing to analyze: no @analyzer declared in: {other}\n"
     assert not cache.analysis.exists()

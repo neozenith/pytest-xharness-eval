@@ -8,6 +8,7 @@ status: accepted
 status_note: |-
   accepted, 2026-08-27.
   Refines [0014](0014-register-through-the-pytest11-entry-point.md) (path resolution), [0018](0018-fixtures-directory-and-metrics-history.md) (history) and [0020](0020-captured-report-is-a-static-microsite.md) (the microsite); supersedes 0018's `captured/` location, 0020's one-report-per-captured-directory rule, and the `xharness_workdir` ini key.
+  Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): the legacy `captured/` migration and replay's migration mode are removed.
 accepted_on: '2026-08-27'
 last_changed_on: '2026-08-27'
 group: storage
@@ -23,6 +24,9 @@ relates_to:
 - relation: extends
   target: ADR-0020
   note: the record's status line says "refines"
+- relation: superseded_by
+  target: ADR-0083
+  note: the record's status line says "superseded in part by"
 body:
   context: |-
     Run output used to land in two conventions at once.

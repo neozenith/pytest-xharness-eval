@@ -56,7 +56,7 @@ if TYPE_CHECKING:
     from pytest_xharness_eval.model.runresult import Call, RunResult, ToolCall
 
 # Directories that are never part of a skill's own surface, whatever the ignore rules say.
-EXCLUDED_DIRS = {"evals", "captured", "node_modules", "__pycache__", ".git", ".mmdc_cache", "tmp", ".venv"}
+EXCLUDED_DIRS = {"node_modules", "__pycache__", ".git", ".mmdc_cache", "tmp", ".venv"}
 SCRIPT_SUFFIXES = {".py", ".ts", ".js", ".sh", ".bash", ".zsh", ".mjs", ".cjs"}
 DOC_SUFFIXES = {".md", ".mdx", ".txt", ".rst"}
 

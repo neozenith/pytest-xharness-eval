@@ -28,8 +28,11 @@ from pytest_xharness_eval.model.treatment import CONTROL, check_name
 from pytest_xharness_eval.plugin.cell import run_stamp
 from pytest_xharness_eval.plugin.results import RESULTS_KEY, ResultCollector
 from pytest_xharness_eval.runtime.settings import (
+    DEFAULT_EVALS_DIR,
     DEFAULT_OUTPUT_RATE_LIMIT,
+    DEFAULT_SKILLS_DIR,
     INI_CACHE_DIR,
+    INI_EVALS_DIR,
     INI_KEEP_WORKSPACES,
     INI_MATRIX,
     INI_MODELS,
@@ -117,7 +120,14 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         dest="eval_dry_run",
         help="enumerate cells and validate pricing without invoking any CLI",
     )
-    parser.addini(INI_SKILLS_DIR, default="skills", help="directory under rootdir holding <skill>/evals/ trees")
+    parser.addini(
+        INI_SKILLS_DIR, default=DEFAULT_SKILLS_DIR, help="directory under rootdir holding the skills under test"
+    )
+    parser.addini(
+        INI_EVALS_DIR,
+        default=DEFAULT_EVALS_DIR,
+        help="directory under rootdir holding <skill>/eval_*.py suites and their fixtures; never inside the skills dir",
+    )
     parser.addini(
         INI_CACHE_DIR,
         default=".xharness_eval_cache",
@@ -237,6 +247,12 @@ def pytest_configure(config: pytest.Config) -> None:
         IgnoreRules.for_skill("", [str(p) for p in config.getini(INI_SKILL_IGNORE)])
         pricing.parse_price_lines([str(line) for line in config.getini(INI_PRICES)])
         settings = Settings.from_config(config)
+        # ADR 0083: a suite inside a skill folder would ship with the skill.
+        if settings.evals_inside_skills():
+            raise ValueError(
+                f"{INI_EVALS_DIR} ({settings.evals_root}) must not be {INI_SKILLS_DIR} ({settings.skills_root}) "
+                "or sit inside it: a skill folder ships whole"
+            )
         for name in settings.treatment_lines:
             check_name(name)
         settings.catalogue()
@@ -253,11 +269,11 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_report_header(config: pytest.Config) -> list[str]:
     """Show where cells are looked for and which matrix scope applies.
 
-    A missing skills root is reported here rather than as a warning: the plugin is
+    A missing evals root is reported here rather than as a warning: the plugin is
     installed in environments that have no evals at all, and must stay silent there.
     """
     settings = Settings.from_config(config)
-    root = settings.skills_root
+    root = settings.evals_root
     state = "" if root.is_dir() else " (missing: no eval cells will be collected)"
     project = settings.matrix_lines
     if project:
@@ -272,7 +288,8 @@ def pytest_report_header(config: pytest.Config) -> list[str]:
     treatments = settings.treatment_lines
     treated = f"{INI_TREATMENTS} ({len(treatments)} entries)" if treatments else "none"
     return [
-        f"xharness-eval: skills root = {root}{state}, cache = {settings.cache.root}",
+        f"xharness-eval: skills root = {settings.skills_root}, evals root = {root}{state}, "
+        f"cache = {settings.cache.root}",
         f"xharness-eval: matrix = {source}; a case's models= overrides it",
         f"xharness-eval: treatments = {treated}; a case's treatments= overrides it",
     ]

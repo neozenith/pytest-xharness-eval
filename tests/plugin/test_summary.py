@@ -37,7 +37,7 @@ def test_the_combine_step_runs_once_per_cache_root_the_session_wrote_into(tmp_pa
     result.write(session.result)
     record = _metrics(result, cache=str(cache.root))
     record.write(session.history)
-    project = settings.Settings(rootpath=tmp_path, skills_root=tmp_path, cache=cache)
+    project = settings.Settings(rootpath=tmp_path, skills_root=tmp_path, evals_root=tmp_path / "evals", cache=cache)
 
     lines = list(plugin_summary.combine(RunSummary.of([record]), project))
 

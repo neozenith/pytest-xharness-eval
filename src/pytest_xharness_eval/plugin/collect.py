@@ -1,8 +1,8 @@
-"""What pytest collects: which files are eval suites, and the item one cell is (ADR 0008).
+"""What pytest collects: which files are eval suites, and the item one cell is (ADR 0008, ADR 0083).
 
 The collection rule is a layout rule, and a narrow one on purpose: an ``eval_*.py`` file,
-directly inside an ``evals/`` directory, one level under the skills root. Anything else
-with the same name elsewhere in the repository is not an eval suite and is never imported.
+directly inside ``<evals root>/<skill>/``. Anything else with the same name elsewhere in
+the repository, a skill folder included, is not an eval suite and is never imported.
 
 Within a matched suite the rule repeats itself for functions -- the ``eval_`` prefix is to
 this plugin what ``test_`` is to pytest -- and every way of getting it slightly wrong is a
@@ -50,12 +50,11 @@ if TYPE_CHECKING:
 
 
 def pytest_collect_file(file_path: Path, parent: pytest.Collector) -> pytest.Collector | None:
-    """Collect ``eval_*.py`` modules that sit in ``<skills root>/<skill>/evals/``."""
+    """Collect ``eval_*.py`` modules that sit in ``<evals root>/<skill>/``."""
     if (
         file_path.suffix == ".py"
         and file_path.name.startswith("eval_")
-        and file_path.parent.name == "evals"
-        and file_path.parent.parent.parent.resolve() == Settings.from_config(parent.config).skills_root
+        and file_path.parent.parent.resolve() == Settings.from_config(parent.config).evals_root
     ):
         return EvalFile.from_parent(parent, path=file_path)
     return None
@@ -144,7 +143,7 @@ class EvalFile(pytest.File):
                         cell=cell,
                         node=f"{self.nodeid}::{case.name}[{where}]{suffix}",
                         suite=shared.suite,
-                        subject=case.skill or evals_dir.parent.name,
+                        subject=case.skill or evals_dir.name,
                         fixture_dir=fixture_dir,
                         skill_dir=shared.skill_dir,
                         overlays=tuple(overlays),
@@ -164,7 +163,7 @@ class EvalFile(pytest.File):
             if case.tracks:
                 return ws.version(settings.rootpath, case.tracks)
             if skill_dir is not None and skill_dir.is_dir():
-                return ws.version(skill_dir.parent, [skill_dir.name], exclude=["evals"])
+                return ws.version(skill_dir.parent, [skill_dir.name])
         except FileNotFoundError as exc:
             raise pytest.UsageError(f"{self.path}: {case.name}: {exc}") from exc
         return None

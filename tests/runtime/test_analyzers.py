@@ -31,7 +31,7 @@ def analyze_broken(analysis):
 
 
 def _settings(root: Path, cache: CacheLayout) -> Settings:
-    return Settings(rootpath=root, skills_root=root / "skills", cache=cache)
+    return Settings(rootpath=root, skills_root=root / "skills", evals_root=root / "evals", cache=cache)
 
 
 def _suite(root: Path, rel: str, body: str) -> Path:

@@ -23,3 +23,18 @@ def test_seconds_idle_is_the_gap_since_the_newest_log_was_written(tmp_path: Path
 def test_a_timed_out_claude_run_gets_an_envelope_that_claims_no_figures() -> None:
     envelope = claude_harness.timed_out_envelope("sid-1")
     assert envelope == {"session_id": "sid-1", "is_error": True, "result": ""}
+
+
+def test_a_skill_is_copied_whole_but_for_interpreter_noise(tmp_path: Path) -> None:
+    """ADR 0083: the exam lives under the evals root, so nothing inside a skill folder is held back."""
+    skill = tmp_path / "skills" / "demo"
+    for rel in ("SKILL.md", "evals/notes.md", "captured/x.md", "scripts/run.py", "scripts/__pycache__/run.pyc"):
+        (skill / rel).parent.mkdir(parents=True, exist_ok=True)
+        (skill / rel).write_text("x", encoding="utf-8")
+    dest = base.copy_skill(skill, tmp_path / "home" / "skills" / "demo")
+    assert sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file()) == [
+        "SKILL.md",
+        "captured/x.md",
+        "evals/notes.md",
+        "scripts/run.py",
+    ]
