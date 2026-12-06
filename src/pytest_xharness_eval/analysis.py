@@ -5,7 +5,7 @@
 The free half of a hill-climbing loop: edit the skill or tool, sweep the cells that matter,
 then ask this what changed -- as often as needed, at no cost, over every record the cache
 holds. Without ``--suite`` it runs the analyzers of every ``eval_*.py`` under the project's
-skills root. It writes ``report/analysis.json``, prints one line per finding, and exits 1
+evals root. It writes ``report/analysis.json``, prints one line per finding, and exits 1
 when any analyzer failed, so a script or an agent can branch on the answer.
 
 Nothing to analyze is never a pass: a missing cache, a ``--suite`` that does not exist,
@@ -51,9 +51,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if missing:
         return _refuse(f"no suite file at {', '.join(missing)}")
     settings = Settings.from_cache(args.cache)
-    suites = args.suite or sorted(settings.skills_root.glob("*/evals/eval_*.py"))
+    suites = args.suite or settings.suites()
     if not suites:
-        return _refuse(f"no eval_*.py under {settings.skills_root}/*/evals/")
+        return _refuse(f"no eval_*.py under {settings.evals_root}/*/")
     report = analyze_suites(settings, suites, seed=args.seed)
     if report is None:
         return _refuse("no @analyzer declared in: " + ", ".join(str(s) for s in suites))

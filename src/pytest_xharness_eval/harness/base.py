@@ -133,19 +133,18 @@ def mark_timed_out(result: RunResult, timeout_s: int, idle_s: float | None) -> R
 
 #: Directories never shipped to the agent under test, whatever a provider's loading path is.
 #:
-#: ``evals/`` is the exam. It holds the fixtures a case seeds from and, since ADR 0046, the
-#: goldens a case grades against -- so copying a skill wholesale hands the agent the answer
-#: key and the eval measures nothing. ``__pycache__`` is noise from the collector having
-#: imported the suites.
-NOT_SHIPPED_WITH_A_SKILL = ("evals", "__pycache__")
+#: The exam -- suites, fixtures and goldens -- lives under the evals root, never inside a
+#: skill folder (ADR 0083), so a skill ships whole. ``__pycache__`` is noise from a skill's
+#: own scripts having been imported.
+NOT_SHIPPED_WITH_A_SKILL = ("__pycache__",)
 
 
 def copy_skill(skill_dir: Path, dest: Path) -> Path:
-    """Copy the skill under test to ``dest``, minus the parts that are the test itself.
+    """Copy the skill under test to ``dest``, minus interpreter noise.
 
-    Both loading paths go through here (ADR 0011): Claude's wrapper plugin and Codex's
-    private ``CODEX_HOME/skills/``. A provider that copied the tree itself would reintroduce
-    the leak the moment it was added, which is why the exclusion is the shared contract's
+    Every loading path goes through here (ADR 0011): Claude's wrapper plugin and Codex's and
+    Kiro's private ``skills/`` homes. A provider that copied the tree itself would drift from
+    the others the moment it was added, which is why the exclusion is the shared contract's
     rather than each adapter's.
     """
     shutil.copytree(skill_dir, dest, ignore=shutil.ignore_patterns(*NOT_SHIPPED_WITH_A_SKILL))

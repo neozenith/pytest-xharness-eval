@@ -5,8 +5,9 @@ the whole setup; no ``conftest.py`` or ``-p`` flag is needed.
 
 Layout the plugin expects, relative to the pytest rootdir::
 
-    <skills root>/<skill>/evals/eval_<suite>.py    # the suite: eval_* functions
-    <skills root>/<skill>/evals/fixtures/<name>/   # seed workspaces, copied per cell
+    <skills root>/<skill>/                  # the skill under test, shipped whole
+    <evals root>/<skill>/eval_<suite>.py    # the suite: eval_* functions
+    <evals root>/<skill>/fixtures/<name>/   # seed workspaces, copied per cell
 
 Every run output consolidates under one git-ignored cache root (ADR 0032)::
 

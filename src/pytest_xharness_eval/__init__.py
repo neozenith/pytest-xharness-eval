@@ -1,6 +1,6 @@
 """pytest-xharness-eval: run one agent-skill eval across every agent CLI harness.
 
-Discovers ``eval_*.py`` cases under ``<skills root>/<subject>/evals/`` and runs each
+Discovers ``eval_*.py`` cases under ``<evals root>/<subject>/`` and runs each
 across a matrix of agent CLIs and models, capturing every run's own session log,
 pricing it, and grading what the agent left behind in a fresh workspace. A case invokes a
 skill or sends a scenario's task verbatim, on a committed fixture or on generated

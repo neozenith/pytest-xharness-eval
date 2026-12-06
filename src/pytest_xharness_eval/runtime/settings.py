@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from pytest_xharness_eval.model.catalogue import Catalogue
 
 INI_SKILLS_DIR = "xharness_skills_dir"
+INI_EVALS_DIR = "xharness_evals_dir"
 INI_CACHE_DIR = "xharness_cache_dir"
 INI_PRICES = "xharness_prices"
 INI_MATRIX = "xharness_matrix"
@@ -54,6 +55,7 @@ INI_TIMEOUT = "xharness_timeout_s"
 INI_KEEP_WORKSPACES = "xharness_keep_workspaces"
 
 DEFAULT_SKILLS_DIR = "skills"
+DEFAULT_EVALS_DIR = "evals"
 DEFAULT_CACHE_DIR = ".xharness_eval_cache"
 
 #: The plugin default matrix sweeps only models whose output rate is below this, in USD per
@@ -123,7 +125,12 @@ class Settings:
     """One resolved view of a project's configuration, however it was read."""
 
     rootpath: Path
+    # Where each skill under test is installed from: ``<skills root>/<skill>/``, shipped whole.
     skills_root: Path
+    # Where each skill's suites live: ``<evals root>/<skill>/eval_*.py``, with its fixtures,
+    # goldens and treatments beside them. A key of its own, so either root can move without
+    # the other (ADR 0083).
+    evals_root: Path
     # The cache tree, not the bare path to it: every location under it has one owner
     # (ADR 0037), so no caller reassembles ``<cache>/results`` or ``<cache>/build``.
     cache: CacheLayout
@@ -157,6 +164,7 @@ class Settings:
         return cls(
             rootpath=config.rootpath,
             skills_root=(config.rootpath / str(config.getini(INI_SKILLS_DIR))).resolve(),
+            evals_root=(config.rootpath / str(config.getini(INI_EVALS_DIR))).resolve(),
             cache=CacheLayout(config.rootpath / str(config.getini(INI_CACHE_DIR))),
             price_lines=[str(line) for line in config.getini(INI_PRICES)],
             matrix_lines=[str(e).strip() for e in config.getini(INI_MATRIX) if str(e).strip()],
@@ -196,6 +204,7 @@ class Settings:
         return cls(
             rootpath=rootpath,
             skills_root=rootpath / str(ini_value(cache, INI_SKILLS_DIR) or DEFAULT_SKILLS_DIR),
+            evals_root=rootpath / str(ini_value(cache, INI_EVALS_DIR) or DEFAULT_EVALS_DIR),
             cache=CacheLayout(cache),
             price_lines=ini_lines(cache, INI_PRICES) + list(prices or []),
             matrix_lines=ini_lines(cache, INI_MATRIX),
@@ -277,6 +286,22 @@ class Settings:
     def skill_dir(self, skill: str) -> Path:
         """Where the skill under test lives."""
         return self.skills_root / skill
+
+    def evals_dir(self, skill: str) -> Path:
+        """Where a skill's suites live, with its ``fixtures/``, ``goldens/`` and ``treatments/``."""
+        return self.evals_root / skill
+
+    def suites(self) -> list[Path]:
+        """Every suite in the project, in path order: ``<evals root>/<skill>/eval_*.py``."""
+        return sorted(self.evals_root.glob("*/eval_*.py"))
+
+    def evals_inside_skills(self) -> bool:
+        """Whether the evals root is the skills root or sits under it.
+
+        Suites there would sit inside a skill folder, which ships whole, so the configuration
+        is refused at configure time (ADR 0083).
+        """
+        return self.evals_root.resolve().is_relative_to(self.skills_root.resolve())
 
     def suite_ref(self, path: Path) -> str:
         """A suite file as every record, scenario store and analysis names it (ADR 0025, ADR 0074).

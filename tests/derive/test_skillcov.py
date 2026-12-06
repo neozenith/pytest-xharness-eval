@@ -378,3 +378,12 @@ def test_a_script_run_through_a_variable_inside_a_codex_exec_script_counts_as_ru
     r.calls = [Call(n=1, at="t", tools=[ToolCall("exec", "", script)])]
     cov = skillcov.annotate("demo", files, r)
     assert {f.path: f for f in cov.files}["scripts/check.ts"].run == [1]
+
+
+def test_a_skills_own_evals_and_captured_folders_are_part_of_its_surface(tmp_path: Path) -> None:
+    """ADR 0083: no folder name inside a skill is special, so these count like any other file."""
+    skill = _skill(tmp_path)
+    for rel in ("evals/notes.md", "captured/log.md"):
+        (skill / rel).parent.mkdir(parents=True, exist_ok=True)
+        (skill / rel).write_text("x", encoding="utf-8")
+    assert {"evals/notes.md", "captured/log.md"} <= {f.path for f in skillcov.catalog(skill)}

@@ -21,7 +21,7 @@ from pytest_xharness_eval.plugin.results import RESULTS_KEY
 from pytest_xharness_eval.runtime.settings import Settings
 from tests.support import _case_record, _store_record, make_tree
 
-SUITE = "skills/demo/evals/eval_demo.py"
+SUITE = "evals/demo/eval_demo.py"
 ANALYZER = """
 
 from pytest_xharness_eval import analyzer

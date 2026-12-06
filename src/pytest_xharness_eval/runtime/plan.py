@@ -47,7 +47,7 @@ class CellPlan:
     cell: Cell
     node: str
     suite: str
-    #: The directory the suite's ``evals/`` sits under: the skill, or a scenario's tool (ADR 0074).
+    #: The name of the suite's directory under the evals root: the skill, or a scenario's tool (ADR 0074, ADR 0083).
     subject: str
     fixture_dir: Path
     skill_dir: Path | None = None

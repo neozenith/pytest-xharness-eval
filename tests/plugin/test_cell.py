@@ -72,7 +72,10 @@ def _cell_run(tmp_path: Path, grader: Any = eval_ok) -> cellrun.CellRun:
             skill_files=tuple(skillcov.catalog(skill)),
         ),
         settings=settings.Settings(
-            rootpath=tmp_path, skills_root=tmp_path / "skills", cache=CacheLayout(tmp_path / "cache")
+            rootpath=tmp_path,
+            skills_root=tmp_path / "skills",
+            evals_root=tmp_path / "evals",
+            cache=CacheLayout(tmp_path / "cache"),
         ),
     )
 
@@ -332,7 +335,9 @@ def _scenario_run(tmp_path: Path, scenario: Scenario = SCENARIO) -> cellrun.Cell
             scenario=scenario,
             subject_version="abc123",
         ),
-        settings=settings.Settings(rootpath=tmp_path, skills_root=tmp_path / "skills", cache=cache),
+        settings=settings.Settings(
+            rootpath=tmp_path, skills_root=tmp_path / "skills", evals_root=tmp_path / "evals", cache=cache
+        ),
     )
 
 
