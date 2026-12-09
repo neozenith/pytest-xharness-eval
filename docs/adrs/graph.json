@@ -828,7 +828,7 @@
         "file": "0054-decision-records-pass-the-prose-gates.md",
         "title": "Decision records pass the prose gates, and their shape may change while their argument does not",
         "description": "Decision records pass the prose gates, and their shape may change while their argument does not",
-        "status": "accepted",
+        "status": "superseded",
         "group": "docs",
         "tags": "docs"
       }
@@ -1251,6 +1251,20 @@
         "status": "accepted",
         "group": "harness",
         "tags": "harness, evidence"
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0085",
+        "label": "0085",
+        "parent": "group-docs",
+        "colour": "#059669",
+        "file": "0085-decision-records-pass-remark-lint-slopstopper.md",
+        "title": "Decision records pass remark-lint-slopstopper, four rules deferred to issue 33",
+        "description": "Decision records pass remark-lint-slopstopper, four rules deferred to issue 33",
+        "status": "accepted",
+        "group": "docs",
+        "tags": "docs"
       }
     },
     {
@@ -2725,6 +2739,16 @@
     },
     {
       "data": {
+        "id": "ADR-0054-superseded_by-ADR-0085",
+        "source": "ADR-0054",
+        "target": "ADR-0085",
+        "label": "superseded by",
+        "relation": "superseded_by",
+        "note": "the record's status line says \"superseded by\""
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0055-extends-ADR-0004",
         "source": "ADR-0055",
         "target": "ADR-0004",
@@ -3471,6 +3495,16 @@
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0085-supersedes-ADR-0054",
+        "source": "ADR-0085",
+        "target": "ADR-0054",
+        "label": "supersedes",
+        "relation": "supersedes",
+        "note": "the record's status line says \"supersedes\""
       }
     }
   ],

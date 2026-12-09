@@ -21,7 +21,7 @@ Run everything from the repository root.
 | Lint and type-check (`ruff`, `isort`, `mypy --strict`) | `make check` | free |
 | Run the plugin's and the analysis package's tests, each with its own coverage gate (first runs `make prices-sync`, which curates a price snapshot only when `models.toml` lists an unpriced model, and otherwise exits offline) | `make test` | free |
 | Build a wheel | `make build` | free |
-| Check the decision records: generated markdown matches its `.yml`, and every record passes the pinned prose gates (fix findings in the `.yml`) | `make adrs-check`, `make adrs-prose` | free |
+| Check the decision records: generated markdown matches its `.yml`, and every record passes the pinned `remark-lint-slopstopper` (fix findings in the `.yml`, ADR 0085) | `make adrs-check`, `make adrs-prose` | free |
 | Curate a new dated price record from LiteLLM's feed (first-party rows of the watched families; writes only on a change; `ARGS="--dry-run"` stages under `tmp/curate-prices/`; stops on a release `models.toml` has not decided, naming it, ADR 0067) | `make prices` | free |
 | Detect whether a pricing PR is needed, without staging or writing records; an undecided release asks for a catalogue decision (ADR 0070) | `make prices-check` | free |
 | Work on the report page (`report-ui/`, ADR 0028, ADR 0031) | `make ui-dev CAPTURED=<project>/.xharness_eval_cache`, then `make ui-check`, `make ui-test`, `make ui-ct` (Playwright Component Testing: each component mounted alone in Chromium from `report-ui/ct/fixtures.ts`, no capture needed), `make ui-e2e CAPTURED=… TIER=small|medium|large` (Playwright permutation sweep; `small` is the inner loop, `large` the full matrix), `make ui-smoke CAPTURED=…`, and `make ui-promote` to ship the build (CI fails if the asset is stale) | free |
@@ -220,7 +220,7 @@ in `emit/metrics.py`.
 - Never change an accepted ADR's argument. Write a new one that supersedes it and update the
   index. Its shape may change to pass `make adrs-prose` (reflow, split a sentence, replace an
   em-dash, promote a disguised list), with every claim unchanged, and always in the `.yml`,
-  never the generated `.md` (ADR 0054).
+  never the generated `.md` (ADR 0054, ADR 0085).
 
 ## Vocabulary
 
@@ -239,7 +239,7 @@ the code, add it to the glossary in the same change.
 |---------------|-------------|
 | A CLI flag in `harness/<provider>.py` | The isolation-levers table in `ARCHITECTURE.md` |
 | `RunResult` fields | `xharness_analysis/dialect/claude.py`, `codex.py` and `kiro.py`, and the vocabulary table |
-| A term in [GLOSSARY.md](GLOSSARY.md) | The "How the terms relate" diagram beneath it; re-run the mermaid contrast and complexity gates |
+| A term in [GLOSSARY.md](GLOSSARY.md) | The "How the terms relate" diagram beneath it; lint it with `bunx @jpeakai/remark-lint-slopstopper GLOSSARY.md`, which checks Mermaid contrast and complexity |
 | A plugin option or ini key | `README.md` tables and `tests/test_plugin.py` |
 | A `RunResult` field, a `CaseOutput` accessor, or a bundled verifier | `docs/rollout.md` -- it is the published grader surface, so a field a suite may assert on and cannot find there does not exist |
 | The default matrix, or `xharness_analysis/derive/prices/models.toml` | `README.md`'s catalogue table (never a quickstart output listing: the header test in `tests/test_plugin.py` pins the counts, and a README copy only drifts), `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |

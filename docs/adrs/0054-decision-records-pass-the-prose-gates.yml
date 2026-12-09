@@ -4,14 +4,14 @@
 id: ADR-0054
 slug: decision-records-pass-the-prose-gates
 title: Decision records pass the prose gates, and their shape may change while their argument does not
-status: accepted
+status: superseded
 status_note: |-
-  accepted, 2026-09-29.
+  superseded by [0085](0085-decision-records-pass-remark-lint-slopstopper.md) on 2026-12-09, which keeps its shape rule and changes the gate's tool.
+  Accepted 2026-09-29.
   Refines [0047](0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) (ADRs are authored as data), whose argument still travels verbatim in substance.
   The words of an accepted record may now be reshaped to pass the prose gates, with every claim unchanged.
-  Enforced by `make adrs-prose` in CI.
 accepted_on: '2026-09-29'
-last_changed_on: '2026-09-29'
+last_changed_on: '2026-12-09'
 group: docs
 tags:
 - docs
@@ -22,6 +22,9 @@ relates_to:
 - relation: extends
   target: ADR-0047
   note: the record's status line says "refines"
+- relation: superseded_by
+  target: ADR-0085
+  note: the record's status line says "superseded by"
 body:
   context: |-
     The prose gates (`@jpeakai/prose-gates`) check the mechanical subset of the repository's writing standard.

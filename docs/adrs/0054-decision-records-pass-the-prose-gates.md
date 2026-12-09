@@ -4,20 +4,21 @@
 type: Architecture Decision
 title: Decision records pass the prose gates, and their shape may change while their argument does not
 tags: [docs]
-status: accepted
+status: superseded
 accepted_on: 2026-09-29
-last_changed_on: 2026-09-29
+last_changed_on: 2026-12-09
 relates_to:
   - { relation: extends, target: ADR-0047 }
-generated: { by: human:neozenith, at: 2026-09-29T00:00:00Z }
+  - { relation: superseded_by, target: ADR-0085 }
+generated: { by: human:neozenith, at: 2026-12-09T00:00:00Z }
 ---
 
 # 0054: Decision records pass the prose gates, and their shape may change while their argument does not
 
-Status: accepted, 2026-09-29.
+Status: superseded by [0085](0085-decision-records-pass-remark-lint-slopstopper.md) on 2026-12-09, which keeps its shape rule and changes the gate's tool.
+Accepted 2026-09-29.
 Refines [0047](0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) (ADRs are authored as data), whose argument still travels verbatim in substance.
 The words of an accepted record may now be reshaped to pass the prose gates, with every claim unchanged.
-Enforced by `make adrs-prose` in CI.
 
 ## Context
 

@@ -9,7 +9,7 @@
 	touch $@
 
 agent-skills-update:
-	npx skills@latest update
+	apm update
 
 ######################################################################
 # QUALITY ASSURANCE
@@ -31,7 +31,7 @@ prices-sync: .venv/deps
 
 test: check .venv/deps prices-sync
 	uv run pytest
-	uv run --directory packages/xharness-analysis pytest
+	$(MAKE) -C packages/xharness-analysis test
 	uv run .github/scripts/update_coverage.py
 
 show_coverage: test
@@ -47,59 +47,32 @@ docs:
 
 ######################################################################
 # REPORT UI (report-ui/: the captured/report.html SPA, ADR 0028)
-# bun is a build-time tool only; the built page is a committed asset and the
-# Python package keeps its zero runtime dependencies.
+# The recipes live in report-ui/Makefile (`make -C report-ui <target>`); these ui-*
+# targets delegate to it, absolutising CAPTURED against the repository root.
 ######################################################################
 
-# Serve the SPA with hot reload against a real cache root (ADR 0032).
 #   make ui-dev CAPTURED=../agentic-dotfiles/.xharness_eval_cache
 CAPTURED ?=
+UI = $(MAKE) -C report-ui $(if $(CAPTURED),CAPTURED=$(abspath $(CAPTURED)),)
 
-report-ui/node_modules: report-ui/package.json report-ui/bun.lock
-	cd report-ui && bun install --frozen-lockfile
-	touch $@
-
-ui-install: report-ui/node_modules
-
-ui-dev: report-ui/node_modules
-	@test -n "$(CAPTURED)" || { echo "usage: make ui-dev CAPTURED=<project>/.xharness_eval_cache"; exit 1; }
-	cd report-ui && XH_CAPTURED=$(abspath $(CAPTURED)) bun run dev
-
-ui-format: report-ui/node_modules
-	cd report-ui && bun run format
-
-ui-check: report-ui/node_modules
-	cd report-ui && bun run check
-
-ui-test: report-ui/node_modules
-	cd report-ui && bun run test
-
-# One self-contained HTML file at report-ui/dist/index.html.
-ui-build: report-ui/node_modules
-	cd report-ui && bun run build
-
-# Build, inject a captured directory the way `report.py --inline` does, and open the result
-# over file:// in a real headless browser: proves the bundle boots with zero network, the
-# data binds, and every glossary element id is present (e2e/inline.spec.ts).
-ui-smoke: ui-build
-	@test -n "$(CAPTURED)" || { echo "usage: make ui-smoke CAPTURED=<project>/.xharness_eval_cache"; exit 1; }
-	uv run report-ui/scripts/inline.py $(abspath $(CAPTURED)) report-ui/dist/index.html report-ui/dist/inline.html
-	cd report-ui && XH_INLINE_HTML=dist/inline.html bunx playwright test e2e/inline.spec.ts
-
-# Playwright Component Testing (playwright-ct.config.ts): every component mounted alone in a
-# real Chromium with the page stylesheet, Tamagui provider and design tokens around it, fed by
-# ct/fixtures.ts. Needs no captured directory. UPDATE=1 rewrites the screenshot baselines.
-ui-ct: report-ui/node_modules
-	cd report-ui && bun run ct $(if $(UPDATE),--update-snapshots,)
-
-# Playwright matrix sweep of the built page against a captured directory: one full page
-# load, screenshot, console assertion and network timing per deeplink permutation, saved
-# under tmp/e2e/<test>/<slug>/. TIER=small|medium|large (default large) constrains each
-# matrix dimension for faster inner loops; SAMPLE=<n> downsamples further;
-# E2E_TARGET=dev runs against the hot-reloading dev server.
-ui-e2e: ui-build
-	@test -n "$(CAPTURED)" || { echo "usage: make ui-e2e CAPTURED=<project>/.xharness_eval_cache [TIER=small|medium|large] [SAMPLE=<n>] [E2E_TARGET=dev]"; exit 1; }
-	cd report-ui && XH_CAPTURED=$(abspath $(CAPTURED)) XH_E2E_TIER=$(TIER) XH_E2E_SAMPLE=$(SAMPLE) XH_E2E_TARGET=$(E2E_TARGET) bun run e2e
+ui-install:
+	$(UI) install
+ui-dev:
+	$(UI) dev
+ui-format:
+	$(UI) fix
+ui-check:
+	$(UI) check
+ui-test:
+	$(UI) test
+ui-build:
+	$(UI) build
+ui-smoke:
+	$(UI) smoke
+ui-ct:
+	$(UI) ct $(if $(UPDATE),UPDATE=1,)
+ui-e2e:
+	$(UI) e2e TIER=$(TIER) SAMPLE=$(SAMPLE) E2E_TARGET=$(E2E_TARGET)
 
 # Make the built SPA the page report.py ships; the Python tests then gate it, and CI fails
 # when the committed asset is not the current build.
@@ -135,12 +108,14 @@ adrs-check: adrs
 		git --no-pager diff --stat -- docs/adrs; exit 1; }
 	@echo "docs/adrs: generated files match their records"
 
-# CI gate (ADR 0054): every generated record passes the prose gates. The tool is pinned to
-# an exact version, and the markdown is regenerated first, so the check always reads what
-# the .yml records produce: a finding is fixed in the record's .yml, never in the .md.
-PROSE_GATES := @jpeakai/prose-gates@0.1.1
+# CI gate (ADR 0085): every generated record passes remark-lint-slopstopper. The tool is
+# pinned to an exact version, and the markdown is regenerated first, so the check always
+# reads what the .yml records produce: a finding is fixed in the record's .yml, never in
+# the .md. The four disabled rules failed on adoption; issue #33 fixes them and drops the flags.
+SLOPSTOPPER := @jpeakai/remark-lint-slopstopper@0.4.0
+ADRS_DEFERRED_RULES := sentence-one-per-line paragraph-sentence-budget-exceeded list-comma-code-run list-comma-plain-run
 adrs-prose: adrs
-	bunx $(PROSE_GATES) docs/adrs/*.md
+	bunx $(SLOPSTOPPER) $(foreach r,$(ADRS_DEFERRED_RULES),--disable-rule $(r)) docs/adrs/*.md
 
 ######################################################################
 # BUILD AND PUBLISHING
@@ -168,5 +143,10 @@ clean:
 	rm -rf tmp/
 	rm -rf .mmdc_cache/
 	rm -rf node_modules/
+	rm -rf apm_modules/ .apm-local/
+	rm -rf .agents/skills/ .claude/skills/
+	find . -type d -name __pycache__ -not -path './.venv/*' -not -path '*/node_modules/*' -prune -exec rm -rf {} +
+	$(MAKE) -C packages/xharness-analysis clean
+	$(MAKE) -C report-ui clean
 
 .PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs adrs-check adrs-prose
