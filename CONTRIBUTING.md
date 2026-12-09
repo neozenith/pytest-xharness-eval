@@ -7,6 +7,16 @@ How to set up, build, test, and get a change accepted.
 Everything runs from the repository root through `make`. Use `uv`; never `pip install`
 and never invoke `python` directly.
 
+Developer contributors install the agent skills `apm.yml` pins, so every harness works
+with the same review, docs and decision-record skills:
+
+```sh
+apm install
+```
+
+It deploys them to `.agents/skills/` (Codex) and `.claude/skills/` (Claude Code), both
+git-ignored; `apm.lock.yaml` pins the commits and is checked in.
+
 ## Commands
 
 ```sh

@@ -1,0 +1,37 @@
+name: pytest-xharness-eval
+version: 0.1.0
+description: Agent skills for developing the pytest-xharness-eval plugin
+# .agents/skills/ is harness-neutral and Codex reads it.
+# The claude target also deploys to .claude/skills/, which Claude Code reads.
+# The agent-skills target installs skill folders only, so plugin bundles are
+# listed skill by skill below rather than as one plugin entry.
+targets:
+  - agent-skills
+  - claude
+dependencies:
+  apm:
+    # jpai-essentials, tracking the default branch; apm.lock.yaml pins the commit
+    - jpeakai/skills/plugins/jpai-essentials/skills/adr
+    - jpeakai/skills/plugins/jpai-essentials/skills/agnostic
+    - jpeakai/skills/plugins/jpai-essentials/skills/cli
+    - jpeakai/skills/plugins/jpai-essentials/skills/concise-decisions
+    - jpeakai/skills/plugins/jpai-essentials/skills/design-profiles
+    - jpeakai/skills/plugins/jpai-essentials/skills/gooddocs
+    - jpeakai/skills/plugins/jpai-essentials/skills/librarian
+    - jpeakai/skills/plugins/jpai-essentials/skills/mermaidjs-diagrams
+    - jpeakai/skills/plugins/jpai-essentials/skills/richdocs
+    - jpeakai/skills/plugins/jpai-essentials/skills/snr-pr
+    - jpeakai/skills/plugins/jpai-essentials/skills/tickety-boo
+    # Compound Engineering review and simplification
+    - git: EveryInc/compound-engineering-plugin
+      skills:
+        - ce-code-review
+        - ce-simplify-code
+    # Verification skill authoring
+    - cursor/plugins/pstack/skills/create-verification-skill
+    - cursor/plugins/pstack/skills/maintain-verification-skill
+    - cursor/plugins/pstack/skills/create-formal-verification-skill
+    - cursor/plugins/pstack/skills/maintain-formal-verification-skill
+    # shadcn/ui components and registries, for report-ui/
+    - git: shadcn-ui/ui
+      path: skills/shadcn
