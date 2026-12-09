@@ -33,8 +33,8 @@ jobs:
         run: make test
 
   adrs:
-    # Decision records (ADR 0047, ADR 0054): the generated markdown matches the authored
-    # .yml, and every record passes the pinned prose gates. A finding is fixed in the .yml.
+    # Decision records (ADR 0047, ADR 0085): the generated markdown matches the authored
+    # .yml, and every record passes the pinned remark-lint-slopstopper. A finding is fixed in the .yml.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -46,7 +46,7 @@ jobs:
           bun-version: 1.3.14
       - name: Generated records match their .yml
         run: make adrs-check
-      - name: Records pass the prose gates
+      - name: Records pass remark-lint-slopstopper
         run: make adrs-prose
 
   report-ui:

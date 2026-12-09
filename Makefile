@@ -108,12 +108,14 @@ adrs-check: adrs
 		git --no-pager diff --stat -- docs/adrs; exit 1; }
 	@echo "docs/adrs: generated files match their records"
 
-# CI gate (ADR 0054): every generated record passes the prose gates. The tool is pinned to
-# an exact version, and the markdown is regenerated first, so the check always reads what
-# the .yml records produce: a finding is fixed in the record's .yml, never in the .md.
-PROSE_GATES := @jpeakai/prose-gates@0.1.1
+# CI gate (ADR 0085): every generated record passes remark-lint-slopstopper. The tool is
+# pinned to an exact version, and the markdown is regenerated first, so the check always
+# reads what the .yml records produce: a finding is fixed in the record's .yml, never in
+# the .md. The four disabled rules failed on adoption; issue #33 fixes them and drops the flags.
+SLOPSTOPPER := @jpeakai/remark-lint-slopstopper@0.4.0
+ADRS_DEFERRED_RULES := sentence-one-per-line paragraph-sentence-budget-exceeded list-comma-code-run list-comma-plain-run
 adrs-prose: adrs
-	bunx $(PROSE_GATES) docs/adrs/*.md
+	bunx $(SLOPSTOPPER) $(foreach r,$(ADRS_DEFERRED_RULES),--disable-rule $(r)) docs/adrs/*.md
 
 ######################################################################
 # BUILD AND PUBLISHING

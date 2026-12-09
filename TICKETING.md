@@ -6,7 +6,8 @@ Run commands from the repository root. All `gh` commands use the account selecte
 ## Who Am I
 
 Corroborate the Git author with the GitHub login before filtering or changing work.
-The maintainer is Josh Peak, with Git email `neozenith.dev@gmail.com` and GitHub login `neozenith`.
+The maintainer is Josh Peak, with GitHub login `neozenith`.
+Either Git email, `neozenith.dev@gmail.com` or `joshpeak05@gmail.com`, is the maintainer.
 
 ```sh
 git config user.name
