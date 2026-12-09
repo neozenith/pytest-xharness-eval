@@ -9,7 +9,7 @@
 	touch $@
 
 agent-skills-update:
-	npx skills@latest update
+	apm update
 
 ######################################################################
 # QUALITY ASSURANCE
@@ -168,5 +168,7 @@ clean:
 	rm -rf tmp/
 	rm -rf .mmdc_cache/
 	rm -rf node_modules/
+	rm -rf apm_modules/ .apm-local/
+	rm -rf .agents/skills/ .claude/skills/
 
 .PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs adrs-check adrs-prose
