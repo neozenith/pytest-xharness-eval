@@ -25,7 +25,7 @@ Run everything from the repository root.
 | Curate a new dated price record from LiteLLM's feed (first-party rows of the watched families; writes only on a change; `ARGS="--dry-run"` stages under `tmp/curate-prices/`; stops on a release `models.toml` has not decided, naming it, ADR 0067) | `make prices` | free |
 | Detect whether a pricing PR is needed, without staging or writing records; an undecided release asks for a catalogue decision (ADR 0070) | `make prices-check` | free |
 | Work on the report page (`report-ui/`, ADR 0028, ADR 0031) | `make ui-dev CAPTURED=<project>/.xharness_eval_cache`, then `make ui-check`, `make ui-test`, `make ui-ct` (Playwright Component Testing: each component mounted alone in Chromium from `report-ui/ct/fixtures.ts`, no capture needed), `make ui-e2e CAPTURED=… TIER=small|medium|large` (Playwright permutation sweep; `small` is the inner loop, `large` the full matrix), `make ui-smoke CAPTURED=…`, and `make ui-promote` to ship the build (CI fails if the asset is stale) | free |
-| Release to PyPI | bump `version` and `__version__` together, `make test`, then publish a GitHub Release tagged `vX.Y.Z`; `publish.yml` does the rest (ADR 0017) | free |
+| Release to PyPI | bump `version` and `__version__` together in both packages, `make test`, then publish a GitHub Release tagged `vX.Y.Z`; `publish.yml` does the rest (ADR 0017) | free |
 
 In a consuming repository with the plugin installed:
 
@@ -48,7 +48,8 @@ Never use `pip install` or invoke `python` directly; use `uv`.
 
 ## Layout by purpose
 
-The source is two packages in one uv workspace, released in lockstep (ADR 0079).
+The source is two packages in one uv workspace, at one version (ADR 0079), released as the
+plugin's one wheel, which bundles both (ADR 0087).
 `packages/xharness-analysis/src/xharness_analysis/` is everything computed from a session log
 without spending: the run record (`runresult.py`, `clock.py`, `catalogue.py`), each CLI's
 `dialect/` (the folds, `normalise.py`, the spawn linker `threads.py`, the record-kind catalogue
@@ -191,7 +192,7 @@ in `emit/metrics.py`.
   comparison vacuous (ADR 0046).
 - Never write run output under `evals/<skill>/fixtures/`. A fixture is copied into every
   workspace, so anything placed there leaks into the next agent's working directory.
-- Never add a third-party runtime dependency. The plugin depends on pytest and its lockstep sibling `xharness-analysis`; that package depends on the standard library alone (ADR 0079).
+- Never add a third-party runtime dependency. The plugin depends on pytest alone and bundles `xharness_analysis`, which depends on the standard library alone (ADR 0079, ADR 0087).
 - Never derive a path from `__file__` except for the bundled `xharness_analysis/derive/prices/` records and
   the model catalogue beside them (`models.toml`, ADR 0059).
   Every other location is an ini key resolved against `config.rootpath` (ADR 0014, ADR 0050).

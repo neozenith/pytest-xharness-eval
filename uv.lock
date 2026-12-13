@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -477,11 +477,10 @@ wheels = [
 
 [[package]]
 name = "pytest-xharness-eval"
-version = "0.15.0"
+version = "0.16.0"
 source = { editable = "." }
 dependencies = [
     { name = "pytest" },
-    { name = "xharness-analysis" },
 ]
 
 [package.dev-dependencies]
@@ -492,13 +491,11 @@ dev = [
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
     { name = "ruff" },
+    { name = "xharness-analysis" },
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "pytest", specifier = ">=8.3" },
-    { name = "xharness-analysis", editable = "packages/xharness-analysis" },
-]
+requires-dist = [{ name = "pytest", specifier = ">=8.3" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -508,6 +505,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=6.0.0" },
     { name = "pytest-xdist", specifier = ">=3.6.1" },
     { name = "ruff", specifier = ">=0.12.0" },
+    { name = "xharness-analysis", editable = "packages/xharness-analysis" },
 ]
 
 [[package]]
@@ -546,5 +544,5 @@ wheels = [
 
 [[package]]
 name = "xharness-analysis"
-version = "0.15.0"
+version = "0.16.0"
 source = { editable = "packages/xharness-analysis" }

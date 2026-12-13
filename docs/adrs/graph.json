@@ -1283,6 +1283,20 @@
     },
     {
       "data": {
+        "id": "ADR-0087",
+        "label": "0087",
+        "parent": "group-packaging",
+        "colour": "#7c3aed",
+        "file": "0087-one-distribution-carries-the-plugin-and-its-analysis-module.md",
+        "title": "One distribution carries the plugin and its analysis module",
+        "description": "One distribution carries the plugin and its analysis module",
+        "status": "accepted",
+        "group": "packaging",
+        "tags": "packaging, architecture"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -3536,6 +3550,26 @@
         "id": "ADR-0086-extends-ADR-0072",
         "source": "ADR-0086",
         "target": "ADR-0072",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0087-extends-ADR-0079",
+        "source": "ADR-0087",
+        "target": "ADR-0079",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0087-extends-ADR-0017",
+        "source": "ADR-0087",
+        "target": "ADR-0017",
         "label": "extends",
         "relation": "extends",
         "note": "the record's status line says \"extends\""

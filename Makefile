@@ -124,7 +124,7 @@ adrs-prose: adrs
 
 build: .venv/deps test check
 	rm -rf dist
-	uv build --wheel --all-packages
+	uv build --wheel
 
 publish-test: build
 	# export UV_PUBLISH_TOKEN=YOUR_TEST_PYPI_API_TOKEN_HERE
