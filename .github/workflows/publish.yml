@@ -23,9 +23,9 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Build both packages
-        # Both workspace packages, released in lockstep at one version (ADR 0079).
-        run: uv build --wheel --all-packages
+      - name: Build the plugin
+        # One wheel, which bundles the analysis module; that package is never published alone (ADR 0087).
+        run: uv build --wheel
 
       - name: Publish to PyPI
         run: uv publish

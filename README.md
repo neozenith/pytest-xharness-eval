@@ -507,12 +507,12 @@ verdict to the right log. [ARCHITECTURE.md](ARCHITECTURE.md) explains each.
 ### Analysing sessions without running evals
 
 Folding, pricing and analysing a session log never needs pytest. That code lives in its
-own package, [`xharness-analysis`](packages/xharness-analysis/README.md), which this plugin
-depends on at exactly its own version (ADR 0079). Its `xharness-analysis` command reads
+own package, [`xharness-analysis`](packages/xharness-analysis/README.md), which ships inside
+this plugin's wheel and is not published separately (ADR 0087). Its `xharness-analysis` command reads
 captured sessions and the sessions Claude Code, Codex and Kiro leave on any machine:
 
 ```sh
-uvx xharness-analysis analyse --latest 1 --pretty
+uvx --from pytest-xharness-eval xharness-analysis analyse --latest 1 --pretty
 ```
 
 Upgrading from a release before the split changes nothing on disk:

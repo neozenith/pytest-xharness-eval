@@ -1,6 +1,15 @@
 [build-system]
-requires = ["uv_build >= 0.7.19, <0.13.0"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+# One distribution carries both import packages: `xharness-analysis` is not on PyPI, so the
+# plugin's wheel bundles its module rather than depending on it (ADR 0087).
+[tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
+packages = [
+    "src/pytest_xharness_eval",
+    "packages/xharness-analysis/src/xharness_analysis",
+]
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -17,7 +26,7 @@ explicit = true
 [project]
 requires-python = ">=3.12"
 name = "pytest-xharness-eval"
-version = "0.15.0"
+version = "0.16.0"
 description = "pytest plugin for running the same evaluation suite across AI agent harnesses (cross-harness eval)."
 readme = "README.md"
 license = "MIT"
@@ -47,9 +56,10 @@ classifiers = [
 ]
 dependencies = [
     "pytest>=8.3",
-    # The analysis subsystem, released in lockstep at this same version (ADR 0079).
-    "xharness-analysis==0.15.0",
 ]
+
+[project.scripts]
+xharness-analysis = "xharness_analysis.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/neozenith/pytest-xharness-eval"
@@ -72,11 +82,13 @@ dev = [
     "pytest-cov>=6.0.0",
     "pytest-xdist>=3.6.1",
     "ruff>=0.12.0",
+    # The workspace member itself, so its own tests and Makefile resolve; never a runtime dependency (ADR 0087).
+    "xharness-analysis",
 ]
 
 [tool.ruff]
 line-length = 120
-# Both packages are first-party: the plugin and its lockstep analysis package (ADR 0079).
+# Both packages are first-party: the plugin and the analysis package it bundles (ADR 0087).
 src = ["src", "packages/xharness-analysis/src"]
 
 [tool.ruff.lint]

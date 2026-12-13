@@ -3,7 +3,7 @@
 Fold, price and analyse Claude Code, Codex and Kiro session logs, using only the Python standard library.
 
 It works on sessions an eval captured, and equally on sessions the CLIs left on any machine.
-It is part of [pytest-xharness-eval](https://github.com/neozenith/pytest-xharness-eval), which consumes it, and the two are released in lockstep at one version (ADR 0079).
+It is part of [pytest-xharness-eval](https://github.com/neozenith/pytest-xharness-eval), whose wheel bundles it. The two share one version, and this package is not published to PyPI on its own (ADR 0087).
 
 ## Use it
 
@@ -18,7 +18,7 @@ uv run xharness-analysis analyse .xharness_eval_cache --detector cost.estimate
 uv run xharness-analysis detectors
 ```
 
-On another machine, run `uvx xharness-analysis ...` instead.
+On another machine, run `uvx --from pytest-xharness-eval xharness-analysis ...` instead.
 
 A path may be any of these:
 

@@ -4,7 +4,7 @@
 
 Browse it interactively in [graph.html](graph.html): click a node to read its record.
 
-86 decision records, 226 typed edges, grouped into 11 groups.
+87 decision records, 228 typed edges, grouped into 11 groups.
 Every edge comes from a record's `relates_to` block, so this view cannot drift from the records.
 
 ```cytoscape
@@ -201,3 +201,5 @@ These are gaps in the record set, not rendering artifacts.
 * `ADR-0084` declares `extends ADR-0055`, but `ADR-0055` has no `extended_by ADR-0084`
 * `ADR-0086` declares `extends ADR-0065`, but `ADR-0065` has no `extended_by ADR-0086`
 * `ADR-0086` declares `extends ADR-0072`, but `ADR-0072` has no `extended_by ADR-0086`
+* `ADR-0087` declares `extends ADR-0079`, but `ADR-0079` has no `extended_by ADR-0087`
+* `ADR-0087` declares `extends ADR-0017`, but `ADR-0017` has no `extended_by ADR-0087`
