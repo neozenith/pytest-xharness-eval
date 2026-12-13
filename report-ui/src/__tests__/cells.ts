@@ -15,6 +15,8 @@ export const cell = (over: Partial<Cell>): Cell => ({
   line: null,
   family_tier: null,
   released: null,
+  approval: null,
+  rules: [],
   session_id: "s1",
   verdict: "pass",
   at: "2026-08-23T07:18:05.537Z",

@@ -181,6 +181,7 @@ def test_a_metrics_record_survives_a_partial_or_foreign_document(tmp_path: Path)
 HISTORY_KEYS = [
     "accumulative_billed_tokens",
     "api_duration_ms",
+    "approval",
     "at",
     "attempted",
     "baseline_tokens",
@@ -225,6 +226,7 @@ HISTORY_KEYS = [
     "record_kinds",
     "released",
     "reported_turns",
+    "rules",
     "scenario",
     "scenario_fingerprint",
     "session_id",

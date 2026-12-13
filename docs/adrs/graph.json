@@ -1269,6 +1269,20 @@
     },
     {
       "data": {
+        "id": "ADR-0086",
+        "label": "0086",
+        "parent": "group-harness",
+        "colour": "#4f46e5",
+        "file": "0086-a-project-permits-a-harness-past-its-sandbox-and-its-reviewers-are-free.md",
+        "title": "A project permits a harness past its sandbox, and its reviewers are free",
+        "description": "A project permits a harness past its sandbox, and its reviewers are free",
+        "status": "accepted",
+        "group": "harness",
+        "tags": "harness, accounting"
+      }
+    },
+    {
+      "data": {
         "id": "ADR-0001-superseded_by-ADR-0014",
         "source": "ADR-0001",
         "target": "ADR-0014",
@@ -3505,6 +3519,26 @@
         "label": "supersedes",
         "relation": "supersedes",
         "note": "the record's status line says \"supersedes\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0086-extends-ADR-0065",
+        "source": "ADR-0086",
+        "target": "ADR-0065",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
+      }
+    },
+    {
+      "data": {
+        "id": "ADR-0086-extends-ADR-0072",
+        "source": "ADR-0086",
+        "target": "ADR-0072",
+        "label": "extends",
+        "relation": "extends",
+        "note": "the record's status line says \"extends\""
       }
     }
   ],

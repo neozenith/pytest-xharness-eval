@@ -181,6 +181,7 @@ class CellRun:
             effort=self.plan.cell.effort,
             skill_dir=self.plan.skill_dir,
             timeout_s=self.settings.timeout_s,
+            permissions=self.plan.permissions,
         )
         return Attempt(result=result, started_at=started_at, wall_ms=int((time.monotonic() - t0) * 1000))
 
@@ -212,6 +213,8 @@ class CellRun:
             case=self.plan.case_ref,
             effort=self.plan.cell.effort,
             treatment=self.plan.cell.treatment,
+            approval=self.plan.permissions.approval,
+            rules=self.plan.permissions.rule_ids,
             spec=self.settings.catalogue().get(self.plan.cell.harness, self.plan.cell.model),
         )
         pipeline.capture(result, session)
@@ -230,6 +233,8 @@ class CellRun:
             case=self.plan.case_ref,
             effort=self.plan.cell.effort,
             treatment=self.plan.cell.treatment,
+            approval=self.plan.permissions.approval,
+            rules=self.plan.permissions.rule_ids,
         )
         return session
 

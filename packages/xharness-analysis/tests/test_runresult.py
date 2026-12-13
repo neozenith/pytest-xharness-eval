@@ -79,6 +79,8 @@ def test_each_runresult_field_has_exactly_one_owner() -> None:
         "case",
         "effort",
         "treatment",
+        "approval",
+        "rules",
         "line",
         "family_tier",
         "released",

@@ -382,6 +382,11 @@ rates rather than its parent's (ADR 0065). `run.subagent_token_share` and
 `[0, 1]`; the cost share is `None` while the run is unpriced or a subagent carries no
 estimate (ADR 0071).
 
+`run.approval` is the approval mode the cell ran under, or `None`, and `run.rules` is a
+`list[str]` of the rules files it was given, each `<name>@<digest>`. `run.reviewers` is a
+`list[Reviewer]`, one per automatic approval reviewer thread, with `.model`, `.reviews` and
+`.usage`. A reviewer is not a subagent, and its usage is in no total (ADR 0086).
+
 Every subagent is linked to the record that spawned it, at any depth, or the run fails
 with `SubagentMismatch` rather than grading (ADR 0072). `.spawned_by` is that record's id,
 `.parent` the spawning thread's id (empty for the primary), `.depth` 1 for a thread the

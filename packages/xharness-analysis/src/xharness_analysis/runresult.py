@@ -302,6 +302,29 @@ class Subagent:
         return round(sum(c.usage.output_tokens for c in timed) / (millis / 1000), 2)
 
 
+@dataclass(frozen=True, slots=True)
+class Reviewer:
+    """One automatic approval reviewer thread: what it used, kept beside the bill and never in it (ADR 0086).
+
+    A harness that answers approval requests itself asks a model of its own. That thread is not
+    the agent's work and is not billed, so it is neither a :class:`Subagent` nor part of
+    ``RunResult.usage``; it is recorded so a reader can see the review happened.
+    """
+
+    id: str
+    #: The captured transcript, relative to the session directory once captured, as ``Subagent.log`` is.
+    log: str
+    #: The id of the thread whose requests it reviewed, empty for the primary.
+    parent: str
+    #: The model its transcript names; empty for a thread that was opened and never asked.
+    model: str
+    #: How many reviews it completed: one thread answers every request its parent makes.
+    reviews: int
+    usage: Usage
+    started_at: str
+    ended_at: str
+
+
 class CostStatus(StrEnum):
     """Whether a result carries a price-table estimate. There is no third state (ADR 0007).
 
@@ -412,7 +435,7 @@ class RunResultFields(TypedDict):
     through the constructor: :meth:`RunResult.folded` derives ``turns``, ``usage``,
     ``calls`` and ``subagents`` from the ledgers, :meth:`RunResult.apply_cost` writes the
     four cost fields together, and the derivation pipeline attaches ``case``, ``effort``,
-    ``treatment``, the model's catalogue facts and ``skill_coverage`` once the run is graded.
+    ``treatment``, ``approval``, ``rules``, the model's catalogue facts and ``skill_coverage`` once the run is graded.
 
     Every key is a :class:`RunResult` field with the same type; the required ones are the
     fields that have no default. ``tests/model/test_runresult.py`` asserts that the four groups
@@ -441,6 +464,7 @@ class RunResultFields(TypedDict):
     context_window: NotRequired[int | None]
     ttft_ms: NotRequired[int | None]
     api_duration_ms: NotRequired[int | None]
+    reviewers: NotRequired[list[Reviewer]]
 
 
 @dataclass
@@ -512,6 +536,11 @@ class RunResult:
     # (ADR 0055). Attached by the derivation pipeline for the same reason as ``effort``: the
     # log shows what the agent read, never which overlay put it there.
     treatment: str | None = None
+    # How the harness answered approval requests, and the rules files it was given, each as
+    # ``<name>@<digest>`` (ADR 0086). None and empty where the project set neither. Attached by
+    # the derivation pipeline, as ``effort`` is.
+    approval: str | None = None
+    rules: list[str] = field(default_factory=list)
     # What kind of model ran, from the catalogue (ADR 0057): its product line, its frozen
     # family tier and its release date as ``YYYY-MM-DD``. Stored rather than looked up at
     # report time, so an archived run says what it was even after the catalogue moves on.
@@ -528,6 +557,9 @@ class RunResult:
     # spawn (ADR 0072). Their usage is folded into ``usage`` (the run's billed total);
     # ``turns`` and ``calls`` stay the primary's.
     subagents: list[Subagent] = field(default_factory=list)
+    # The automatic approval reviewers, whose usage is deliberately absent from ``usage``:
+    # every harness's reviewer model is free (ADR 0086).
+    reviewers: list[Reviewer] = field(default_factory=list)
 
     @classmethod
     def folded(cls, calls: list[Call], subagents: Iterable[Subagent] = (), **fields: Unpack[RunResultFields]) -> Self:

@@ -28,7 +28,7 @@ import { TREATMENT_CONTROL } from "@/lib/treatment";
 import { dec, fmt, pct, secs, usd, when, windowLabel } from "@/lib/format";
 import { navigateOnClick, replaceRoute, type SessionRoute } from "@/lib/route";
 import type { AxisMode } from "@/lib/series";
-import type { Cell } from "@/lib/types";
+import type { Cell, Reviewer } from "@/lib/types";
 
 interface Props {
   cell: Cell | undefined;
@@ -55,6 +55,17 @@ const throughputText = (cell: Cell): React.ReactNode => {
   const byModel = Object.entries(cell.output_tokens_per_sec_by_model ?? {});
   if (!byModel.length) return <span className="muted">{NOT_RECORDED}</span>;
   return byModel.map(([model, tps]) => `${model} ${dec(tps, 1)}`).join(" · ");
+};
+
+/** A cell whose project named no approval mode (ADR 0086): said in words, as an unnamed rung is. */
+const APPROVAL_UNSET = "not set: the harness's default";
+
+/** The automatic reviewers in one line: how many reviews, on which model, over how many tokens, at no cost. */
+const reviewsText = (reviewers: Reviewer[]): string => {
+  const reviews = reviewers.reduce((n, r) => n + r.reviews, 0);
+  const tokens = reviewers.reduce((n, r) => n + r.usage.input_tokens + r.usage.output_tokens + r.usage.cache_read_tokens + r.usage.cache_write_tokens, 0);
+  const models = [...new Set(reviewers.map((r) => r.model).filter(Boolean))].join(", ");
+  return `${fmt(reviews)} by ${models || "an unnamed model"} · ${fmt(tokens)} tokens, free and not in the cost`;
 };
 
 export function SessionView({ cell, route }: Props) {
@@ -165,6 +176,10 @@ export function SessionView({ cell, route }: Props) {
     // A row of its own for the same reason (ADR 0055): a control is a measured arm, worth saying in
     // words, and a session captured before the axis is one.
     ["treatment", cell.treatment ? <code key="t">{cell.treatment}</code> : <span className="muted">{TREATMENT_CONTROL}</span>],
+    // What the harness was permitted beyond its sandbox (ADR 0086), and what a reviewer used: free, so never in the cost below.
+    ["approval", cell.approval ? <code key="ap">{cell.approval}</code> : <span className="muted">{APPROVAL_UNSET}</span>],
+    ["rules", cell.rules.length ? <code key="ru">{cell.rules.join(", ")}</code> : <span className="muted">none</span>],
+    ...(result?.reviewers?.length ? [["approval reviews", reviewsText(result.reviewers)] as [string, React.ReactNode]] : []),
     // What kind of model ran, from the model catalogue (ADR 0057): one row per fact, each stated in
     // words when the catalogue never described the model (and on every capture before it).
     ["line", cell.line ? <code key="l">{cell.line}</code> : <span className="muted">{NOT_CATALOGUED}</span>],

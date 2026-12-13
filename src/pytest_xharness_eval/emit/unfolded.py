@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Self
 
 if TYPE_CHECKING:
     # Standard Library
+    from collections.abc import Sequence
     from pathlib import Path
 
     # Our Libraries
@@ -44,11 +45,23 @@ class UnfoldedRecord:
     case: dict[str, str] = field(default_factory=dict)
     effort: str | None = None
     treatment: str | None = None
+    approval: str | None = None
+    rules: list[str] = field(default_factory=list)
     timed_out_after_s: int | None = None
     idle_before_timeout_s: float | None = None
 
     @classmethod
-    def of(cls, evidence: Evidence, error: str, *, case: CaseRef, effort: str | None, treatment: str | None) -> Self:
+    def of(
+        cls,
+        evidence: Evidence,
+        error: str,
+        *,
+        case: CaseRef,
+        effort: str | None,
+        treatment: str | None,
+        approval: str | None = None,
+        rules: Sequence[str] = (),
+    ) -> Self:
         """The record of ``evidence``, with the cell facts no log carries."""
         envelope = evidence.envelope
         duration = envelope.get("duration_ms")
@@ -67,6 +80,8 @@ class UnfoldedRecord:
             case=case.to_dict(),
             effort=effort,
             treatment=treatment,
+            approval=approval,
+            rules=list(rules),
             timed_out_after_s=evidence.timed_out_after_s,
             idle_before_timeout_s=evidence.idle_before_timeout_s,
         )

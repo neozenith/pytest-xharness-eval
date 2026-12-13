@@ -86,6 +86,8 @@ def rebuild_result(
     # The treatment the same way, for the same reason: the case's treatments may have moved
     # since, and the run had the overlay it had (ADR 0055).
     treatment = old.get("treatment")
+    # What the harness was permitted the same way (ADR 0086): the project may say otherwise now.
+    approval, rules = old.get("approval"), old.get("rules")
     # A kill at the wall is not in the log either: it was observed at the spawn. Carry it
     # forward, so a rebuild still knows the run was cut off and how idle it was (ADR 0064).
     timed_out, idle = old.get("timed_out_after_s"), old.get("idle_before_timeout_s")
@@ -102,6 +104,8 @@ def rebuild_result(
         case=case,
         effort=str(effort) if effort else None,
         treatment=str(treatment) if treatment else None,
+        approval=str(approval) if approval else None,
+        rules=[str(r) for r in rules] if isinstance(rules, list) else [],
         spec=stored_spec(old, settings.catalogue()),
     )
 

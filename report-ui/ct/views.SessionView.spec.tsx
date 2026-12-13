@@ -103,6 +103,8 @@ test("title and metadata name the arm, with the rung on its own row", async ({ m
     "harness / model",
     "effort",
     "treatment",
+    "approval",
+    "rules",
     "line",
     "family_tier",
     "released",
@@ -158,6 +160,28 @@ test("a treated session's title and metadata name its treatment", async ({ mount
   const m = await meta(page);
   expect(m.treatment).toBe("lean-ci");
   await expect(page.locator("#SessionMetaTable code", { hasText: /^lean-ci$/ })).toHaveCount(1);
+});
+
+// ADR 0086: what the harness was permitted, and a reviewer's free tokens, are stated on the session.
+test("a reviewed session names its approval mode, its rules and the reviewer's free tokens", async ({ mount, page }) => {
+  const c1 = cell({ approval: "auto-review", rules: ["playwright.rules@0123456789ab"] });
+  const data = inline([c1]);
+  data.results[SID] = {
+    ...data.results[SID]!,
+    reviewers: [
+      {
+        id: "r1",
+        model: "codex-auto-review",
+        reviews: 2,
+        usage: { input_tokens: 1000, output_tokens: 34, cache_read_tokens: 200, cache_write_tokens: 0 },
+      },
+    ],
+  };
+  await mount(<SessionView cell={c1} route={route()} />, { hooksConfig: { search: `?session=${SID}`, inline: data } });
+  const m = await meta(page);
+  expect(m.approval).toBe("auto-review");
+  expect(m.rules).toBe("playwright.rules@0123456789ab");
+  expect(m["approval reviews"]).toBe("2 by codex-auto-review · 1,234 tokens, free and not in the cost");
 });
 
 test("a rung-less session omits the rung from the title and says the CLI default in muted prose", async ({ mount, page }) => {

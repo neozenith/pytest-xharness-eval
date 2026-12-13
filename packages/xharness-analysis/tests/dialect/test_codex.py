@@ -421,3 +421,53 @@ def test_a_native_rollout_finds_its_forks_transitively_across_the_sessions_tree(
     links = {s.id: (s.parent, s.depth) for s in native.log.to_result(tmp_path, []).subagents}
     assert links == {"01a0-a": ("", 1), "01a0-c": ("01a0-a", 2)}
     assert dialect.recognises(primary, {"type": "session_meta"}) and not dialect.recognises(primary, {})
+
+
+def _review(thread: str, parent: str) -> list[dict[str, object]]:
+    """An automatic reviewer's rollout, in the shape codex-cli 0.174.0 wrote for ``--approve-for-me``."""
+    meta = {"id": thread, "parent_thread_id": parent, "source": {"subagent": {"other": "guardian"}}}
+    return [
+        {"type": "session_meta", "timestamp": "2026-08-28T00:00:06Z", "payload": meta},
+        {"type": "turn_context", "payload": {"model": "codex-auto-review"}},
+        _count("2026-08-28T00:00:08Z", {"input_tokens": 70, "cached_input_tokens": 50, "output_tokens": 9}),
+        {"type": "event_msg", "timestamp": "2026-08-28T00:00:09Z", "payload": {"type": "task_complete"}},
+    ]
+
+
+def test_an_automatic_reviewer_is_recorded_beside_the_bill_and_never_in_it(tmp_path: Path) -> None:
+    """Nothing spawned it, so it is no subagent, and its free model never reaches ``usage`` (ADR 0086)."""
+    log = _primary(tmp_path)
+    unreviewed = codex_harness.CodexSessionLog(log, 0).to_result(tmp_path, [])
+    _jsonl(tmp_path / "subagents" / "rollout-review.jsonl", _review("01a0-review", "01a0-primary"))
+
+    r = codex_harness.CodexSessionLog(log, 0).to_result(tmp_path, [])
+
+    assert r.usage == unreviewed.usage and r.subagents == []
+    (reviewer,) = r.reviewers
+    assert (reviewer.id, reviewer.parent, reviewer.model, reviewer.reviews) == (
+        "01a0-review",
+        "",
+        "codex-auto-review",
+        1,
+    )
+    assert reviewer.usage == Usage(input_tokens=20, output_tokens=9, cache_read_tokens=50)
+    assert (reviewer.started_at, reviewer.ended_at) == ("2026-08-28T00:00:06Z", "2026-08-28T00:00:09Z")
+
+
+def test_a_reviewer_of_a_thread_this_session_does_not_have_stops_the_fold(tmp_path: Path) -> None:
+    log = _primary(tmp_path)
+    _jsonl(tmp_path / "subagents" / "rollout-review.jsonl", _review("01a0-review", "another-session"))
+    with pytest.raises(SubagentMismatch, match="reviews thread another-session"):
+        codex_harness.CodexSessionLog(log, 0).to_result(tmp_path, [])
+
+
+def test_a_native_session_finds_its_reviewer_by_the_thread_it_reviews(tmp_path: Path) -> None:
+    """A reviewer has no ``forked_from_id``; in the native tree only ``parent_thread_id`` ties it to its session."""
+    day = tmp_path / "sessions" / "2026" / "08" / "28"
+    day.mkdir(parents=True)
+    log = _primary(tmp_path).rename(day / "rollout-a.jsonl")
+    _jsonl(day / "rollout-b.jsonl", _review("01a0-review", "01a0-primary"))
+    _jsonl(day / "rollout-c.jsonl", _review("01a0-other", "another-session"))
+    assert harnesses.get("codex").native_logs(tmp_path) == [log]
+    result = harnesses.get("codex").session_from_native(log).log.to_result(tmp_path, [])
+    assert [r.id for r in result.reviewers] == ["01a0-review"]

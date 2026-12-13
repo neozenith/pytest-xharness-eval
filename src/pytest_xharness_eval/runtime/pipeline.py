@@ -14,6 +14,7 @@ Everything here is free. The paid part -- invoking the CLI -- belongs to the har
 from __future__ import annotations
 
 # Standard Library
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,6 +27,7 @@ from xharness_analysis.derive import pricing, skillcov, toolcost
 
 if TYPE_CHECKING:
     # Standard Library
+    from collections.abc import Sequence
     from datetime import date
 
     # Our Libraries
@@ -46,6 +48,8 @@ def derive(
     case: CaseRef | None,
     effort: str | None = None,
     treatment: str | None = None,
+    approval: str | None = None,
+    rules: Sequence[str] = (),
     spec: ModelSpec | None = None,
     uncased_skill: str | None = None,
 ) -> RunResult:
@@ -63,7 +67,8 @@ def derive(
     records the rung the CLI was *asked* for (ADR 0049). A live cell passes what its matrix
     entry resolved to; a replay passes what the stored result carried, which is the same
     value written by the live run -- so the two paths still agree field for field.
-    ``treatment`` is attached the same way and for the same reason (ADR 0055).
+    ``treatment`` is attached the same way and for the same reason (ADR 0055), and so are
+    ``approval`` and ``rules``, what the harness was permitted (ADR 0086).
 
     ``spec`` is the model's catalogue entry, and its line, frozen tier and release date
     are copied onto the record so the archived run stands alone (ADR 0057).
@@ -80,6 +85,8 @@ def derive(
     result.case = case
     result.effort = effort
     result.treatment = treatment
+    result.approval = approval
+    result.rules = list(rules)
     result.line = spec.line if spec else None
     result.family_tier = spec.family_tier if spec else None
     result.released = spec.released.isoformat() if spec else None
@@ -105,12 +112,13 @@ def derive(
 
 
 def capture_subagents(result: RunResult, session: SessionDir) -> None:
-    """Copy each subagent transcript (and its Claude ``.meta.json`` sidecar) into
-    ``<session dir>/subagents/`` and point ``Subagent.log`` at the captured copy, so the
-    evidence survives the private ``CODEX_HOME`` teardown and a replay re-derives the
-    same ledgers from the session directory alone.
+    """Copy every spawned thread's transcript into ``<session dir>/subagents/``, and point its ``log`` there.
+
+    Each subagent's, with its Claude ``.meta.json`` sidecar, and each automatic reviewer's
+    beside them (ADR 0086). The evidence then survives the private ``CODEX_HOME`` teardown,
+    and a replay re-derives the same ledgers from the session directory alone.
     """
-    if not result.subagents:
+    if not result.subagents and not result.reviewers:
         return
     directory = session.subagents
     directory.mkdir(parents=True, exist_ok=True)
@@ -123,6 +131,12 @@ def capture_subagents(result: RunResult, session: SessionDir) -> None:
         if sidecar.is_file():
             (directory / sidecar.name).write_bytes(sidecar.read_bytes())
         sub.log = f"{SUBAGENTS_DIR}/{source.name}"
+    captured = []
+    for reviewer in result.reviewers:
+        source = Path(reviewer.log)
+        (directory / source.name).write_bytes(source.read_bytes())
+        captured.append(replace(reviewer, log=f"{SUBAGENTS_DIR}/{source.name}"))
+    result.reviewers = captured
 
 
 def capture(result: RunResult, session: SessionDir) -> SessionDir:
@@ -140,7 +154,14 @@ def capture(result: RunResult, session: SessionDir) -> SessionDir:
 
 
 def quarantine(
-    err: UnfoldedRun, session: SessionDir, *, case: CaseRef, effort: str | None, treatment: str | None
+    err: UnfoldedRun,
+    session: SessionDir,
+    *,
+    case: CaseRef,
+    effort: str | None,
+    treatment: str | None,
+    approval: str | None = None,
+    rules: Sequence[str] = (),
 ) -> SessionDir:
     """Keep a billed run whose logs would not fold: the log, every transcript, and why (ADR 0072).
 
@@ -154,7 +175,9 @@ def quarantine(
         session.subagents.mkdir(parents=True, exist_ok=True)
         for source in evidence.transcripts:
             (session.subagents / source.name).write_bytes(source.read_bytes())
-    UnfoldedRecord.of(evidence, str(err), case=case, effort=effort, treatment=treatment).write(session.unfolded)
+    UnfoldedRecord.of(
+        evidence, str(err), case=case, effort=effort, treatment=treatment, approval=approval, rules=rules
+    ).write(session.unfolded)
     return session
 
 

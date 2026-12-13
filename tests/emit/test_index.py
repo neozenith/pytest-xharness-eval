@@ -15,6 +15,7 @@ from tests.support import _result
 # Every key of one ``report/index.json`` row, likewise.
 INDEX_ROW_KEYS = [
     "accumulative_billed_tokens",
+    "approval",
     "at",
     "baseline_tokens",
     "case",
@@ -45,6 +46,7 @@ INDEX_ROW_KEYS = [
     "released",
     "reported_turns",
     "result",
+    "rules",
     "run",
     "session_id",
     "skill",

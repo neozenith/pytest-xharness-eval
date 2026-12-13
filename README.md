@@ -404,6 +404,8 @@ The ini keys, paths relative to pytest's rootdir:
 | `xharness_report_design_tokens` | bundled | design tokens JSON that themes `report/report.html` (flag: `--xharness-report-design-tokens FILE`) |
 | `xharness_report_inline` | `false` | embed every result, log and the tokens into `report/report.html` so it opens over `file://` (flag: `--xharness-report-inline`) |
 | `xharness_timeout_s` | `600` | Seconds one cell's CLI may run before it is killed (flag: `--xharness-timeout SECONDS`). A killed run is captured and priced: it **fails** if its session was still active in the 5 minutes before the limit (it ran out of time), and **errors** if it had been silent longer (it stalled) (ADR 0064) |
+| `xharness_approval` | (none) | How a harness answers its own approval requests, as `<harness>: <mode>` lines. `codex: auto-review` runs Codex cells with `--approve-for-me`. Reviewer models are free, so their tokens are recorded and never costed (ADR 0086) |
+| `xharness_rules` | (none) | Permission rules files a harness loads, as `<harness>: <path>` lines relative to the project root. A Codex `allow` rule runs matching commands **outside the sandbox** (ADR 0086) |
 | `xharness_keep_workspaces` | `false` | Leave each finished cell's build workspace in place for inspection instead of removing it once its evidence is captured and graded (flag: `--xharness-keep-workspaces`, ADR 0062) |
 | `xharness_prices` | (none) | Price rows that add to or override the bundled price records: `<harness>/<model>: input=<usd/MTok> output=<usd/MTok> [cache_read=..] [cache_write=..] [cache_write_1h=..] [cache_write_12h=..] [credit=<usd/credit>] [long_context_above=<prompt tokens> long_input=.. long_output=.. [long_cache_read=..] [long_cache_write=..] [long_cache_write_1h=..] [long_cache_write_12h=..]] [from=YYYY-MM-DD] [to=YYYY-MM-DD]` (ADR 0030, ADR 0050, ADR 0051, ADR 0077). A credit-metered harness's row states `credit` instead of, or beside, `input`/`output` (ADR 0078) |
 
@@ -418,6 +420,34 @@ xharness_matrix = [
     "codex/gpt-5.6-sol",
 ]
 ```
+
+### Let a Codex cell leave its sandbox
+
+Codex cells run in the `workspace-write` sandbox, with no network and no writes outside the
+workspace. Nobody is there to answer an approval request, so Codex rejects every one. Two keys
+change that:
+
+```toml
+[tool.pytest.ini_options]
+xharness_approval = ["codex: auto-review"]
+xharness_rules = ["codex: evals/playwright.rules"]
+```
+
+- **`xharness_approval`** keeps the sandbox and sends each request to Codex's automatic reviewer.
+- **`xharness_rules`** preapproves commands by prefix, with no review:
+
+```python
+# evals/playwright.rules
+prefix_rule(pattern=["npx", "playwright"], decision="allow", match=["npx playwright test"])
+```
+
+> **Warning:** a command that matches an `allow` rule runs outside the sandbox, with your own
+> file and network access. Keep each pattern as narrow as the skill needs.
+
+A missing file stops the session. A file Codex cannot parse stops collection, because
+`codex execpolicy check` reads it first. Both happen before any spend, and under `--dry-run` too.
+Every record names the approval mode and each rules file with a digest of its contents, and the
+session page shows them.
 
 An unpriced model stops the sweep at collection, before any spend. Add a price row
 to the same ini block, naming the harness that runs the model, in USD per million

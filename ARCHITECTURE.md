@@ -713,7 +713,7 @@ flowchart LR
 | Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | `-c project_root_markers=[]`: the cwd is the project root, so it reads the workspace's `AGENTS.md` alone (ADR 0084) | reads the workspace's `AGENTS.md` and `.kiro/steering/`; `--trust-workspace` for this launch only |
 | Enclosing repository out | `GIT_CEILING_DIRECTORIES=<workspace parent>`, plus `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`: no git snapshot, no project memory (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>`: no commit, branch or remote in `session_meta` (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>` (ADR 0084) |
 | Host skills out | `--setting-sources ""` | each `SKILL.md` under `~/.agents/skills` and `/etc/codex/skills` disabled by path through `-c skills.config` (ADR 0084) | a private `KIRO_HOME` |
-| Permissions | `--permission-mode bypassPermissions` | `--sandbox workspace-write` | `--trust-all-tools` |
+| Permissions | `--permission-mode bypassPermissions` | `--sandbox workspace-write`, or `--approve-for-me` under `xharness_approval`; `xharness_rules` files are copied to `$CODEX_HOME/rules/`, which `--ignore-user-config` does not skip (ADR 0086) | `--trust-all-tools` |
 | Reasoning budget | `--effort <rung>` | `-c model_reasoning_effort=<rung>` | `--effort <rung>` |
 
 The reasoning-budget lever is the one that is *not* purely isolation: it is the third

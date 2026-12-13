@@ -66,6 +66,8 @@ export const fromWire = (index: Index): Index => ({
     line: lineOf(c.line),
     family_tier: tierOf(c.family_tier),
     released: releasedOf(c.released),
+    approval: c.approval || null,
+    rules: c.rules ?? [],
   })),
 });
 

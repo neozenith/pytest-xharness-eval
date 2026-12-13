@@ -29,6 +29,7 @@ from pytest_xharness_eval.model import matrix as mx
 from pytest_xharness_eval.model import treatment
 from pytest_xharness_eval.model import workspace as ws
 from pytest_xharness_eval.model.layout import run_date
+from pytest_xharness_eval.model.permissions import NO_PERMISSIONS
 from pytest_xharness_eval.model.scenario import GenerationContext
 from pytest_xharness_eval.model.suite import EvalSuite
 from pytest_xharness_eval.plugin.cell import CellRun, run_stamp
@@ -45,6 +46,7 @@ if TYPE_CHECKING:
 
     # Our Libraries
     from pytest_xharness_eval.model.case import EvalCase
+    from pytest_xharness_eval.model.permissions import Permissions
     from pytest_xharness_eval.model.scenario import Scenario
     from xharness_analysis.catalogue import Catalogue
 
@@ -77,6 +79,7 @@ class EvalFile(pytest.File):
                 skill_dir=skill_dir,
                 skill_files=tuple(files),
                 version=self._version(settings, case, skill_dir),
+                permissions=self._permissions(settings, case, cells),
             )
             for plan in self._plans(settings, shared, cells, self._scenarios(settings, case, suite)):
                 yield EvalItem.from_parent(self, name=plan.name, plan=plan)
@@ -104,6 +107,20 @@ class EvalFile(pytest.File):
             raise pytest.UsageError(f"{self.path}: {case.name}: {exc}") from exc
         opts = self.config.option
         return list(mx.narrow(mx.treat(cells, treatments), opts.model, opts.harness, opts.effort, opts.treatment))
+
+    def _permissions(self, settings: Settings, case: EvalCase, cells: list[mx.Cell]) -> dict[str, Permissions]:
+        """What each harness about to run is permitted, its rules files parsed by its own CLI (ADR 0086).
+
+        Only the harnesses this case sweeps are asked, so a sweep that runs no Codex cell never
+        needs the Codex CLI installed. The check is free, and a dry run makes it too.
+        """
+        permitted = settings.permissions()
+        try:
+            for name in sorted({c.harness for c in cells} & permitted.keys()):
+                harness.get(name).check_rules(permitted[name].rules)
+        except harness.RunError as exc:
+            raise pytest.UsageError(f"{self.path}: {case.name}: {exc}") from exc
+        return permitted
 
     def _skill_inventory(self, settings: Settings, case: EvalCase) -> tuple[Path | None, list[skillcov.SkillFile]]:
         """The skill under test's directory and its catalogued files (ADR 0022).
@@ -151,6 +168,7 @@ class EvalFile(pytest.File):
                         scenario=scenario,
                         subject_version=shared.version,
                         sample=sample if repeat > 1 else None,
+                        permissions=shared.permissions.get(cell.harness, NO_PERMISSIONS),
                     )
 
     def _version(self, settings: Settings, case: EvalCase, skill_dir: Path | None) -> str | None:
@@ -275,6 +293,7 @@ class _Shared:
     skill_dir: Path | None
     skill_files: tuple[skillcov.SkillFile, ...]
     version: str | None
+    permissions: dict[str, Permissions]
 
 
 class EvalItem(pytest.Item):
