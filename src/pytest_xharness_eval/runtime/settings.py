@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_xharness_eval.harness.base import DEFAULT_TIMEOUT_S
 from pytest_xharness_eval.model import matrix as mx
 from pytest_xharness_eval.model.layout import CacheLayout
+from pytest_xharness_eval.runtime import permissions
 from xharness_analysis.derive import catalogue, feed, pricing
 from xharness_analysis.derive.catalogue import load_catalogue
 
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
 
     # Our Libraries
     from pytest_xharness_eval.model.case import EvalCase
+    from pytest_xharness_eval.model.permissions import Permissions
     from xharness_analysis.catalogue import Catalogue
 
 INI_SKILLS_DIR = "xharness_skills_dir"
@@ -53,6 +55,8 @@ INI_REPORT_TOKENS = "xharness_report_design_tokens"
 INI_REPORT_INLINE = "xharness_report_inline"
 INI_TIMEOUT = "xharness_timeout_s"
 INI_KEEP_WORKSPACES = "xharness_keep_workspaces"
+INI_APPROVAL = permissions.APPROVAL_KEY
+INI_RULES = permissions.RULES_KEY
 
 DEFAULT_SKILLS_DIR = "skills"
 DEFAULT_EVALS_DIR = "evals"
@@ -154,6 +158,10 @@ class Settings:
     # it once its evidence is captured and graded (ADR 0062). Off by default: a sweep's
     # workspaces otherwise grow without bound.
     keep_workspaces: bool = False
+    # What each harness's cells may do beyond its sandbox (ADR 0086). Read only for a live
+    # sweep: a replay carries forward what the run had, whatever the project says now.
+    approval_lines: list[str] = field(default_factory=list)
+    rules_lines: list[str] = field(default_factory=list)
 
     # -- constructors ------------------------------------------------------------------
 
@@ -181,6 +189,8 @@ class Settings:
             keep_workspaces=bool(
                 config.getoption("xharness_keep_workspaces", False) or config.getini(INI_KEEP_WORKSPACES)
             ),
+            approval_lines=[str(a).strip() for a in config.getini(INI_APPROVAL) if str(a).strip()],
+            rules_lines=[str(r).strip() for r in config.getini(INI_RULES) if str(r).strip()],
         )
 
     @classmethod
@@ -282,6 +292,10 @@ class Settings:
         directory a project writes, so there is nothing the plugin could sweep by default.
         """
         return case.treatments or self.treatment_lines
+
+    def permissions(self) -> dict[str, Permissions]:
+        """What the project permits each harness it names; one it does not name is absent (ADR 0086)."""
+        return permissions.parse(self.approval_lines, self.rules_lines, self.rootpath)
 
     def skill_dir(self, skill: str) -> Path:
         """Where the skill under test lives."""

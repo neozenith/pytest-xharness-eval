@@ -1,5 +1,6 @@
 {
   "api_duration_ms": 10000,
+  "approval": null,
   "baseline_tokens": 2200,
   "cache_read_share": 0.87037,
   "calls": [
@@ -206,6 +207,8 @@
     "input_tokens": 4800,
     "output_tokens": 75
   },
+  "reviewers": [],
+  "rules": [],
   "session_id": "codex-sid-1",
   "session_log": "<tmp>/results/codex/sid/log.jsonl",
   "skill_coverage": {

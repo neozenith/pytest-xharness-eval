@@ -104,6 +104,9 @@ class IndexRow:
     has_ledger: bool = False
     record_kinds: dict[str, int] = field(default_factory=dict)
     skill_coverage: dict[str, Any] = field(default_factory=dict)
+    # What the harness was permitted (ADR 0086); None and empty when the project set neither.
+    approval: str | None = None
+    rules: list[str] = field(default_factory=list)
 
     @classmethod
     def of(cls, session: LocatedSession, result: Mapping[str, Any], hist: CellMetrics | None) -> Self:
@@ -163,6 +166,8 @@ class IndexRow:
             has_ledger=bool(result.get("calls")),
             record_kinds=result.get("record_kinds") or {},
             skill_coverage=(result.get("skill_coverage") or {}).get("summary") or {},
+            approval=result.get("approval") or None,
+            rules=result.get("rules") or [],
         )
 
     def to_dict(self) -> dict[str, Any]:

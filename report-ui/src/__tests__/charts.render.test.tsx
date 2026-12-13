@@ -30,6 +30,8 @@ const cell: Cell = {
   line: null,
   family_tier: null,
   released: null,
+  approval: null,
+  rules: [],
   model: "m",
   session_id: "s",
   verdict: "pass",

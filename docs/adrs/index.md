@@ -102,6 +102,7 @@ Edit the YAML; never the markdown.
 | [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md) | Suites live under an evals root, and a skill folder ships whole | accepted, 2026-12-06. Supersedes in part [0008](0008-evals-are-eval-prefixed-modules.md) (the collected path shape), [0018](0018-fixtures-directory-and-metrics-history.md) (the layout under `<skill>/evals/`) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (the legacy capture migration). Removes the transitional `runtime/legacy.py` that [0040](0040-the-plugin-is-a-hook-manifest.md) kept deletable in one file. |
 | [0084](0084-a-workspace-sees-nothing-of-its-enclosing-repository.md) | A workspace sees nothing of the repository that encloses it | accepted, 2026-12-06, for issue #20. Extends [0004](0004-workspace-is-a-plain-copy.md) (a workspace has no git context) and [0055](0055-treatment-is-an-opt-in-axis-layered-over-the-fixture.md) (each CLI reads the workspace's own instructions file and nothing above it). |
 | [0085](0085-decision-records-pass-remark-lint-slopstopper.md) | Decision records pass remark-lint-slopstopper, four rules deferred to issue 33 | accepted, 2026-12-09. Supersedes [0054](0054-decision-records-pass-the-prose-gates.md) (decision records pass the prose gates). Its shape rule carries forward unchanged; only the gate's tool changes. Enforced by `make adrs-prose` in CI. |
+| [0086](0086-a-project-permits-a-harness-past-its-sandbox-and-its-reviewers-are-free.md) | A project permits a harness past its sandbox, and its reviewers are free | accepted, 2026-12-13, for issue #35. Extends [0065](0065-a-subagent-is-priced-at-its-own-models-rates.md) (which threads a run pays for) and [0072](0072-every-subagent-is-linked-to-its-spawn-or-the-fold-stops.md) (which threads a session may hold). |
 ## The typed relation graph
 
 Open [graph.html](graph.html) to browse it: records cluster by domain, selecting one renders it beside the graph, and a link inside a record navigates to it.
@@ -335,3 +336,5 @@ The same edge set is [graph.md](graph.md) and, as raw data, [graph.json](graph.j
 - ADR-0084 --extends--> ADR-0004
 - ADR-0084 --extends--> ADR-0055
 - ADR-0085 --supersedes--> ADR-0054
+- ADR-0086 --extends--> ADR-0065
+- ADR-0086 --extends--> ADR-0072

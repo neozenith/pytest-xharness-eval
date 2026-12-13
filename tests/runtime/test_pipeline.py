@@ -22,7 +22,7 @@ from pytest_xharness_eval.model.verdict import Verdict
 from pytest_xharness_eval.runtime import pipeline
 from tests.support import DAY, _jsonl, _result, _skill, _subagent
 from xharness_analysis.derive import pricing, skillcov
-from xharness_analysis.runresult import CaseKind
+from xharness_analysis.runresult import CaseKind, Reviewer
 
 
 def test_capture_writes_the_log_subagent_transcripts_and_the_result(tmp_path: Path) -> None:
@@ -130,3 +130,37 @@ def test_derive_for_a_scenario_case_annotates_no_skill(tmp_path: Path) -> None:
     out = pipeline.derive(r, table=pricing.load_table(), run_date=DAY, skill_files=files, case=case)
     assert (out.skill_coverage, out.skill_use) == (None, None)
     assert out.cost_status is CostStatus.PRICED and out.case is case
+
+
+def test_a_reviewed_run_keeps_the_reviewers_log_and_what_it_was_permitted(tmp_path: Path) -> None:
+    """The reviewer is evidence like any thread, though it is never billed (ADR 0086)."""
+    native = _jsonl(tmp_path / "native" / "review.jsonl", [{"type": "session_meta"}])
+    r = _result("claude-opus-5", Usage(1, 2))
+    r.session_log, r.session_id = str(native), "sid-1"
+    r.reviewers = [
+        Reviewer(
+            id="r1",
+            log=str(native),
+            parent="",
+            model="codex-auto-review",
+            reviews=1,
+            usage=Usage(900, 90),
+            started_at="2026-12-13T00:00:00Z",
+            ended_at="2026-12-13T00:00:01Z",
+        )
+    ]
+    pipeline.derive(
+        r,
+        table=pricing.load_table(),
+        run_date=DAY,
+        skill_files=[],
+        case=None,
+        approval="auto-review",
+        rules=["a.rules@0123"],
+    )
+    session = pipeline.capture(r, SessionDir(tmp_path / "results" / "sid-1"))
+    assert (session.subagents / "review.jsonl").is_file()
+    stored = json.loads(session.result.read_text(encoding="utf-8"))
+    assert stored["reviewers"][0]["log"] == "subagents/review.jsonl"
+    assert (stored["approval"], stored["rules"]) == ("auto-review", ["a.rules@0123"])
+    assert stored["usage"]["input_tokens"] == 1

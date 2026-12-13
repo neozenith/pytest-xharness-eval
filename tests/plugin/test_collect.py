@@ -350,3 +350,23 @@ def test_a_case_with_no_task_whose_scenarios_name_none_stops_collection(pytester
     result = pytester.runpytest(str(_tool_suite(pytester, fixture="ROWS", head=head, task="")), "--collect-only")
     assert result.ret != 0
     result.stdout.fnmatch_lines(["*eval_lint: declares no task= and these scenarios name none: ?'1--*"])
+
+
+def test_permissions_are_named_in_the_header_and_reach_only_their_harnesss_cells(pytester: pytest.Pytester) -> None:
+    """The rules file is not parsed here: this sweep has no Codex cell, so it needs no Codex CLI (ADR 0086)."""
+    make_tree(
+        pytester,
+        ini="xharness_matrix = claude/claude-opus-5\nxharness_approval = codex: auto-review\n"
+        "xharness_rules = codex: a.rules\n",
+    )
+    (pytester.path / "a.rules").write_text("# none\n", encoding="utf-8")
+    result = pytester.runpytest("--collect-only")
+    assert result.ret == 0
+    result.stdout.fnmatch_lines(["xharness-eval: permissions = codex (auto-review, a.rules@*)"])
+
+
+def test_a_missing_rules_file_stops_the_session_before_any_cell(pytester: pytest.Pytester) -> None:
+    make_tree(pytester, ini="xharness_rules = codex: absent.rules\n")
+    result = pytester.runpytest("--dry-run")
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*xharness_rules: no rules file at *absent.rules*"])

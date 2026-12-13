@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING
 
 # Our Libraries
 from pytest_xharness_eval import harness
+from pytest_xharness_eval.model.permissions import NO_PERMISSIONS
 
 if TYPE_CHECKING:
     # Standard Library
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     # Our Libraries
     from pytest_xharness_eval.model.case import EvalCase
     from pytest_xharness_eval.model.matrix import Cell
+    from pytest_xharness_eval.model.permissions import Permissions
     from pytest_xharness_eval.model.scenario import Scenario
     from xharness_analysis.derive.skillcov import SkillFile
     from xharness_analysis.runresult import CaseRef
@@ -58,6 +60,8 @@ class CellPlan:
     scenario: Scenario | None = None
     subject_version: str | None = None
     sample: int | None = None
+    #: What the project permits this cell's harness beyond its sandbox (ADR 0086).
+    permissions: Permissions = NO_PERMISSIONS
 
     @property
     def name(self) -> str:

@@ -34,6 +34,7 @@ from xharness_analysis.dialect.normalise import (
 from xharness_analysis.runresult import (
     Call,
     ExecutedCommand,
+    Reviewer,
     RunResult,
     Subagent,
     ToolCall,
@@ -81,6 +82,24 @@ def _rollout_is_subagent(rollout: Path) -> bool:
         return False
     source = payload.get("source")
     return bool(payload.get("forked_from_id")) or (isinstance(source, dict) and "subagent" in source)
+
+
+def _is_reviewer(payload: dict[str, Any]) -> bool:
+    """Whether a ``session_meta`` payload opens an automatic approval reviewer's rollout (ADR 0086).
+
+    ``--approve-for-me`` runs one beside the thread it reviews, with ``source``
+    ``{"subagent": {"other": "guardian"}}`` (verified on codex-cli 0.174.0). Nothing spawned
+    it, so it is never linked as a subagent.
+    """
+    source = payload.get("source")
+    subagent = source.get("subagent") if isinstance(source, dict) else None
+    return isinstance(subagent, dict) and subagent.get("other") == "guardian"
+
+
+def _forked_from(payload: dict[str, Any]) -> str:
+    """The thread a rollout hangs off: the one it was forked from, or the one it reviews."""
+    parent = payload.get("parent_thread_id") if _is_reviewer(payload) else payload.get("forked_from_id")
+    return str(parent or "")
 
 
 def primary_rollout(rollouts: list[Path]) -> Path:
@@ -319,10 +338,14 @@ class CodexSessionLog(SessionLog):
         forks = self.sub_rollouts
         if forks is None:
             forks = sorted((self.path.parent / "subagents").glob("*.jsonl"))
+        reviews = [r for r in forks if _is_reviewer(_first_payload(r))]
+        spawned = [r for r in forks if r not in reviews]
+        subagents = subagents_of(spawned, session_id, records, ledger.calls, self.path.name)
 
         return RunResult.folded(
             ledger.calls,
-            subagents_of(forks, session_id, records, ledger.calls, self.path.name),
+            subagents,
+            reviewers=reviewers_of(reviews, session_id, {s.id for s in subagents}),
             harness="codex",
             model=model,
             session_id=session_id,
@@ -454,6 +477,37 @@ def subagents_of(
     return subs
 
 
+def reviewers_of(rollouts: list[Path], primary_id: str, spawned: set[str]) -> list[Reviewer]:
+    """Fold each automatic reviewer's rollout, checked against the thread it reviewed (ADR 0086).
+
+    A reviewer naming a thread this session does not have is another run's evidence, so it
+    stops the fold as an unlinked subagent does (ADR 0072).
+    """
+    found: list[Reviewer] = []
+    for rollout in rollouts:
+        records = read_jsonl_numbered(rollout)
+        thread_id, model, ledger = fold(records)
+        parent = _forked_from(_first_payload(rollout))
+        if parent != primary_id and parent not in spawned:
+            raise threads.SubagentMismatch(
+                f"reviewer rollout {rollout.name} reviews thread {parent or '(unnamed)'}, not one of this session's"
+            )
+        started_at, ended_at = threads.span(records, rollout.name)
+        found.append(
+            Reviewer(
+                id=thread_id,
+                log=str(rollout),
+                parent=threads.PRIMARY if parent == primary_id else parent,
+                model=model,
+                reviews=ledger.tasks,
+                usage=Usage.total(c.usage for c in ledger.calls),
+                started_at=started_at,
+                ended_at=ended_at,
+            )
+        )
+    return sorted(found, key=lambda r: (r.started_at, r.id))
+
+
 # -- record classification -------------------------------------------------------------
 
 
@@ -544,11 +598,12 @@ class CodexDialect(Dialect):
 
         A fork names the thread it was forked from as ``forked_from_id``: the primary for a
         depth-1 thread, its own parent for a nested one (verified on codex-cli 0.155 rollouts).
-        So the forks are every rollout whose chain of ``forked_from_id`` reaches the primary,
+        A reviewer names the thread it reviews as ``parent_thread_id`` instead (ADR 0086).
+        So the forks are every rollout whose chain of either reaches the primary,
         read one first line per rollout. The exit code is the one fact no rollout records.
         """
         root = next((p for p in log.parents if p.name == "sessions"), log.parent)
-        parent_of = {r: str(_first_payload(r).get("forked_from_id") or "") for r in root.rglob("rollout-*.jsonl")}
+        parent_of = {r: _forked_from(_first_payload(r)) for r in root.rglob("rollout-*.jsonl")}
         id_of = {r: str(_first_payload(r).get("id") or "") for r in parent_of if parent_of[r]}
         family = {str(_first_payload(log).get("id") or "")}
         forks: set[Path] = set()

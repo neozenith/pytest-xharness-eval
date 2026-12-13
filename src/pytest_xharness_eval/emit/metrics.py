@@ -108,6 +108,10 @@ class CellMetrics:
     # The treatment this cell ran under; empty for the control, which is what every record
     # written before ADR 0055 holds.
     treatment: str = ""
+    # How the harness answered approval requests, and the rules files it was given (ADR 0086);
+    # empty where the project set neither, and on every record written before it.
+    approval: str = ""
+    rules: list[str] = field(default_factory=list)
     # What kind of model this was, from the catalogue (ADR 0057). None on a record of a
     # model the catalogue never described, and on every record written before it.
     line: str | None = None
@@ -410,6 +414,8 @@ def _identity_figures(result: RunResult) -> dict[str, Any]:
         "model": result.model,
         "effort": result.effort or "",
         "treatment": result.treatment or "",
+        "approval": result.approval or "",
+        "rules": list(result.rules),
         "line": result.line,
         "family_tier": result.family_tier,
         "released": result.released,

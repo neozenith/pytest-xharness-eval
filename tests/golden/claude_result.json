@@ -1,5 +1,6 @@
 {
   "api_duration_ms": 7200,
+  "approval": null,
   "baseline_tokens": 2112,
   "cache_read_share": 0.931217,
   "calls": [
@@ -221,6 +222,8 @@
     "input_tokens": 21,
     "output_tokens": 62
   },
+  "reviewers": [],
+  "rules": [],
   "session_id": "claude-sid-1",
   "session_log": "<tmp>/results/claude/sid/log.jsonl",
   "skill_coverage": {

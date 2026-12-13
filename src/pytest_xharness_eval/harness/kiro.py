@@ -47,6 +47,7 @@ from pytest_xharness_eval.harness.base import (
     spawn,
 )
 from pytest_xharness_eval.model import workspace as ws
+from pytest_xharness_eval.model.permissions import NO_PERMISSIONS
 from xharness_analysis.dialect.kiro import KIRO as KIRO_DIALECT
 from xharness_analysis.dialect.kiro import SUB_EXECUTIONS, KiroSessionLog, primary_session, session_meta
 from xharness_analysis.dialect.threads import SubagentMismatch
@@ -56,6 +57,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     # Our Libraries
+    from pytest_xharness_eval.model.permissions import Permissions
     from xharness_analysis.runresult import RunResult
 
 
@@ -167,6 +169,7 @@ class KiroHarness(Harness):
         effort: str | None = None,
         skill_dir: Path | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
+        permissions: Permissions = NO_PERMISSIONS,  # declares none, so the configuration is refused
     ) -> RunResult:  # pragma: no cover - spawns a real CLI (ADR 0002)
         return run_kiro(prompt, model, workspace, effort=effort, skill_dir=skill_dir, timeout_s=timeout_s)
 

@@ -39,12 +39,14 @@ from pytest_xharness_eval.harness.base import (
     spawn,
 )
 from pytest_xharness_eval.model import workspace as ws
+from pytest_xharness_eval.model.permissions import NO_PERMISSIONS
 from xharness_analysis.dialect.claude import CLAUDE as CLAUDE_DIALECT
 from xharness_analysis.dialect.claude import ClaudeSessionLog, claude_log_path
 from xharness_analysis.dialect.threads import SubagentMismatch
 
 if TYPE_CHECKING:
     # Our Libraries
+    from pytest_xharness_eval.model.permissions import Permissions
     from xharness_analysis.runresult import RunResult
 
 # Isolation levers verified against the installed CLI (claude 2.1.237).
@@ -245,6 +247,7 @@ class ClaudeHarness(Harness):
         effort: str | None = None,
         skill_dir: Path | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
+        permissions: Permissions = NO_PERMISSIONS,  # declares none, so the configuration is refused
     ) -> RunResult:  # pragma: no cover - spawns a real CLI (ADR 0002)
         return run_claude(prompt, model, workspace, effort=effort, skill_dir=skill_dir, timeout_s=timeout_s)
 

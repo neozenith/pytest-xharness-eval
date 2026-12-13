@@ -29,6 +29,7 @@ from pytest_xharness_eval.runtime.settings import (
     DEFAULT_EVALS_DIR,
     DEFAULT_OUTPUT_RATE_LIMIT,
     DEFAULT_SKILLS_DIR,
+    INI_APPROVAL,
     INI_CACHE_DIR,
     INI_EVALS_DIR,
     INI_KEEP_WORKSPACES,
@@ -39,6 +40,7 @@ from pytest_xharness_eval.runtime.settings import (
     INI_PRICES,
     INI_REPORT_INLINE,
     INI_REPORT_TOKENS,
+    INI_RULES,
     INI_SKILL_IGNORE,
     INI_SKILLS_DIR,
     INI_TIMEOUT,
@@ -230,6 +232,25 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         ),
     )
 
+    parser.addini(
+        INI_APPROVAL,
+        type="linelist",
+        default=[],
+        help=(
+            "how a harness answers its own approval requests, '<harness>: <mode>' lines; "
+            "'codex: auto-review' runs codex with --approve-for-me (ADR 0086)"
+        ),
+    )
+    parser.addini(
+        INI_RULES,
+        type="linelist",
+        default=[],
+        help=(
+            "permission rules files a harness loads, '<harness>: <path under rootdir>' lines; "
+            "a codex 'allow' rule runs matching commands OUTSIDE the sandbox (ADR 0086)"
+        ),
+    )
+
 
 def pytest_configure(config: pytest.Config) -> None:
     """Register markers and the per-session result registry, and validate the config lines."""
@@ -256,6 +277,8 @@ def pytest_configure(config: pytest.Config) -> None:
         for name in settings.treatment_lines:
             check_name(name)
         settings.catalogue()
+        # ADR 0086: a mode a harness does not take, or a rules file that is not there.
+        settings.permissions()
         # ADR 0075: ``0`` is not ``1``. A sweep asked for no samples says so here, once, rather
         # than in every suite's collection or by quietly running one sample each.
         repeat = config.getoption("xharness_repeat", 1)
@@ -287,9 +310,14 @@ def pytest_report_header(config: pytest.Config) -> list[str]:
         )
     treatments = settings.treatment_lines
     treated = f"{INI_TREATMENTS} ({len(treatments)} entries)" if treatments else "none"
+    permitted = [
+        f"{name} ({', '.join([*([p.approval] if p.approval else []), *p.rule_ids])})"
+        for name, p in settings.permissions().items()
+    ]
     return [
         f"xharness-eval: skills root = {settings.skills_root}, evals root = {root}{state}, "
         f"cache = {settings.cache.root}",
         f"xharness-eval: matrix = {source}; a case's models= overrides it",
         f"xharness-eval: treatments = {treated}; a case's treatments= overrides it",
+        *([f"xharness-eval: permissions = {', '.join(permitted)}"] if permitted else []),
     ]

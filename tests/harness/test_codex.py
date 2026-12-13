@@ -6,6 +6,7 @@ from pathlib import Path
 
 # Our Libraries
 from pytest_xharness_eval.harness import codex as codex_harness
+from pytest_xharness_eval.model.permissions import Permissions, RulesFile
 
 
 def test_the_workspace_is_the_project_root_so_no_enclosing_agents_md_is_read() -> None:
@@ -32,3 +33,31 @@ def test_every_host_skill_is_disabled_by_path_and_none_means_no_override(tmp_pat
     )
     assert tomllib.loads(value.replace("skills.config", "rules", 1))["rules"][0]["enabled"] is False
     assert codex_harness.host_skills_off_argv([tmp_path / "absent"]) == []
+
+
+def test_auto_review_replaces_the_plain_sandbox_flag() -> None:
+    """Each launch names one permission lever; both run in the workspace-write sandbox (ADR 0086)."""
+    assert codex_harness.permission_argv(Permissions()) == ["--sandbox", "workspace-write"]
+    assert codex_harness.permission_argv(Permissions(approval="auto-review")) == ["--approve-for-me"]
+
+
+def test_rules_files_are_installed_where_codex_loads_user_rules_and_checked_by_its_own_parser(tmp_path: Path) -> None:
+    source = tmp_path / "project" / "playwright.rules"
+    source.parent.mkdir()
+    source.write_text('prefix_rule(pattern=["npx", "playwright"], decision="allow")\n', encoding="utf-8")
+    rules = (RulesFile.of(source),)
+
+    codex_harness.install_rules(rules, tmp_path / "home")
+    assert (tmp_path / "home" / "rules" / "playwright.rules").read_bytes() == source.read_bytes()
+    assert codex_harness.execpolicy_argv(rules) == [
+        "codex",
+        "execpolicy",
+        "check",
+        "--rules",
+        str(source),
+        "true",
+    ]
+    # No rules: nothing installed, and nothing spawned to check them.
+    codex_harness.install_rules((), tmp_path / "bare")
+    assert not (tmp_path / "bare").exists()
+    codex_harness.CODEX.check_rules(())

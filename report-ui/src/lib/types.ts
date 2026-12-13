@@ -88,6 +88,10 @@ export interface Cell {
   family_tier: number | null;
   /** The model's release date, `YYYY-MM-DD` (ADR 0057); null when the catalogue does not say. */
   released: string | null;
+  /** How the harness answered approval requests (ADR 0086); null when the project set no mode, or on a capture before it. */
+  approval: string | null;
+  /** The permission rules files it was given, each `<name>@<digest>`; empty when none. */
+  rules: string[];
   session_id: string;
   verdict: string | null;
   at: string | null;
@@ -322,6 +326,17 @@ export interface Subagent {
   output_tokens_per_sec?: number | null;
 }
 
+/**
+ * One automatic approval reviewer's thread (ADR 0086). Reviewer models are free, so its `usage` is
+ * never part of the run's `usage` or of any cost.
+ */
+export interface Reviewer {
+  id: string;
+  model: string;
+  reviews: number;
+  usage: Pick<Usage, "input_tokens" | "output_tokens" | "cache_read_tokens" | "cache_write_tokens">;
+}
+
 /** A `.result.json`; only the fields the page reads are typed. */
 export interface RunResult {
   harness: string;
@@ -355,6 +370,8 @@ export interface RunResult {
   record_kinds: Record<string, number>;
   /** Compactions of the primary thread's context (ADR 0071); absent on a result written before it. */
   compactions?: number;
+  /** The automatic approval reviewers (ADR 0086); absent on a result written before them. */
+  reviewers?: Reviewer[];
   reasoning_share?: number | null;
   subagent_token_share?: number | null;
   subagent_cost_share?: number | null;

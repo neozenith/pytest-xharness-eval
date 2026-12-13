@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -40,6 +41,7 @@ from pytest_xharness_eval.harness.base import (
     spawn,
 )
 from pytest_xharness_eval.model import workspace as ws
+from pytest_xharness_eval.model.permissions import NO_PERMISSIONS
 from xharness_analysis.dialect.codex import CODEX as CODEX_DIALECT
 from xharness_analysis.dialect.codex import CodexSessionLog, fold, primary_rollout
 from xharness_analysis.dialect.normalise import read_jsonl_numbered
@@ -47,6 +49,7 @@ from xharness_analysis.dialect.threads import SubagentMismatch
 
 if TYPE_CHECKING:
     # Our Libraries
+    from pytest_xharness_eval.model.permissions import Permissions, RulesFile
     from xharness_analysis.runresult import RunResult
 
 
@@ -141,6 +144,40 @@ def host_skills_off_argv(roots: list[Path]) -> list[str]:
     return ["-c", f"skills.config=[{rules}]"]
 
 
+#: The one way a Codex cell can answer its own approval requests: ``--approve-for-me`` (ADR 0086).
+AUTO_REVIEW = "auto-review"
+
+
+def permission_argv(permissions: Permissions) -> list[str]:
+    """The sandbox flags: ``--approve-for-me`` under auto-review, else the plain sandbox (ADR 0086).
+
+    Both run in the ``workspace-write`` sandbox. Without a reviewer ``codex exec`` rejects
+    every approval request, because nobody is there to answer it.
+    """
+    return ["--approve-for-me"] if permissions.approval == AUTO_REVIEW else ["--sandbox", "workspace-write"]
+
+
+def install_rules(rules: tuple[RulesFile, ...], home: Path) -> None:
+    """Copy each rules file into ``<CODEX_HOME>/rules/``, where Codex loads user rules from (ADR 0086).
+
+    ``--ignore-user-config`` skips ``config.toml`` only, and an untrusted workspace disables
+    only the project's own rules, so these still apply (verified on codex-cli 0.174.0).
+    """
+    for rule in rules:
+        dest = home / "rules" / rule.path.name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(rule.path, dest)
+
+
+def execpolicy_argv(rules: tuple[RulesFile, ...]) -> list[str]:
+    """``codex execpolicy check`` over every file at once: Codex's own parser, with no model call.
+
+    The command it judges is irrelevant; a file that does not parse, or whose ``match``
+    examples fail, exits non-zero whatever the command.
+    """
+    return ["codex", "execpolicy", "check", *(a for r in rules for a in ("--rules", str(r.path))), "true"]
+
+
 def run_codex(
     prompt: str,
     model: str,
@@ -148,6 +185,7 @@ def run_codex(
     effort: str | None = None,
     skill_dir: Path | None = None,
     timeout_s: int = DEFAULT_TIMEOUT_S,
+    permissions: Permissions = NO_PERMISSIONS,
 ) -> RunResult:  # pragma: no cover - spawns a real CLI (ADR 0002)
     """Run ``codex exec`` under a private CODEX_HOME; return the normalised RunResult."""
     run_dir = workspace.parent / f"{workspace.name}.codex"
@@ -159,6 +197,7 @@ def run_codex(
         dest = private_home / "skills" / skill_dir.name
         dest.parent.mkdir(parents=True, exist_ok=True)
         copy_skill(skill_dir, dest)
+    install_rules(permissions.rules, private_home)
 
     env = {**os.environ, "CODEX_HOME": str(private_home), **ancestors_out(workspace)}
     cmd = [
@@ -170,8 +209,7 @@ def run_codex(
         "--json",
         "-C",
         str(workspace),
-        "--sandbox",
-        "workspace-write",
+        *permission_argv(permissions),
         *effort_argv(effort),
         *_ISOLATION,
         *host_skills_off_argv(host_skill_roots(Path.home())),
@@ -229,6 +267,8 @@ class CodexHarness(Harness):
 
     dialect = CODEX_DIALECT
     efforts = CODEX_EFFORTS
+    approvals = (AUTO_REVIEW,)
+    rules_suffix = ".rules"
 
     def invoke(self, *, skill: str, task: str) -> str:
         """``$<skill> <task>``: the mention Codex's own instructions name as the trigger.
@@ -244,6 +284,20 @@ class CodexHarness(Harness):
         """``-c model_reasoning_effort=<rung>``: codex exposes the budget as config, not a flag."""
         return effort_argv(effort)
 
+    def check_rules(self, rules: tuple[RulesFile, ...]) -> None:
+        """Parse the files with Codex's own parser, so a bad one stops collection, not a paid cell."""
+        if rules:
+            self._parse_rules(rules)
+
+    @staticmethod
+    def _parse_rules(rules: tuple[RulesFile, ...]) -> None:  # pragma: no cover - spawns a real CLI (ADR 0002)
+        try:
+            proc = subprocess.run(execpolicy_argv(rules), capture_output=True, text=True, check=False)
+        except FileNotFoundError as exc:
+            raise RunError("cannot check the xharness_rules files: the codex CLI is not on PATH") from exc
+        if proc.returncode:
+            raise RunError(f"codex refused the xharness_rules files: {proc.stderr.strip()}")
+
     def run(
         self,
         *,
@@ -253,8 +307,17 @@ class CodexHarness(Harness):
         effort: str | None = None,
         skill_dir: Path | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
+        permissions: Permissions = NO_PERMISSIONS,
     ) -> RunResult:  # pragma: no cover - spawns a real CLI (ADR 0002)
-        return run_codex(prompt, model, workspace, effort=effort, skill_dir=skill_dir, timeout_s=timeout_s)
+        return run_codex(
+            prompt,
+            model,
+            workspace,
+            effort=effort,
+            skill_dir=skill_dir,
+            timeout_s=timeout_s,
+            permissions=permissions,
+        )
 
 
 CODEX = register(CodexHarness())

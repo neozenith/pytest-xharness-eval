@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 # Our Libraries
 from pytest_xharness_eval.model import effort as effort_words
+from pytest_xharness_eval.model.permissions import NO_PERMISSIONS
 from xharness_analysis.dialect import base as dialects
 from xharness_analysis.dialect.base import RunError, SessionLog, UnknownHarness
 
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     # Our Libraries
+    from pytest_xharness_eval.model.permissions import Permissions, RulesFile
     from xharness_analysis.dialect.base import Dialect
     from xharness_analysis.runresult import RunResult
 
@@ -164,6 +166,13 @@ class Harness(ABC):
     #: than a flag quietly dropped.
     efforts: ClassVar[tuple[str, ...]] = ()
 
+    #: The words ``xharness_approval`` may name for this CLI: the ways it can answer its own
+    #: approval requests (ADR 0086). Empty for a CLI whose cells never ask for one.
+    approvals: ClassVar[tuple[str, ...]] = ()
+
+    #: The suffix of the permission rules files this CLI loads, or None when it takes none (ADR 0086).
+    rules_suffix: ClassVar[str | None] = None
+
     @property
     def name(self) -> str:
         """The matrix axis value and the ``harness`` key on every record: its dialect's name (ADR 0015)."""
@@ -212,6 +221,14 @@ class Harness(ABC):
         """
         raise NotImplementedError
 
+    def check_rules(self, rules: tuple[RulesFile, ...]) -> None:
+        """Refuse, at collection and for free, rules files this CLI could not load (ADR 0086).
+
+        A harness with a :attr:`rules_suffix` overrides this with its own CLI's parser.
+        """
+        if rules:
+            raise RunError(f"{self.name} takes no rules files, got {', '.join(r.path.name for r in rules)}")
+
     @abstractmethod
     def run(
         self,
@@ -222,13 +239,15 @@ class Harness(ABC):
         effort: str | None = None,
         skill_dir: Path | None = None,
         timeout_s: int = DEFAULT_TIMEOUT_S,
+        permissions: Permissions = NO_PERMISSIONS,
     ) -> RunResult:
         """Invoke the CLI in ``workspace`` and return the normalised result.
 
         ``prompt`` is what :meth:`invoke` rendered; ``effort`` is the already-resolved rung
         of this CLI's own ladder, or None to leave the CLI on its default (ADR 0049);
         ``skill_dir`` is the skill to register with this CLI so that the rendered
-        invocation resolves (ADR 0011, ADR 0044).
+        invocation resolves (ADR 0011, ADR 0044); ``permissions`` is what the project set for
+        this harness, already checked against what it declares it takes (ADR 0086).
 
         Implementations must correlate the run to its own session log without searching
         for it, and raise :class:`RunError` rather than grading a run whose evidence is
