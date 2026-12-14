@@ -25,7 +25,8 @@ relates_to:
 
 #### Given
 
-Every cell is paid (ADR 0002), so the matrix is the spend dial. `-k` string matching against node ids can narrow a run but cannot price one in advance, and hides the cost control behind a substring.
+Every cell is paid (ADR 0002), so the matrix is the spend dial.
+`-k` string matching against node ids can narrow a run but cannot price one in advance, and hides the cost control behind a substring.
 
 #### We prefer
 

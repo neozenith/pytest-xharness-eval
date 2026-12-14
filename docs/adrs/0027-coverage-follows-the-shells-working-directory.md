@@ -83,7 +83,8 @@ State that the tool keeps between calls is part of every call's meaning.
 
 #### Unless
 
-The harness runs each call at its own `workdir`, as Codex's exec tools do. A `cd` there does not persist into the next call.
+The harness runs each call at its own `workdir`, as Codex's exec tools do.
+A `cd` there does not persist into the next call.
 
 ## Consequences
 

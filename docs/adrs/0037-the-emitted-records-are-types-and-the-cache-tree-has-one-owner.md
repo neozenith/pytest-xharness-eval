@@ -49,14 +49,18 @@ Everything the product *emits* was still a mapping assembled by hand:
 | `report/index.json` rows | `report._row`, a 35-key dict literal | the same, plus the row's derivation buried in it |
 | `report.json` cells | the same records, plus a *fourth* shape for `--dry-run` | five keys where readers expected 41 |
 
-These are wire formats. `report-ui/src/lib/types.ts` mirrors them, the glossary names them, and nothing in this repository failed when one drifted.
+These are wire formats.
+`report-ui/src/lib/types.ts` mirrors them, the glossary names them, and nothing in this repository failed when one drifted.
 
 Three further consequences of not having the types:
 
-- **`cache` was stamped on afterwards.** `pipeline.record_metrics` called `history.metrics_of` and then wrote `record["cache"] = str(cache)` onto the mapping a different module had just built.
+- **`cache` was stamped on afterwards.**
+  `pipeline.record_metrics` called `history.metrics_of` and then wrote `record["cache"] = str(cache)` onto the mapping a different module had just built.
   The record's own definition did not mention the field the controller depends on to find the cache root (0032).
-- **The dry-run record was a different document.** Five keys with the same `verdict` field, written onto `report.json` beside full ones.
-- **A replay read `history.json` twice, by hand.** `replay.rebuild` and `replay.case_meta` each opened it, each caught `JSONDecodeError`, and each `.get()`-ed the keys it wanted.
+- **The dry-run record was a different document.**
+  Five keys with the same `verdict` field, written onto `report.json` beside full ones.
+- **A replay read `history.json` twice, by hand.**
+  `replay.rebuild` and `replay.case_meta` each opened it, each caught `JSONDecodeError`, and each `.get()`-ed the keys it wanted.
 
 The cache tree had the same problem one level down.
 The five-level layout of 0032 is a published contract (the page fetches `../results/{skill}/{harness}/{model}/{run}/{session}/log.jsonl` by that exact shape) and it was spelled out in five modules:
@@ -73,18 +77,25 @@ The five-level layout of 0032 is a published contract (the page fetches `../resu
 
 Emitted documents as types and one owner for the cache tree, over hand-assembled dict literals and a path shape spelled in five modules.
 
-**The two emitted documents are types.** `metrics.CellMetrics` is the `history.json` record, with `status_word()` as a method on it and `cache` as a declared field.
+**The two emitted documents are types.**
+`metrics.CellMetrics` is the `history.json` record, with `status_word()` as a method on it and `cache` as a declared field.
 `report.IndexRow` is one `index.json` row, with the derivation from a stored `result.json` in its `of()` constructor.
-Both serialise through `asdict`, as `RunResult` does (0035), so the field names remain the wire format. `history.py` becomes `metrics.py`: it holds the record, not an append-only file.
+Both serialise through `asdict`, as `RunResult` does (0035), so the field names remain the wire format.
+`history.py` becomes `metrics.py`: it holds the record, not an append-only file.
 
-**The dict boundary is explicit and singular.** `TestReport.user_properties` is serialised by execnet, which handles builtins only (0016).
+**The dict boundary is explicit and singular.**
+`TestReport.user_properties` is serialised by execnet, which handles builtins only (0016).
 So a dataclass there fails at runtime during a paid sweep and never at type-check time.
-The record is therefore `to_dict()`-ed at the `pytest_runtest_makereport` hook and `from_dict()`-ed on the controller, and it is a type everywhere else. `from_dict` drops unknown keys and defaults absent ones, which is also what makes a capture written by an older version readable rather than fatal.
+The record is therefore `to_dict()`-ed at the `pytest_runtest_makereport` hook and `from_dict()`-ed on the controller, and it is a type everywhere else.
+`from_dict` drops unknown keys and defaults absent ones, which is also what makes a capture written by an older version readable rather than fatal.
 
-**A dry run emits the same document.** `CellMetrics.dry_run(node=, cell=)` builds a full record with nothing measured and an empty `cache`.
+**A dry run emits the same document.**
+`CellMetrics.dry_run(node=, cell=)` builds a full record with nothing measured and an empty `cache`.
 Empty `cache` is what already means "combine nothing", so a dry run still writes no evidence (0018).
 
-**The cache tree has one owner.** `layout.CacheLayout` is a value object over the cache root. It owns:
+**The cache tree has one owner.**
+`layout.CacheLayout` is a value object over the cache root.
+It owns:
 
 - `build/`, `results/`, `report/`
 - every file name under them
@@ -95,7 +106,8 @@ Empty `cache` is what already means "combine nothing", so a dry run still writes
 `Settings.cache` *is* a `CacheLayout`, so no caller reassembles a path under it.
 `SessionDir.at(path)` serves the callers handed a directory rather than finding one: a replay, a harness adapter re-reading its own captured log.
 
-**The key sets are pinned by a test, against literal lists.** `tests/test_units.py` asserts the exact keys of `history.json` and of an `index.json` row against spelled-out lists, and `tests/test_plugin.py` asserts `report.json` is `{cells, total_usd}`.
+**The key sets are pinned by a test, against literal lists.**
+`tests/test_units.py` asserts the exact keys of `history.json` and of an `index.json` row against spelled-out lists, and `tests/test_plugin.py` asserts `report.json` is `{cells, total_usd}`.
 A field added, renamed or dropped without the matching edit to `types.ts` and the glossary fails the gate here.
 This is the only place in this repository that could ever have caught it.
 
@@ -113,7 +125,8 @@ A path shape that appears in five modules is not a layout, it is five layouts th
 
 #### Unless
 
-The record is crossing to the controller on `TestReport.user_properties`, where execnet handles builtins only. There it travels as a dict, between `to_dict()` at the hook and `from_dict()` on the controller.
+The record is crossing to the controller on `TestReport.user_properties`, where execnet handles builtins only.
+There it travels as a dict, between `to_dict()` at the hook and `from_dict()` on the controller.
 
 ## Consequences
 

@@ -33,14 +33,16 @@ relates_to:
 
 #### Given
 
-Paid eval cells must never be triggered by an ordinary unit-test run. pytest's `python_files` option is a single rootdir-level setting, so changing it to `eval_*.py` would stop `test_*.py` collecting across the whole repository.
+Paid eval cells must never be triggered by an ordinary unit-test run.
+pytest's `python_files` option is a single rootdir-level setting, so changing it to `eval_*.py` would stop `test_*.py` collecting across the whole repository.
 
 #### We prefer
 
 Eval modules named `eval_*.py` and collected by a directory-scoped hook, over changing the `python_files` option for the whole repository.
 
 An eval case is a Python module named `eval_*.py` under `skills/<skill>/evals/`, beside its `fixture/` and `captured/` directories.
-The plugin collects it through its own `pytest_collect_file` hook scoped to that path shape. `python_files` is left at its default.
+The plugin collects it through its own `pytest_collect_file` hook scoped to that path shape.
+`python_files` is left at its default.
 
 #### Because
 

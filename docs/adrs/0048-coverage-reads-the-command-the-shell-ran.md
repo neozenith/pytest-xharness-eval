@@ -65,7 +65,8 @@ The next one will be a `Makefile` variable, or a wrapper script, or a shell func
 
 The harness's own record of the command its shell ran, over the tool input text the agent wrote.
 
-**Where the harness logs the command its shell ran, that is what coverage reads.** `Call.executed` is a list of `ExecutedCommand` (`tool`, `command`, `cwd`): the harness's own record of an executed command, after its own expansion.
+**Where the harness logs the command its shell ran, that is what coverage reads.**
+`Call.executed` is a list of `ExecutedCommand` (`tool`, `command`, `cwd`): the harness's own record of an executed command, after its own expansion.
 Codex emits exactly this as the `CommandExecution` item of an `item_completed` event.
 Its `command` field is the fully resolved string, and its `cwd` is where it ran.
 So `harness/codex.py` folds it into the turn it completed in.
@@ -76,18 +77,21 @@ This is the general fix.
 A command that reached the shell has already been through every wrapper the agent wrote, whatever language it was in.
 So no future wrapper needs a parser of its own.
 
-**Where it does not, the variable is substituted before the rewrite.** Claude Code's `Bash` input is the only record of what it ran.
+**Where it does not, the variable is substituted before the rewrite.**
+Claude Code's `Bash` input is the only record of what it ran.
 So `resolve_command` now keeps a variable table beside the working directory.
 A segment that is `NAME=value` (with `export` and quotes allowed, and `$OTHER` inside the value already substituted) records a name.
 `$NAME` and `${NAME}` are expanded in every later segment, including the target of a `cd`.
 So `cd $S && bun run scripts/gate.ts` resolves too.
 A `NAME=value cmd ...` prefix scopes to its own command, as a shell scopes it.
 
-**The table is per command.** Claude Code's `Bash` keeps its working directory between calls but not its environment.
+**The table is per command.**
+Claude Code's `Bash` keeps its working directory between calls but not its environment.
 So the variables die with the command that set them while the `cwd` of 0027 lives on.
 A harness whose shell does keep its environment would say so the way it says `persistent_shells` today.
 
-**An unknown name stays unexpanded.** `$HOME`, an unset name, anything assigned somewhere this command cannot see: the text is left exactly as written.
+**An unknown name stays unexpanded.**
+`$HOME`, an unset name, anything assigned somewhere this command cannot see: the text is left exactly as written.
 So every path that never depended on an assignment attributes exactly as it did before.
 
 #### Because
@@ -100,7 +104,8 @@ Read that where the harness offers it, and reconstruct only what it does not.
 
 #### Unless
 
-The harness logs no such record, as Claude Code does not. Coverage then reads the tool input, with the variables that command assigned substituted first.
+The harness logs no such record, as Claude Code does not.
+Coverage then reads the tool input, with the variables that command assigned substituted first.
 
 ## Consequences
 

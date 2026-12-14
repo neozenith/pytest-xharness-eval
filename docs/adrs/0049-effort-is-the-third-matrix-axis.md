@@ -79,37 +79,47 @@ An author naming a native rung therefore cannot know from the CLI whether the wo
 
 An optional effort axis resolved at expansion to a rung the harness has, over handing the typed word to a CLI that never rejects it.
 
-**A matrix entry gains an optional third component: `harness/model/effort`.** An entry with two components is unchanged in every respect.
+**A matrix entry gains an optional third component: `harness/model/effort`.**
+An entry with two components is unchanged in every respect.
 It leaves the CLI on whatever default its own configuration gives it.
 It produces the node id it always produced, and writes to the directory it always wrote to.
 The absence of a rung is a value, not a gap.
 
-**The vocabulary is closed, and it lives in `model/effort.py`.** `Effort` is a `StrEnum` holding every word an entry may use (ADR 0041).
+**The vocabulary is closed, and it lives in `model/effort.py`.**
+`Effort` is a `StrEnum` holding every word an entry may use (ADR 0041).
 A harness declares the rungs it actually has as an ordered `Harness.efforts` ladder -- lowest first, because the order is load-bearing.
 `harness/claude.py` and `harness/codex.py` each render the rung in their own dialect (`--effort <rung>` against `-c model_reasoning_effort=<rung>`).
 So nothing outside `harness/` knows either (ADR 0034).
 `model/registry.py` gains the lookup, as the one declared edge from the domain into the adapter layer (ADR 0039).
 
-**The portable aliases `min`, `mid` and `max` name a position, not a level.** They resolve against whichever ladder the harness has, by index, so they follow a harness that gains or loses a rung. `max` is deliberately both an alias and a native top rung, and resolves to itself where a harness has it.
+**The portable aliases `min`, `mid` and `max` name a position, not a level.**
+They resolve against whichever ladder the harness has, by index, so they follow a harness that gains or loses a rung.
+`max` is deliberately both an alias and a native top rung, and resolves to itself where a harness has it.
 Both shipped harnesses declare the same five rungs, so the aliases resolve identically on each today.
 That is a fact about these two CLIs, not a rule the resolution depends on.
 
-**A ladder is pinned to what the provider accepts, not to what the CLI offers.** `Harness.efforts` is a claim about the request surviving.
-So a rung goes in only when it has been seen to work, and a rung the provider rejects comes out. `none` is accepted by codex and still omitted.
+**A ladder is pinned to what the provider accepts, not to what the CLI offers.**
+`Harness.efforts` is a claim about the request surviving.
+So a rung goes in only when it has been seen to work, and a rung the provider rejects comes out.
+`none` is accepted by codex and still omitted.
 It disables reasoning rather than setting a budget, so it would put a no-reasoning cell in every default sweep.
 
-**Resolution happens once, at matrix expansion, and an unresolvable rung is an error there.** `mx.expand` turns the typed word into a native rung before a `Cell` exists.
+**Resolution happens once, at matrix expansion, and an unresolvable rung is an error there.**
+`mx.expand` turns the typed word into a native rung before a `Cell` exists.
 So the node id, the evidence directory and the report row all carry what was actually sent rather than what was typed.
 A word outside the vocabulary, a rung this harness does not have, or a fourth component stops collection with the offending line named.
 That happens before any cell has spent anything, which is the only moment at which refusing is free.
 
-**Effort is a sixth coordinate but not a sixth level.** The evidence tree is a published contract: the report page fetches `../results/{skill}/{harness}/{model}/{run}/{session}/log.jsonl` by that exact shape.
+**Effort is a sixth coordinate but not a sixth level.**
+The evidence tree is a published contract: the report page fetches `../results/{skill}/{harness}/{model}/{run}/{session}/log.jsonl` by that exact shape.
 So the rung rides the model's level as `{model}--{effort}`, owned by `model/layout.py` like every other name under the cache root (ADR 0037).
 A level with no separator named no effort, which is precisely what every capture written before this record holds.
 So the glob, the links and the replay are all unchanged and no migration exists to forget to run.
 
-**The rung is attached by the derivation pipeline, not folded by a harness.** No session log records what a CLI was *asked* for, only what it then did.
-A harness that folded the rung would be reporting its own argv back to itself. `RunResult` gains `effort` alongside `case` and `skill_coverage`.
+**The rung is attached by the derivation pipeline, not folded by a harness.**
+No session log records what a CLI was *asked* for, only what it then did.
+A harness that folded the rung would be reporting its own argv back to itself.
+`RunResult` gains `effort` alongside `case` and `skill_coverage`.
 It is set by `runtime/pipeline.py` from the cell that ran, and carried forward from the stored result on a replay.
 So a rebuild reports the effort the run had rather than the effort today's matrix would give it.
 
@@ -124,7 +134,8 @@ This is because a record that keeps the typed word cannot say what was measured.
 
 #### Unless
 
-The matrix entry names no effort, which leaves the CLI on its own default. Or the word only narrows a sweep through `--effort`, where nothing is about to be billed.
+The matrix entry names no effort, which leaves the CLI on its own default.
+Or the word only narrows a sweep through `--effort`, where nothing is about to be billed.
 
 ## Consequences
 

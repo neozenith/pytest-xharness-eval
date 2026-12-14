@@ -46,15 +46,19 @@ So five billed runs carried five rung labels none of them had, which is the fail
 
 An error for an unattempted run and a refusal for an ignored rung, over grading an untouched workspace and recording a false rung.
 
-**A run is attempted when its CLI exited cleanly or made at least one model call.** `RunResult.attempted` states it.
+**A run is attempted when its CLI exited cleanly or made at least one model call.**
+`RunResult.attempted` states it.
 
-**An unattempted run is an error, decided before the grader is asked.** `CellRun.grade` raises a `RunError` naming the CLI's own message, so the record's verdict is `error` and the evidence is still captured.
+**An unattempted run is an error, decided before the grader is asked.**
+`CellRun.grade` raises a `RunError` naming the CLI's own message, so the record's verdict is `error` and the evidence is still captured.
 A run that called the model and then exited non-zero did attempt the task, and is graded as before.
 
-**The catalogue can say a model takes no effort rung.** `effort = false` on a model in `models.toml`, or `effort=false` on an `xharness_models` line, sets `ModelSpec.takes_effort`.
+**The catalogue can say a model takes no effort rung.**
+`effort = false` on a model in `models.toml`, or `effort=false` on an `xharness_models` line, sets `ModelSpec.takes_effort`.
 Haiku 4.5 is marked so.
 
-**A matrix entry naming a rung for such a model stops collection, before spend.** The refusal names the model and tells the reader to drop the rung.
+**A matrix entry naming a rung for such a model stops collection, before spend.**
+The refusal names the model and tells the reader to drop the rung.
 The same model with no rung still collects.
 
 #### Because
@@ -64,7 +68,8 @@ A label is a statement about the run, so a setting the run never had must be ref
 
 #### Unless
 
-The run called the model before it exited non-zero: it attempted the task, so it is graded. For the rung, a sweep shows that the model honours effort.
+The run called the model before it exited non-zero: it attempted the task, so it is graded.
+For the rung, a sweep shows that the model honours effort.
 
 ## Consequences
 

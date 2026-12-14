@@ -54,7 +54,8 @@ Give every configurable default a project scope between the case and the plugin.
 
 #### Unless
 
-A case sets its own `models=`. That choice takes precedence over the project matrix.
+A case sets its own `models=`.
+That choice takes precedence over the project matrix.
 
 ## Consequences
 

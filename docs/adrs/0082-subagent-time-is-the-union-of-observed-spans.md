@@ -39,10 +39,12 @@ Issue #20 requires that unavailable time is never zero and that overlapping span
 
 Reporting `subagent_ms` as the union of the subagents' observed spans, over a sum of their durations that reads an unavailable one as zero.
 
-**`subagent_ms` is the wall-clock time during which at least one subagent ran.** It is the union of the subagents' observed transcript spans (ADR 0080), in integer milliseconds, so an overlap counts once.
+**`subagent_ms` is the wall-clock time during which at least one subagent ran.**
+It is the union of the subagents' observed transcript spans (ADR 0080), in integer milliseconds, so an overlap counts once.
 It is not a sum of durations, and not the run's elapsed time.
 
-**One unavailable span makes both figures unknown.** `subagent_ms` and `subagent_max_ms` are null when any subagent's interval is unavailable.
+**One unavailable span makes both figures unknown.**
+`subagent_ms` and `subagent_max_ms` are null when any subagent's interval is unavailable.
 They are also null when zoned and unzoned spans cannot be placed on one timeline.
 A run with no subagents still reports 0 for both, matching `subagents = 0`.
 
@@ -56,7 +58,8 @@ Aggregate intervals by the time they cover, and let one unknown interval make th
 
 #### Unless
 
-No two subagents of a run can overlap, and no span can be unavailable. The sum and the union would then be the same figure.
+No two subagents of a run can overlap, and no span can be unavailable.
+The sum and the union would then be the same figure.
 
 ## Consequences
 

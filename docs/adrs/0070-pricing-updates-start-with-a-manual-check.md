@@ -33,18 +33,22 @@ The existing curator already knows which rates changed and which releases need a
 
 A `make prices-check` run on demand that reports whether a pricing PR is needed, over a weekly GitHub Action that publishes issues and PRs.
 
-**Remove the pricing GitHub Action.** Neither a schedule nor a manually dispatched pricing workflow remains.
+**Remove the pricing GitHub Action.**
+Neither a schedule nor a manually dispatched pricing workflow remains.
 The existing build, test and release workflows keep their purposes.
 
-**`make prices-check` runs the curator with `--check`.** It fetches the feed, applies the catalogue gate and compares its rows with the open record.
+**`make prices-check` runs the curator with `--check`.**
+It fetches the feed, applies the catalogue gate and compares its rows with the open record.
 It reports `pricing PR needed: yes` or `no`, with the changes, and exits successfully for either completed comparison.
 It stages and writes no price records, and creates no issues or PRs.
 Detection works on the open record's day because it does not create a dated interval.
 
-**An undecided release still stops before writes.** The error reports `pricing PR needed: catalogue decision required`, with the model ids and source links.
+**An undecided release still stops before writes.**
+The error reports `pricing PR needed: catalogue decision required`, with the model ids and source links.
 Other feed failures remain errors rather than being labelled as successful comparisons.
 
-**Publication is a separate step.** Decide the catalogue entries, run `make prices` and `make test`, then raise a PR for review.
+**Publication is a separate step.**
+Decide the catalogue entries, run `make prices` and `make test`, then raise a PR for review.
 The existing offline `prices-sync` test prerequisite remains unchanged.
 
 #### Because

@@ -77,11 +77,13 @@ It was not the unit of pricing.
 
 A long-context tier on the price row, billed call by call, over a tier reduced to a comment and a price on summed usage.
 
-**A long-context tier is part of a row.** A record row may carry a `long_context` sub-table: `above_prompt_tokens` (a whole number) and the five tiers, defaulted by the same rules as the base tier.
+**A long-context tier is part of a row.**
+A record row may carry a `long_context` sub-table: `above_prompt_tokens` (a whole number) and the five tiers, defaulted by the same rules as the base tier.
 An `xharness_prices` line states the same tier with `long_context_above=<n>` and `long_<tier>=<n>` keys; `long_input` and `long_output` are required once the threshold is stated.
 A row without the tier bills every call at its base rates, which is how Anthropic bills its current models' whole window.
 
-**Pricing is per call.** `price` walks the primary ledger and every subagent ledger.
+**Pricing is per call.**
+`price` walks the primary ledger and every subagent ledger.
 A call whose prompt (uncached input plus cache read plus cache write) is strictly greater than the threshold is billed entirely at the long-context tier.
 Every other call is billed at the base tier.
 Usage the ledgers do not account for is priced at the base tier, because no call can be blamed for crossing a threshold with it.
@@ -91,11 +93,13 @@ It is never dropped.
 - `long_context_calls` says how many calls were billed at the long-context tier.
 - `rates_applied.long_context` carries the tier so the report page re-prices each turn with the same rule.
 
-**The bundled records were reset.** Both earlier records priced OpenAI rows without the tier.
+**The bundled records were reset.**
+Both earlier records priced OpenAI rows without the tier.
 Rather than amend history, they were removed, and the first record was bootstrapped from LiteLLM by the curator, effective 2026-09-29.
 A run stamped before that date is unpriced and stops (ADR 0007).
 
-**Records are curated.** `.github/scripts/curate_prices.py`, run as `make prices`, is the upstream seed ADR 0006 decided on.
+**Records are curated.**
+`.github/scripts/curate_prices.py`, run as `make prices`, is the upstream seed ADR 0006 decided on.
 It reads LiteLLM's feed at a pinned commit and keeps only first-party rows (`litellm_provider` `anthropic` under `[claude]`, `openai` under `[codex]`).
 It keeps them because those are the IDs the harness session logs report.
 It keeps only the watched families, each parsed with its vendor's grammar rather than a prefix:
@@ -123,7 +127,8 @@ A threshold applied to a sum is a threshold applied to nothing the provider ever
 
 #### Unless
 
-The row states no long-context tier, or the ledgers do not account for the usage. Both are billed at the base tier, and that usage is never dropped.
+The row states no long-context tier, or the ledgers do not account for the usage.
+Both are billed at the base tier, and that usage is never dropped.
 
 ## Consequences
 

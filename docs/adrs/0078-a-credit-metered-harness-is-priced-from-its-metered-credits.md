@@ -72,7 +72,8 @@ A run billed in credits is real when it metered credits, and costs what those cr
 
 #### Unless
 
-The harness's session log persists provider token counts. Its price row may then state token tiers as well as a credit rate.
+The harness's session log persists provider token counts.
+Its price row may then state token tiers as well as a credit rate.
 
 ## Consequences
 

@@ -33,14 +33,17 @@ The existing lint command checked only source and tests, leaving repository scri
 
 Imports in the top import section, checked by Ruff over the whole repository, over function-local imports and a lint command that skips repository scripts.
 
-**Runtime imports belong in the top import section.** Imports inside functions and classes are forbidden.
+**Runtime imports belong in the top import section.**
+Imports inside functions and classes are forbidden.
 Ruff's `PLC0415` checks that rule, and the existing `E402` rejects module imports placed after executable statements.
 No suppressions are added for either rule.
 
-**Type-only imports remain in the top import section's `TYPE_CHECKING` block.** Ruff permits this existing pattern.
+**Type-only imports remain in the top import section's `TYPE_CHECKING` block.**
+Ruff permits this existing pattern.
 These declarations expose annotation dependencies without introducing runtime cycles across the layers (ADR 0039).
 
-**`make check` runs Ruff over the whole repository.** Tracked Python scripts receive the same rules as source and tests.
+**`make check` runs Ruff over the whole repository.**
+Tracked Python scripts receive the same rules as source and tests.
 Generated caches and third-party directories remain outside discovery through Ruff's standard exclusions and Git ignore rules.
 The command uses the project's locked Ruff, whose minimum version is `0.12.0`, where `PLC0415` became available.
 

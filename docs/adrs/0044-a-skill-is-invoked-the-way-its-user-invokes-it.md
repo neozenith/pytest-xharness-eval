@@ -23,7 +23,9 @@ relates_to:
 
 ## Relates to
 
-- Refines [0011](0011-inject-skill-through-each-cli-path.md) (the skill loads through each CLI's own path) and [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch). **Supersedes the `prompt=` field of `@evalcase` established by [0008](0008-evals-are-eval-prefixed-modules.md).** Breaking: `EvalCase.prompt` becomes `EvalCase.task`, and `result.json`'s `case` record gains `task` beside `prompt`.
+- Refines [0011](0011-inject-skill-through-each-cli-path.md) (the skill loads through each CLI's own path) and [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch).
+  **Supersedes the `prompt=` field of `@evalcase` established by [0008](0008-evals-are-eval-prefixed-modules.md).**
+  Breaking: `EvalCase.prompt` becomes `EvalCase.task`, and `result.json`'s `case` record gains `task` beside `prompt`.
 
 ## Decision
 
@@ -70,18 +72,23 @@ A private `CLAUDE_CONFIG_DIR` would take the credentials with it, and `--setting
 
 A case that declares a `task` the harness renders in its own syntax, over one shared `prompt` that explains loading paths to the agent.
 
-**A case declares a task, not a prompt.** `@evalcase(task=...)` is the sentence a user would type *after* naming the skill.
-For example: "Apply the palette mandate to ARCHITECTURE.md." It never names the skill, never names a loading path, and never mentions a CLI.
+**A case declares a task, not a prompt.**
+`@evalcase(task=...)` is the sentence a user would type *after* naming the skill.
+For example: "Apply the palette mandate to ARCHITECTURE.md."
+It never names the skill, never names a loading path, and never mentions a CLI.
 
-**The harness renders the invocation.** `Harness.invoke(skill=, task=)` is a new abstract member beside the four 0034 already requires.
+**The harness renders the invocation.**
+`Harness.invoke(skill=, task=)` is a new abstract member beside the four 0034 already requires.
 It is the only place either syntax is spelled: `claude` renders `/<skill> <task>`, `codex` renders `$<skill> <task>`.
 Nothing outside `harness/` composes an invocation, so a third CLI with a third syntax is still the one-file job 0034 promises.
 The one lookup from underneath goes through `model/registry.py`, 0039's declared edge.
 
-**Registration is the adapter's job, and it is real registration.** The Claude adapter builds a wrapper plugin (`.claude-plugin/plugin.json` plus a copy of the skill under `skills/`) beside the workspace, and passes `--plugin-dir`.
+**Registration is the adapter's job, and it is real registration.**
+The Claude adapter builds a wrapper plugin (`.claude-plugin/plugin.json` plus a copy of the skill under `skills/`) beside the workspace, and passes `--plugin-dir`.
 A skill whose frontmatter Claude rejects now fails the cell, which is the point.
 
-**The rendered prompt is evidence.** `CaseRef` carries both: `task`, the case's declaration, and `prompt`, the exact string that reached the CLI.
+**The rendered prompt is evidence.**
+`CaseRef` carries both: `task`, the case's declaration, and `prompt`, the exact string that reached the CLI.
 A reader of one `result.json` can see what was asked without holding the suite file.
 Two cells of one case can be compared knowing precisely how their asks differed.
 
@@ -94,7 +101,8 @@ What the case declares is the part a user would actually say.
 
 #### Unless
 
-Every harness's CLI accepts the same documented invocation for a registered skill, so there is no difference left for `Harness.invoke` to hold. The case still declares only a `task`.
+Every harness's CLI accepts the same documented invocation for a registered skill, so there is no difference left for `Harness.invoke` to hold.
+The case still declares only a `task`.
 
 ## Consequences
 
@@ -103,7 +111,8 @@ Every harness's CLI accepts the same documented invocation for a registered skil
 - `@evalcase` raises on `prompt=` with a message naming `task=`, rather than accepting it as an alias.
   An alias would let the old sentence survive the upgrade.
 - A cell can now fail for a reason it previously could not: the skill did not resolve.
-  That is a true negative. `/nosuchskill` comes back as "Unknown command" with zero billed tokens, so the evidence gate of [0045](0045-the-verifiers-ship-with-the-plugin.md) catches it before any grader reads a workspace.
+  That is a true negative.
+  `/nosuchskill` comes back as "Unknown command" with zero billed tokens, so the evidence gate of [0045](0045-the-verifiers-ship-with-the-plugin.md) catches it before any grader reads a workspace.
 
 ### Cons
 
@@ -113,9 +122,11 @@ Every harness's CLI accepts the same documented invocation for a registered skil
   A replay reads the task back as empty rather than re-deriving it, per [0038](0038-a-tolerant-reader-still-honours-its-declaration.md).
 - Two things showed up only once the first live cell ran under a real invocation.
   Both are consequences of registering the skill properly rather than describing it:
-- **The skill's own `evals/` tree was being handed to the agent under test.** Both loading paths copy the skill directory, and since 0046 that directory contains the goldens.
+- **The skill's own `evals/` tree was being handed to the agent under test.**
+  Both loading paths copy the skill directory, and since 0046 that directory contains the goldens.
   The exclusion is now in the shared spawn contract (`harness/base.py`), not in either adapter, so a third provider cannot reintroduce it.
-- **The dialects disagree about whether `SKILL.md` is ever *read*.** Same task, same fixture.
+- **The dialects disagree about whether `SKILL.md` is ever *read*.**
+  Same task, same fixture.
   `claude` resolves `/<skill>` by injecting the file, so it never appears in skill coverage.
   `codex` is instructed to read it, and so it does.
   An eval that asserts `SKILL.md` was loaded therefore passes on one arm and fails on the other.

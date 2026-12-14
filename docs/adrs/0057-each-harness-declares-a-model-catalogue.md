@@ -42,7 +42,8 @@ relates_to:
 A model was a bare string.
 It appeared in the plugin-default matrix and in the dated price records, and nowhere said what kind of model it was.
 Comparing the treatment sweeps across eight models from two providers needed exactly that.
-Which models are the small ones on each side? Which are the flagships?
+Which models are the small ones on each side?
+Which are the flagships?
 
 Two candidate signals were researched and rejected as the bucket.
 Price drifts: GPT-6 Luna matches Sonnet 5 on a capability index at a twentieth of the price.
@@ -56,24 +57,31 @@ The one grouping field they all share is the release date.
 
 A model catalogue with a hand-curated `family_tier` frozen at release, over a bare model string bucketed by price or by a continuous capability index.
 
-**Each harness class declares its `models`, beside its effort ladder.** One `ModelSpec` per supported model holds four curated facts: `id`, `line`, `family_tier` and `released`.
+**Each harness class declares its `models`, beside its effort ladder.**
+One `ModelSpec` per supported model holds four curated facts: `id`, `line`, `family_tier` and `released`.
 A provider's differences live on its class (ADR 0034), so there is no table of models keyed by harness name.
 `model/registry.py` gathers them into a `Catalogue`, the fifth lookup it answers for the domain.
 
-**`line` is the provider's own product line.** It is the word Anthropic's Models API publishes and models.dev calls `family`: haiku, sonnet, opus, fable, luna, terra, sol, astra.
+**`line` is the provider's own product line.**
+It is the word Anthropic's Models API publishes and models.dev calls `family`: haiku, sonnet, opus, fable, luna, terra, sol, astra.
 
-**`family_tier` is a hand-curated integer for the model's role in its lineup, 1 the smallest.** It is a number because a name is reassigned when a lineup changes, while a number keeps sliding.
+**`family_tier` is a hand-curated integer for the model's role in its lineup, 1 the smallest.**
+It is a number because a name is reassigned when a lineup changes, while a number keeps sliding.
 It is a role and never a price, so GPT-6 Sol is tier 3 beside Opus although its rates sit with tier-2 models.
 It is frozen at release: a model keeps the tier it shipped with.
 A lineup that later gains or loses a line renumbers only the models that follow.
 
-**`released` is the release date, and no generation format is decided.** A cohort derived from it, such as a quarter, was considered and deferred.
+**`released` is the release date, and no generation format is decided.**
+A cohort derived from it, such as a quarter, was considered and deferred.
 
-**A project may add or correct a model before a plugin release.** An `xharness_models` ini line in the shape of `xharness_prices` does it, and the project's line wins.
+**A project may add or correct a model before a plugin release.**
+An `xharness_models` ini line in the shape of `xharness_prices` does it, and the project's line wins.
 
-**A matrix entry naming an uncatalogued model stops collection, before spend.** The refusal names the `xharness_models` line that would add it, the same way an unpriced model is refused (ADR 0007).
+**A matrix entry naming an uncatalogued model stops collection, before spend.**
+The refusal names the `xharness_models` line that would add it, the same way an unpriced model is refused (ADR 0007).
 
-**The three facts are stored on every record.** The derivation pipeline copies `line`, `family_tier` and `released` from the catalogue.
+**The three facts are stored on every record.**
+The derivation pipeline copies `line`, `family_tier` and `released` from the catalogue.
 An archived run then states what it was without the catalogue that produced it.
 A replay carries stored values forward and looks up older captures, which is the same answer because a tier is frozen.
 

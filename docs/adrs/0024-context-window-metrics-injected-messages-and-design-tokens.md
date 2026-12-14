@@ -51,7 +51,8 @@ There was no way to brand a report, and no way to hand one file to someone witho
 
 Measured context and timing figures and a palette the project can replace, over estimated figures and colours fixed in the page.
 
-**Context window.** `RunResult.context_window` is the window the harness reported for the model.
+**Context window.**
+`RunResult.context_window` is the window the harness reported for the model.
 Per turn, `context_tokens` (`input + cache_read + cache_write`) is the prompt the provider says it processed, and `context_pct` is that over the window.
 These are *measured*.
 Whatever the server retained or dropped of earlier thinking is already inside the provider's count, so no estimate is layered on top.
@@ -61,19 +62,23 @@ A line of the log is annotated with the measured figure of the turn it belongs t
 A tool result is annotated with the next turn's figure, because that is the prompt it became part of.
 When the harness reports no window, percentages are `null`, never guessed.
 
-**Timing.** `ttft_ms` and `api_duration_ms` come from the harness; `output_tokens_per_sec` is output tokens over API time (else agent time).
+**Timing.**
+`ttft_ms` and `api_duration_ms` come from the harness; `output_tokens_per_sec` is output tokens over API time (else agent time).
 Per turn, `latency_ms` is the wall time from the previous log record to the turn's first record (request plus generation) and `output_tokens_per_sec` follows.
 
-**Injected messages.** A user-role message whose text opens with an XML-style tag classifies as `.../injected` (category `harness_context`): `codex/response_item/message/user/injected`, `codex/event_msg/item_completed/UserMessage/injected`, `claude/user/injected`.
+**Injected messages.**
+A user-role message whose text opens with an XML-style tag classifies as `.../injected` (category `harness_context`): `codex/response_item/message/user/injected`, `codex/event_msg/item_completed/UserMessage/injected`, `claude/user/injected`.
 The report renders every tagged message, whatever its role, as titled blocks per top-level element rather than as prose.
 
-**Design tokens.** The page's palette (per-theme colours, chart series, waterfall colours, category pill colours, fonts, highlight style) lives in `report.tokens.json`.
+**Design tokens.**
+The page's palette (per-theme colours, chart series, waterfall colours, category pill colours, fonts, highlight style) lives in `report.tokens.json`.
 It is bundled with the package and copied beside every report so it can be edited in place and refreshed.
 A project points at its own file with the ini key `xharness_report_design_tokens` or the flag `--xharness-report-design-tokens FILE` (the replay command takes `--design-tokens`).
 A missing or malformed file is an error, not a fallback.
 The CSS keeps a fallback palette only for the moment before the tokens load.
 
-**Standalone report.** `xharness_report_inline` / `--xharness-report-inline` (replay: `--inline`) writes `report.html` with the index, every result, every session log and the tokens embedded on `window.__XH_DATA__`.
+**Standalone report.**
+`xharness_report_inline` / `--xharness-report-inline` (replay: `--inline`) writes `report.html` with the index, every result, every session log and the tokens embedded on `window.__XH_DATA__`.
 So the one file opens over `file://` and can be attached or mailed.
 `</` inside embedded data is written `<\/` so a log cannot terminate the script.
 
@@ -83,7 +88,8 @@ Report what the provider measured, qualify every percentage by its denominator, 
 
 #### Unless
 
-The harness reports no context window. The percentages are then `null`, never guessed.
+The harness reports no context window.
+The percentages are then `null`, never guessed.
 
 ## Consequences
 

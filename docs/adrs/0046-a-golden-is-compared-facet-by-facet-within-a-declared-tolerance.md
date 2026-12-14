@@ -64,11 +64,13 @@ A real, complete golden compared facet by facet with declared tolerances, over s
 So the pairing between a seed and its known-good output is the directory layout and not a convention anyone has to remember.
 It is committed, readable, and rendered by the same tools as the real thing: a golden nobody can open is a hash.
 
-**A `GoldenCase` is that artifact plus a facet list.** A facet is a named extraction from the text (node ids, fence count, `classDef` selectors, fill colours, headings, a numeric measure).
+**A `GoldenCase` is that artifact plus a facet list.**
+A facet is a named extraction from the text (node ids, fence count, `classDef` selectors, fill colours, headings, a numeric measure).
 It is paired with the tolerance under which the candidate's value must match the golden's.
 Facets are ordinary functions `str -> object`, so a project extracts whatever its artifact has; `verify/facets.py` ships the markdown and mermaid extractors the shipped cases need.
 
-**Tolerance is declared, never inferred.** Six kinds, and each answers one question about how much freedom this facet has:
+**Tolerance is declared, never inferred.**
+Six kinds, and each answers one question about how much freedom this facet has:
 
 | Tolerance | Holds when | Protects |
 | --- | --- | --- |
@@ -82,7 +84,8 @@ Facets are ordinary functions `str -> object`, so a project extracts whatever it
 A facet with no tolerance is a type error, not a default to `Exact`.
 The whole point is that the author states how free each part is.
 
-**A mismatch reports the delta, not the diff.** `GoldenMismatch` is an `AssertionError` whose message is one row per facet, truncated to a readable width.
+**A mismatch reports the delta, not the diff.**
+`GoldenMismatch` is an `AssertionError` whose message is one row per facet, truncated to a readable width.
 A row holds the facet's name, its tolerance, the golden's value and the candidate's value.
 For the set tolerances it also holds what was missing and what was extra.
 Passing facets are listed too, because a report that shows only failures cannot distinguish "one facet failed" from "one facet ran".

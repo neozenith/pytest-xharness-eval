@@ -67,38 +67,46 @@ That is a full-priced run reporting a treatment it never had, which is ADR 0049'
 
 An opt-in overlay on the fixture, always swept beside its control, over copying the whole fixture under a new name as a second case.
 
-**A treatment is a named directory copied over the fixture, and it lives beside the fixtures.** `evals/treatments/<name>/` holds the files every harness gets.
+**A treatment is a named directory copied over the fixture, and it lives beside the fixtures.**
+`evals/treatments/<name>/` holds the files every harness gets.
 `evals/treatments/<name>__<harness>/` holds files that harness also gets, copied last, so a dialect file wins at a shared path.
 A portable instruction treatment is therefore an `AGENTS.md` in the first, and a one-line `CLAUDE.md` reading `@AGENTS.md` in `<name>__claude/`.
 The treatments live in their own directory rather than under `evals/fixtures/` so that no treatment name can collide with a fixture name.
 
-**The axis is opt-in, and its default is empty.** A case names its treatments with `@evalcase(treatments=[...])`, and a project may name them for every case with the `xharness_treatments` ini key.
+**The axis is opt-in, and its default is empty.**
+A case names its treatments with `@evalcase(treatments=[...])`, and a project may name them for every case with the `xharness_treatments` ini key.
 The case wins, as it does for the matrix (ADR 0015).
 Unlike the matrix there is no plugin default, because a treatment is a directory a project writes.
 A case that names none sweeps exactly the cells it swept before this record.
 
-**The untreated cell is the *control*, and it is always swept beside its treatments.** `matrix.treat` crosses every expanded cell with `(None, *treatments)`, control first.
+**The untreated cell is the *control*, and it is always swept beside its treatments.**
+`matrix.treat` crosses every expanded cell with `(None, *treatments)`, control first.
 A treatment measured alone is a number with nothing to compare it to.
 So the control is not something a case can forget to ask for.
 `control` is a reserved word: it names the untreated cell in `--treatment` and on the report, and no treatment directory may take it.
 
-**A bad treatment stops collection before anything is spent.** A name must be lowercase words joined by a single `_` or `-`, so it reads like the fixture beside it.
+**A bad treatment stops collection before anything is spent.**
+A name must be lowercase words joined by a single `_` or `-`, so it reads like the fixture beside it.
 It carries no separator that a node id, a directory level or a URL already uses.
 A treatment with no directory for some harness the case is about to sweep is refused, with the case and the harness named.
 Its cell on that harness would be the control under a second name.
 
-**A treatment's files are seeded, not written.** The workspace is the fixture, then each overlay in order (ADR 0004 stays a plain copy, now of a stack).
+**A treatment's files are seeded, not written.**
+The workspace is the fixture, then each overlay in order (ADR 0004 stays a plain copy, now of a stack).
 `CaseOutput.seeded` counts every layer, so a grader asserting that no file was added does not mistake the agent's instructions for its output.
 
-**Claude reads the workspace's own `CLAUDE.md`, and nothing above it.** The claude harness adds the workspace with `--add-dir` and sets `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` on every cell, treated or not.
+**Claude reads the workspace's own `CLAUDE.md`, and nothing above it.**
+The claude harness adds the workspace with `--add-dir` and sets `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` on every cell, treated or not.
 `--setting-sources ""` stays, so the user's and the ancestors' files remain excluded.
 That makes the two harnesses symmetric for the first time: codex already read its workspace's `AGENTS.md`, and claude now reads its workspace's `CLAUDE.md`.
 
-**Treatment is a coordinate but not a level.** It rides the model's directory level after the rung, as `{model}[--{effort}][+{treatment}]`, owned by `model/layout.py` (ADR 0037).
+**Treatment is a coordinate but not a level.**
+It rides the model's directory level after the rung, as `{model}[--{effort}][+{treatment}]`, owned by `model/layout.py` (ADR 0037).
 The cell id gains the same suffix, `harness/model[/effort][+treatment]`.
 A level or an id with no `+` is the control, which is what every capture written before this record holds.
 
-**The treatment is attached by the derivation pipeline, not folded by a harness.** A session log shows what the agent read, never which overlay put it there.
+**The treatment is attached by the derivation pipeline, not folded by a harness.**
+A session log shows what the agent read, never which overlay put it there.
 `RunResult.treatment` is set by `runtime/pipeline.py` from the cell, and carried forward from the stored result on a replay, exactly as `effort` is (ADR 0049).
 
 #### Because
@@ -112,7 +120,8 @@ So the lever that makes a harness read it is verified before it is trusted.
 
 #### Unless
 
-The change under test is a `.claude/settings.json`, such as a hook. `--setting-sources ""` still excludes that file, so an overlay cannot measure it until a separate decision admits it.
+The change under test is a `.claude/settings.json`, such as a hook.
+`--setting-sources ""` still excludes that file, so an overlay cannot measure it until a separate decision admits it.
 
 ## Consequences
 

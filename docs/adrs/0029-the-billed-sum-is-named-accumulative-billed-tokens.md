@@ -28,7 +28,8 @@ relates_to:
 
 #### Given
 
-0019 recorded the run's billed sum as `billed_tokens`. 0021 renamed it `total_tokens` on the grounds that "`billed` did not say billed what".
+0019 recorded the run's billed sum as `billed_tokens`.
+0021 renamed it `total_tokens` on the grounds that "`billed` did not say billed what".
 That rename was made inside a working session and was not put to the project's owner as a decision.
 It was noticed when a report row read as "1,504,090 tokens consumed of a 1M context window, 12%".
 
@@ -68,7 +69,8 @@ A name that can be read two ways will be; name the aggregation, not just the uni
 
 #### Unless
 
-The figure is not this metric. The record kind `claude/attachment/total_tokens_reminder` and the vendors' own `total_tokens` fields keep their spelling.
+The figure is not this metric.
+The record kind `claude/attachment/total_tokens_reminder` and the vendors' own `total_tokens` fields keep their spelling.
 
 ## Consequences
 

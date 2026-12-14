@@ -42,13 +42,16 @@ Each harness also keeps a run directory beside the workspace: claude's plugin wr
 
 Removing a finished cell's workspace and harness run directories once its record is written, over leaving them on disk until the same cell runs again.
 
-**A finished cell removes its workspace and its harness run directories.** It happens after the cell's record is written, in a `finally`.
+**A finished cell removes its workspace and its harness run directories.**
+It happens after the cell's record is written, in a `finally`.
 A cell whose CLI or grader failed is cleaned up too.
 
-**Only the exact sibling names are removed.** They are `<workspace>.<harness>` for each registered harness, never a `<workspace>.*` pattern.
+**Only the exact sibling names are removed.**
+They are `<workspace>.<harness>` for each registered harness, never a `<workspace>.*` pattern.
 That pattern would also match a neighbouring cell's workspace, as `…-gpt-5` matches `…-gpt-5.6-sol`.
 
-**A project keeps them for inspection with `xharness_keep_workspaces`, or `--xharness-keep-workspaces` for one run.** Both default to off.
+**A project keeps them for inspection with `xharness_keep_workspaces`, or `--xharness-keep-workspaces` for one run.**
+Both default to off.
 
 #### Because
 
@@ -58,7 +61,8 @@ Make keeping the scratch an explicit choice for the reader who needs it.
 
 #### Unless
 
-A project needs to inspect the files an agent wrote. It then sets `xharness_keep_workspaces`, or passes `--xharness-keep-workspaces` for one run.
+A project needs to inspect the files an agent wrote.
+It then sets `xharness_keep_workspaces`, or passes `--xharness-keep-workspaces` for one run.
 
 ## Consequences
 

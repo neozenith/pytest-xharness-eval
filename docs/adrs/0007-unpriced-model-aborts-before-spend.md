@@ -25,7 +25,8 @@ Zero makes an expensive sweep look free; `null` pushes the obligation onto every
 Stopping the sweep at matrix expansion when a model has no price, over pricing it at zero with a warning or recording `null`.
 
 Price coverage is validated when the matrix expands, before any cell runs.
-An unpriced model stops the sweep with the model named. `--dry-run` surfaces the same gap without spending.
+An unpriced model stops the sweep with the model named.
+`--dry-run` surfaces the same gap without spending.
 
 #### Because
 

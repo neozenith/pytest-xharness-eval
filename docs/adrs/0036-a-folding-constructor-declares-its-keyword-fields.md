@@ -53,13 +53,15 @@ It could have set `estimated_cost_usd` without the rates that justify it, bypass
 
 A folding constructor whose keyword fields are declared as an unpacked `TypedDict`, over `**fields: Any`.
 
-**The keyword fields are a TypedDict, unpacked.** `RunResultFields` and `SubagentFields` declare, key by key with its exact type, what a harness adapter supplies.
+**The keyword fields are a TypedDict, unpacked.**
+`RunResultFields` and `SubagentFields` declare, key by key with its exact type, what a harness adapter supplies.
 `folded` takes `**fields: Unpack[RunResultFields]` (PEP 692, stdlib since 3.12, and this package targets 3.12).
 Required keys are the dataclass fields that have no default, so a missing one is a type error too.
 Unpacking the TypedDict into the dataclass call is what checks each key's *type* against the field it lands on.
 The two declarations cannot disagree without failing the gate.
 
-**A field's owner is visible in what the TypedDict omits.** Four groups partition `RunResult`, and only the last is reachable through the constructor:
+**A field's owner is visible in what the TypedDict omits.**
+Four groups partition `RunResult`, and only the last is reachable through the constructor:
 
 | Group | Owner | Fields |
 | --- | --- | --- |

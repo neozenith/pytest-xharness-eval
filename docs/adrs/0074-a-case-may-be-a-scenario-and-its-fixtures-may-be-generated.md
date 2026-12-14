@@ -51,17 +51,20 @@ Successive halving spends a small budget where earlier rounds looked most promis
 
 Cases that may name no skill and fixtures that may be generated, over requiring a skill and a committed fixture directory for every case.
 
-**A case that names no skill is a scenario case.** `@evalcase(skill=None)` sends `task` verbatim to every harness through `Harness.prompt`.
+**A case that names no skill is a scenario case.**
+`@evalcase(skill=None)` sends `task` verbatim to every harness through `Harness.prompt`.
 No skill is registered with the CLI, and skill coverage and skill use are None.
 The **subject** is the directory the suite's `evals/` sits under: the skill, or the tool a scenario exercises.
 Records keep the `skill` key as the subject coordinate and add `kind`, either `skill` or `scenario`.
 
-**The subject's version is recorded.** `tracks=` names paths whose content digest is written as `subject_version` on every record.
+**The subject's version is recorded.**
+`tracks=` names paths whose content digest is written as `subject_version` on every record.
 A tracked path may be absolute or outside the project root, because a tool often lives in its own repository.
 A skill case tracks its skill directory, less `evals/`, by default.
 A scenario case without `tracks=` records no version.
 
-**A fixture may be a generator.** `fixture=` takes a committed directory name or a `FixtureGenerator`, which yields `Scenario` values.
+**A fixture may be a generator.**
+`fixture=` takes a committed directory name or a `FixtureGenerator`, which yields `Scenario` values.
 A scenario is a file map, JSON-able `params`, JSON-able `expect`, and an optional task of its own.
 Its id is a readable slug plus a digest of the generator's name, version and canonical params, never a list position.
 `params` are what the scenario is, and `expect` are the grader's knobs, such as a recall threshold.
@@ -73,7 +76,8 @@ Its fingerprint is the digest of its bytes, recorded so two runs of one id on di
 `Draw` derives its seed from a sha256 digest, never `hash()`, and draws only through `random.Random.random`, whose sequence Python keeps across releases.
 The shipped generators are `Table`, `Generated`, `Promoted`, `from_dir` and `Adversarial`.
 
-**Collection expands case by scenario by cell, and stores every scenario.** A node id is `eval_x[<scenario id>/<cell id>]`.
+**Collection expands case by scenario by cell, and stores every scenario.**
+A node id is `eval_x[<scenario id>/<cell id>]`.
 Each scenario is written to `<cache>/scenarios/<suite path>/<case>/<id>/`, with `<id>.provenance.json` beside it, never inside it.
 The suite path is the suite file relative to the project root, as records name it.
 So two skills' `eval_main.py` never share a store, and the history an adversary reads is keyed the same way.
@@ -86,7 +90,8 @@ Every xdist worker collects, so generation and any oracle run once per worker an
 The store write is idempotent, staged under a process-unique name and renamed into place.
 The provenance file is written last, as the marker of a complete tree.
 
-**An adversarial generator spends a small budget where the subject already breaks.** Each sweep it yields at most `budget` scenarios in three steps.
+**An adversarial generator spends a small budget where the subject already breaks.**
+Each sweep it yields at most `budget` scenarios in three steps.
 It confirms, re-running stored past mutants that failed, worst first, up to half the budget.
 It explores, drawing new mutants of seed scenarios weighted by `(f + 1) / (n + 2)`, and never re-yields a mutant already sampled or confirmed.
 Its draws are salted with a generation, the number of its mutants already sampled, so each sweep explores somewhere new.
@@ -96,20 +101,24 @@ Its `expect` is its parent's.
 It screens, keeping a mutant only if a free `oracle` gives it a non-empty signal set new to the sweep.
 The outcomes it reads are every stored record of the case, so it is deterministic for a given history and seed.
 
-**Promotion freezes bytes, not parameters.** `python -m pytest_xharness_eval.promote` copies a stored scenario, or the scenario a failed session ran on, into `evals/fixtures/<name>/`.
+**Promotion freezes bytes, not parameters.**
+`python -m pytest_xharness_eval.promote` copies a stored scenario, or the scenario a failed session ran on, into `evals/fixtures/<name>/`.
 Its provenance goes beside it, naming the generator, params, fingerprint and the session it came from.
 From a session directory, `CacheLayout.holding` finds the cache it sits in, so the command needs no cache argument.
 `Promoted` runs every promoted fixture and refuses one whose bytes no longer match their fingerprint.
 It is `may_be_empty`, so a suite may declare its regression case before the first failure is promoted.
 
-**A seed is gated before anything spends.** `@evalcase(precheck=...)` takes a function over a `Seed`: the materialised workspace, with any treatment over it, and its scenario.
+**A seed is gated before anything spends.**
+`@evalcase(precheck=...)` takes a function over a `Seed`: the materialised workspace, with any treatment over it, and its scenario.
 It raises when the seed no longer sets up what the case is about, such as a linter fixture that no longer trips its rule.
 It runs after materialising and before the paid invoke, and a raise errors the cell as a `RunError` with nothing billed and no record written.
 Under `--dry-run` the same precheck runs on the same materialised seed, so every fixture is validated for free.
 
-**A record says why a cell did not pass.** `failure` is the first line of what the grader or harness raised, kept to 300 characters.
+**A record says why a cell did not pass.**
+`failure` is the first line of what the grader or harness raised, kept to 300 characters.
 
-**A suite's own helper modules import by bare name.** The loader puts the suite's `evals/` directory on `sys.path`, so `_helpers.py` needs no `conftest.py`.
+**A suite's own helper modules import by bare name.**
+The loader puts the suite's `evals/` directory on `sys.path`, so `_helpers.py` needs no `conftest.py`.
 
 #### Because
 
@@ -118,7 +127,8 @@ Generate it from code, name it by what made it, keep its bytes, and promote the 
 
 #### Unless
 
-The subject is a skill, and a few committed directories already cover its inputs. An adversarial search also needs an `oracle` and a history, because with neither it is a seeded random walk.
+The subject is a skill, and a few committed directories already cover its inputs.
+An adversarial search also needs an `oracle` and a history, because with neither it is a seeded random walk.
 
 ## Consequences
 

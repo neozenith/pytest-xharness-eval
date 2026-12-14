@@ -70,21 +70,25 @@ tau-bench reports pass^k, the chance that all of k tries pass, because one lucky
 
 Asking questions across runs with analyzers the suite declares, run after the sweep and again for free, over one-off scripts on `history.jsonl` that nobody reruns.
 
-**An analyzer is a checker over every sample.** A suite declares one with `@analyzer` on a function named `analyze_*`.
+**An analyzer is a checker over every sample.**
+A suite declares one with `@analyzer` on a function named `analyze_*`.
 It takes one `Analysis` and returns nothing.
 It fails by raising `AssertionError`, and each `expect_*` helper raises one carrying its evidence.
 `@analyzer(cases=[...])` narrows it to some of the suite's cases.
 
-**An analyzer sees its own suite's records.** Records are matched by the suite's path relative to the project root, the key the scenario store uses.
+**An analyzer sees its own suite's records.**
+Records are matched by the suite's path relative to the project root, the key the scenario store uses.
 Two skills' `eval_main.py` never share an analysis.
 Each finding is named `<suite path>::<analyzer>`, so two suites may each declare `analyze_cost`.
 
-**The analysis is a layer of its own.** `analyze/` sits below `emit/`, whose `CellMetrics` records it reads, and above `runtime/`.
+**The analysis is a layer of its own.**
+`analyze/` sits below `emit/`, whose `CellMetrics` records it reads, and above `runtime/`.
 A ruff `TID251` rule keeps every layer above it from naming it.
 Its nouns, `Change`, `Direction`, `Estimate`, `Comparison`, `ParetoPoint`, `Finding` and `AnalyzerSpec`, are `model/analysis.py`, so `emit/` can serialise them.
 `report/analysis.json` is `emit/analysis.py`'s `AnalysisReport`.
 
-**It runs once a sweep ends, on the controller only.** `plugin/analysis.py` implements `pytest_sessionfinish`.
+**It runs once a sweep ends, on the controller only.**
+`plugin/analysis.py` implements `pytest_sessionfinish`.
 The suites it analyses are the ones this session graded a live cell of, found from the records because the xdist controller never collects.
 An xdist worker returns at once, or it would race the controller's `analysis.json` mid-sweep.
 The analyzers see the cache's history plus this session's records, each session once.
@@ -94,7 +98,8 @@ It becomes a failed finding whose message starts `ERROR` and names the exception
 It never becomes an `INTERNALERROR`, so a paid sweep never loses its combine step to it.
 The terminal summary prints one line per finding, with a failure's message beneath it.
 
-**It reruns for free.** `uv run -m pytest_xharness_eval.analysis <cache>` runs every suite's analyzers over the stored records with nothing current.
+**It reruns for free.**
+`uv run -m pytest_xharness_eval.analysis <cache>` runs every suite's analyzers over the stored records with nothing current.
 `--suite` narrows it to named suite files, and `--seed` sets the seed every resample draws from.
 It writes `report/analysis.json` and exits 1 when an analyzer failed, so a hill-climbing loop can branch on it.
 The loop is: edit the subject, sweep the cells that matter, ask the CLI what changed.
@@ -112,7 +117,8 @@ The subject's versions are the `subject_version` values `tracks=` records, in th
 `tiers` pools a family tier across harnesses, which multiplies the samples behind each answer.
 `pareto` places each group at its pessimistic bounds, so a group earns the front with evidence.
 
-**The statistics are standard-library, seeded and conservative.** A pass rate's interval is Wilson.
+**The statistics are standard-library, seeded and conservative.**
+A pass rate's interval is Wilson.
 Any other metric is a percentile bootstrap of its kind's centre.
 A comparison is made only between matched cells, and a scenario whose bytes changed is not matched.
 Each cell is tested two-sided, by Fisher's exact test for a rate or a permutation test otherwise.
@@ -123,19 +129,23 @@ Everything else is `inconclusive`.
 An expectation never passes on zero evidence: a bound asked of no samples fails.
 Every resample takes the analysis seed, so a rerun over the same cache reaches the same numbers.
 
-**Errors are not attempts.** A sample graded `error` is left out of every pass rate an analyzer reads.
+**Errors are not attempts.**
+A sample graded `error` is left out of every pass rate an analyzer reads.
 It is counted by the error rate instead, as the report's Important Metrics count it.
 
-**An analyzer publishes what it found, pass or fail.** `Analysis.note(key, value)` stores a value on the analyzer's finding.
+**An analyzer publishes what it found, pass or fail.**
+`Analysis.note(key, value)` stores a value on the analyzer's finding.
 It converts an `Estimate` or a `Comparison` to its dict.
 A hill-climbing loop reads the front and the estimates, not just the verdict.
 
-**A cell may be sampled many times in one sweep.** `--xharness-repeat N` collects every cell N times, as node ids suffixed `#1` to `#N`.
+**A cell may be sampled many times in one sweep.**
+`--xharness-repeat N` collects every cell N times, as node ids suffixed `#1` to `#N`.
 Each repeat is another sample of the same cell, so its record keys the cell exactly as a single run does.
 At four samples per arm the smallest two-sided p-value is 0.029, and at five it is 0.008.
 Five is the least that leaves room for the correction across cells, and the option's help says so.
 
-**Two counts earlier records pinned change.** [0039](0039-the-package-listing-is-the-architecture.md) named two entry-point modules at the package root.
+**Two counts earlier records pinned change.**
+[0039](0039-the-package-listing-is-the-architecture.md) named two entry-point modules at the package root.
 There are now four: `plugin/`, `replay.py`, `promote.py` from [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md), and `analysis.py`.
 The layer list gains `analyze/` between `emit/` and `runtime/`.
 [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md) bound seven hooks in the manifest, and `pytest_sessionfinish` makes it eight.
@@ -148,7 +158,8 @@ Ask it after the sweep, over everything the cache holds, and let the answer say 
 
 #### Unless
 
-The question is about one rollout. A verifier answers that.
+The question is about one rollout.
+A verifier answers that.
 
 ## Consequences
 

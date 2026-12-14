@@ -40,7 +40,8 @@ relates_to:
 
 #### Given
 
-The sweep grew to 24 sessions across 2 skills × 2 harnesses × 4 models, and both overview consumers stopped scaling with it. `TokenAccumulationChart` draws 16 lines whose legend already overflows its card, and `SessionTable` is 24 rows of 18 columns.
+The sweep grew to 24 sessions across 2 skills × 2 harnesses × 4 models, and both overview consumers stopped scaling with it.
+`TokenAccumulationChart` draws 16 lines whose legend already overflows its card, and `SessionTable` is 24 rows of 18 columns.
 There was no way to ask "just claude" or "just this skill".
 There was no aggregate view at all.
 Every comparison between two harnesses was done by eye, across 24 rows.
@@ -68,7 +69,8 @@ Per 0031 the params are enumerated in `lib/permutations.ts` in this same change,
 
 ##### 2. `SweepOverview` owns the filtering; its children are presentational
 
-The view derives the visible `Cell[]` once and passes it down. `TokenAccumulationChart`, `SessionSummaryTable` and `SessionTable` take the cells they are given and know nothing about facets.
+The view derives the visible `Cell[]` once and passes it down.
+`TokenAccumulationChart`, `SessionSummaryTable` and `SessionTable` take the cells they are given and know nothing about facets.
 The only concession is a shared `NO_MATCH` sentence all three print when handed nothing.
 So a filtered-to-nothing overview says so three times in one voice instead of rendering three empty boxes.
 
@@ -94,7 +96,8 @@ The pass rate's denominator is the runs that carry a verdict, so an ungraded run
 
 #### Because
 
-**An interactive state that changes what the reader is looking at belongs in the URL, and a derived view names its own arithmetic.** If two views of the same data sit on one page, they group it the same way, or they are not a pair.
+**An interactive state that changes what the reader is looking at belongs in the URL, and a derived view names its own arithmetic.**
+If two views of the same data sit on one page, they group it the same way, or they are not a pair.
 
 #### Unless
 
@@ -104,7 +107,9 @@ The chart beside the summary stops drawing a mean line, so a mean row no longer 
 
 ### Pros
 
-- The three params join the deeplink matrix and the tiered sweep. `lib/facets.ts` and `lib/summary.ts` join `lib/series.ts` as pure, unit-tested derivations over `Cell[]`. `coverageShare` and the fixed-decimal formatter move into `lib/format.ts`, so the table and the summary compute one number from one place.
+- The three params join the deeplink matrix and the tiered sweep.
+  `lib/facets.ts` and `lib/summary.ts` join `lib/series.ts` as pure, unit-tested derivations over `Cell[]`.
+  `coverageShare` and the fixed-decimal formatter move into `lib/format.ts`, so the table and the summary compute one number from one place.
 - Nothing the Python side emits changes.
 
 ### Cons

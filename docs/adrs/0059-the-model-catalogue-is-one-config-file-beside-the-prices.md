@@ -42,17 +42,21 @@ The price records are already exactly that kind of data, bundled as TOML and gro
 
 One hand-edited catalogue file, `derive/prices/models.toml`, beside the price records, over a list of models on each harness class.
 
-**The catalogue is `derive/prices/models.toml`, beside the dated price records.** One table per registered harness holds `feed_provider`, the 1-hour cache-write flag, and its models.
+**The catalogue is `derive/prices/models.toml`, beside the dated price records.**
+One table per registered harness holds `feed_provider`, the 1-hour cache-write flag, and its models.
 Each model states `line`, `tier` and `released`.
 
-**`derive/catalogue.py` reads it into the domain's `Catalogue`.** It refuses an unknown harness, an unknown key, or a model missing one of its three facts.
+**`derive/catalogue.py` reads it into the domain's `Catalogue`.**
+It refuses an unknown harness, an unknown key, or a model missing one of its three facts.
 The harness classes no longer declare models, and `model/registry.py` no longer gathers them.
 
-**It is located the way the price records are.** `derive/prices/` is the one directory the plugin may find from `__file__` (ADR 0014, ADR 0050).
+**It is located the way the price records are.**
+`derive/prices/` is the one directory the plugin may find from `__file__` (ADR 0014, ADR 0050).
 The catalogue joins it rather than adding a second exception.
 The price loader now reads only `prices-*.toml` there.
 
-**The harness-level keys say how each harness appears in LiteLLM's feed.** `feed_provider` is the `litellm_provider` on its first-party rows, read by live pricing (ADR 0060) and by the curator.
+**The harness-level keys say how each harness appears in LiteLLM's feed.**
+`feed_provider` is the `litellm_provider` on its first-party rows, read by live pricing (ADR 0060) and by the curator.
 
 #### Because
 
@@ -61,7 +65,8 @@ Behaviour belongs on a class; facts about the world belong in data.
 
 #### Unless
 
-The value is behaviour, such as an effort ladder that decides which flag the CLI is passed. Behaviour belongs on the harness class.
+The value is behaviour, such as an effort ladder that decides which flag the CLI is passed.
+Behaviour belongs on the harness class.
 
 ## Consequences
 

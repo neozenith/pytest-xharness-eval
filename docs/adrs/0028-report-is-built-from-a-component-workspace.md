@@ -119,7 +119,8 @@ Hold a user-facing page to the tooling a page of that quality is built with, and
 
 #### Unless
 
-The built page has not yet reached parity with the legacy one. Until it does, `assets/report.html` stays the legacy page and `ui-promote` is not run.
+The built page has not yet reached parity with the legacy one.
+Until it does, `assets/report.html` stays the legacy page and `ui-promote` is not run.
 
 ## Consequences
 

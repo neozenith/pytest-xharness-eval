@@ -64,7 +64,8 @@ An absent or inverted reading is unknown, never zero.
 
 #### Unless
 
-Either stamp is missing or unparseable, or the end precedes the start. The interval is then unavailable with a reason, and its duration is null.
+Either stamp is missing or unparseable, or the end precedes the start.
+The interval is then unavailable with a reason, and its duration is null.
 
 ## Consequences
 

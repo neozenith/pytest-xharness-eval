@@ -7,7 +7,8 @@ Records from 0014 on were made after it became the standalone `pytest-xharness-e
 Each record is authored by hand as `NNNN-slug.md`, copied from [TEMPLATE.md](TEMPLATE.md).
 Add a row here in the same change: `make adrs-check` fails when a current record is missing from this index.
 
-- **Accepted** records hold now. An accepted argument is never rewritten; a later record supersedes it.
+- **Accepted** records hold now.
+  An accepted argument is never rewritten; a later record supersedes it.
 - **Proposed** records settle nothing until the maintainer reads and accepts them.
 - **Superseded** records live in [superseded/](superseded/) and are listed last, each with its successor.
 

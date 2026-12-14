@@ -39,15 +39,19 @@ The width goes to the metric columns, and which of those matter depends on the q
 
 A session table that scrolls sideways, with a column picker for the reader, over a table budgeted to one screen.
 
-**The session table scrolls sideways inside its card, with no pinned column.** The one-screen budget and its 1px smoke assertion are gone.
+**The session table scrolls sideways inside its card, with no pinned column.**
+The one-screen budget and its 1px smoke assertion are gone.
 
-**A column picker sits above the table.** It is a checkbox per column, with "Select all" and "Deselect all".
+**A column picker sits above the table.**
+It is a checkbox per column, with "Select all" and "Deselect all".
 `verdict` and `case` are always shown and their boxes are locked, because without them a row cannot be read.
 
-**The choice is a per-reader preference, kept in the browser.** It is stored in `localStorage` under a versioned key, and is not part of a shared link.
+**The choice is a per-reader preference, kept in the browser.**
+It is stored in `localStorage` under a versioned key, and is not part of a shared link.
 Blocked storage, or a stored value of the wrong shape, falls back to showing every column.
 
-**Width hacks that existed only for the budget are removed.** The treatment prints its full name again.
+**Width hacks that existed only for the budget are removed.**
+The treatment prints its full name again.
 
 #### Because
 

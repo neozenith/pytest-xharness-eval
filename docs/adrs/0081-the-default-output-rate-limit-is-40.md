@@ -36,7 +36,8 @@ The owner of the project decided that the apex tier stays out of default runs.
 
 A default `xharness_output_rate_limit` of 40, which keeps the apex tier out of the default matrix, over the earlier default of 50.
 
-**The default `xharness_output_rate_limit` is 40.** The comparison stays strict, so a model billing exactly $40 per million output tokens is left out.
+**The default `xharness_output_rate_limit` is 40.**
+The comparison stays strict, so a model billing exactly $40 per million output tokens is left out.
 Today that leaves out every Fable and Astra model and keeps every other catalogued model.
 
 The rest of 0058 is unchanged.
@@ -51,7 +52,8 @@ A price cut should never opt every project in.
 
 #### Unless
 
-An apex model is priced below $40 per million output tokens. Another record must then move the limit again.
+An apex model is priced below $40 per million output tokens.
+Another record must then move the limit again.
 
 ## Consequences
 

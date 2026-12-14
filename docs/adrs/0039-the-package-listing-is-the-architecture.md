@@ -86,12 +86,14 @@ Each layer depends only on the ones above it in that list, entry points last.
 The two entry-point modules stay real modules at the root because importlib resolves them.
 That placement narrates too: what the outside world calls at the top, the layers it calls through underneath.
 
-**Each `__init__` declares its layer's surface.** A layer's `__init__` is the one place its public names are listed, and reading five of them is reading the architecture.
+**Each `__init__` declares its layer's surface.**
+A layer's `__init__` is the one place its public names are listed, and reading five of them is reading the architecture.
 Submodules still import each other by full dotted path (`from pytest_xharness_eval.derive import pricing`), never through a layer's `__init__`.
 Importing the matrix reaches the harness registry.
 So a name bound in an `__init__` is not yet available to everything that loads during it.
 
-**The three inversions are resolved, not merely noted.** `now_iso` and `ms_between` are `model/clock.py`, a leaf that depends on nothing.
+**The three inversions are resolved, not merely noted.**
+`now_iso` and `ms_between` are `model/clock.py`, a leaf that depends on nothing.
 So pricing and the report stop naming the adapter toolkit for a timestamp.
 The tolerant reader for this package's own stored documents is `model/documents.py` for the same reason.
 `skillcov.annotate` takes the harness's shell vocabulary as an optional fourth argument.
@@ -102,11 +104,13 @@ And the one edge that must point up, because the registry is the only dispatch (
 It is the only module below `harness/` that names `harness`.
 `annotate` still resolves through it when the argument is omitted, which is what the pipeline and the pinned characterization call.
 
-**A fourth inversion fails the build.** The ruff `TID251` rule that has kept provider modules unreachable since 0034 is joined by three more.
+**A fourth inversion fails the build.**
+The ruff `TID251` rule that has kept provider modules unreachable since 0034 is joined by three more.
 Nothing may name `pytest_xharness_eval.harness`, `.emit` or `.runtime` except the layers above it.
 The exceptions are the per-file-ignore list in `pyproject.toml`: the two entry points, each layer itself, `model/registry.py`, and the tests.
 
-**`report.py` becomes the layer it always was.** It held four jobs at once: the `index.json` row type, the design-tokens reader, the page assembly, and the combine step.
+**`report.py` becomes the layer it always was.**
+It held four jobs at once: the `index.json` row type, the design-tokens reader, the page assembly, and the combine step.
 They are `emit/index.py`, `emit/tokens.py` and `emit/page.py` beside `emit/metrics.py`, which is the same split the microsite already has on disk.
 `pytest_xharness_eval.emit` is re-exported from the root package as `report`, which is the name `report-ui/scripts/inline.py` builds a page through.
 
@@ -122,7 +126,8 @@ It stays a real module at the root no matter how the rest is arranged.
 
 #### Unless
 
-importlib resolves the module by name from outside the package, as it does the entry points: those stay real modules at the root. A lookup that must reach the harness registry from beneath goes through `model/registry.py` alone.
+importlib resolves the module by name from outside the package, as it does the entry points: those stay real modules at the root.
+A lookup that must reach the harness registry from beneath goes through `model/registry.py` alone.
 
 ## Consequences
 

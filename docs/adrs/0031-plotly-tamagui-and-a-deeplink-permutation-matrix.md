@@ -52,14 +52,16 @@ Plotly on a Tamagui base with every state in the URL, over recharts on shadcn/ui
 
 Three moves, one per pressure.
 
-**Plotly.js draws every chart.** `plotly.js-basic-dist-min` (scatter, bar: all the page needs) through one mount point, `components/charts/Plot.tsx`.
+**Plotly.js draws every chart.**
+`plotly.js-basic-dist-min` (scatter, bar: all the page needs) through one mount point, `components/charts/Plot.tsx`.
 Layouts are built from `useChartTheme()`, which resolves the `--xh-*` custom properties to concrete values and re-resolves when the theme flips.
 So 0024's design tokens still own every colour.
 Legends are DOM (`ChartLegend`): flexbox chips that wrap instead of overflowing and toggle a trace by re-rendering it as `legendonly`.
 Series past the eight-colour token palette cycle through it with a different line dash per lap.
 This supersedes 0024's rule that a ninth session folds onto the last colour, which made nine of sixteen lines identical.
 
-**Tamagui is the base UI and animation framework.** `components/ui/*` are hand-written Tamagui components now, not shadcn output; radix and Tailwind are both gone.
+**Tamagui is the base UI and animation framework.**
+`components/ui/*` are hand-written Tamagui components now, not shadcn output; radix and Tailwind are both gone.
 Layout, chrome and interactivity are Tamagui components with props.
 The Tamagui themes hold `var(--xh-*)` references: both light and dark on purpose.
 That is because 0024's `.dark` class flip on the root already swaps the underlying values.
@@ -68,7 +70,8 @@ One trap is load-bearing: Tamagui injects its atomic classes at runtime, after t
 So chrome that must overrule it (the segmented control) is pinned with `!important`.
 Positioning on Tamagui components is set through props, never classes.
 
-**Every state deeplinks, and one Playwright test sweeps the matrix.** The URL is the single source of truth: real History-API routes as query strings.
+**Every state deeplinks, and one Playwright test sweeps the matrix.**
+The URL is the single source of truth: real History-API routes as query strings.
 It uses no fragment router; query, not path segments, because the one static file must route with zero server rewrites and over `file://`.
 `session`, `turn`, `view` keep their 0020 meanings, and these join them:
 
@@ -98,7 +101,8 @@ The jsdom smoke is replaced by `e2e/inline.spec.ts`, which opens the inline-popu
 
 #### Because
 
-The charts are the product, and recharts needed hand-rolling for what they had to do. A quality bar for every permutation is only checkable when every state has a URL and something sweeps them all in a real browser.
+The charts are the product, and recharts needed hand-rolling for what they had to do.
+A quality bar for every permutation is only checkable when every state has a URL and something sweeps them all in a real browser.
 
 #### Unless
 

@@ -73,7 +73,8 @@ A rule the records fail on adoption is switched off by name and tracked, never d
 
 #### Unless
 
-`@jpeakai/remark-lint-slopstopper` stops checking markdown structure, prose and Mermaid diagrams in one pass. The four deferrals hold only until issue 33 closes.
+`@jpeakai/remark-lint-slopstopper` stops checking markdown structure, prose and Mermaid diagrams in one pass.
+The four deferrals hold only until issue 33 closes.
 
 ## Consequences
 

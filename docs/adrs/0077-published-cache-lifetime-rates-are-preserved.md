@@ -47,7 +47,8 @@ Preserve every applicable published rate, but infer no usage category from the p
 
 #### Unless
 
-The capture protocol exposes the split of cache writes by lifetime. An adapter can then reconstruct exact mixed-lifetime billing.
+The capture protocol exposes the split of cache writes by lifetime.
+An adapter can then reconstruct exact mixed-lifetime billing.
 
 ## Consequences
 

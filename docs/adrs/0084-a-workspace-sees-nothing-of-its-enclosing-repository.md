@@ -42,15 +42,19 @@ The flags had been trusted to deliver both, and neither held.
 
 Closing each path by which a CLI discovers context outside the workspace with its own lever, over trusting the earlier flags to isolate it.
 
-**Git finds no repository above a workspace.** Every harness runs its CLI with `GIT_CEILING_DIRECTORIES` set to the workspace's parent.
+**Git finds no repository above a workspace.**
+Every harness runs its CLI with `GIT_CEILING_DIRECTORIES` set to the workspace's parent.
 Git still looks in the workspace itself, so a workspace that holds a repository keeps it.
 
-**Claude Code injects no auto memory and no git snapshot.** A Claude run sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`.
+**Claude Code injects no auto memory and no git snapshot.**
+A Claude run sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`.
 Neither is a settings level, so `--setting-sources ""` alone leaves both on.
 
-**Codex treats the workspace as the project root.** A Codex run passes `-c project_root_markers=[]`, so it reads the workspace's `AGENTS.md` alone.
+**Codex treats the workspace as the project root.**
+A Codex run passes `-c project_root_markers=[]`, so it reads the workspace's `AGENTS.md` alone.
 
-**Codex loads no skill from the host.** Codex reads `$HOME/.agents/skills` and `/etc/codex/skills` whatever its `CODEX_HOME`, and documents no switch for a whole location.
+**Codex loads no skill from the host.**
+Codex reads `$HOME/.agents/skills` and `/etc/codex/skills` whatever its `CODEX_HOME`, and documents no switch for a whole location.
 A Codex run therefore disables each skill found there by the path of its `SKILL.md`, through `-c skills.config`.
 The skill under test is copied into the private `CODEX_HOME`, so it stays on even when a host skill shares its name.
 
@@ -64,7 +68,8 @@ Each CLI discovers its context in its own way, so close each discovery path with
 
 #### Unless
 
-The CLI documents no lever for that context, as with the signed-in user's email that Claude Code attaches. It stays in a genuine log, and a log committed as a test fixture replaces it with a placeholder.
+The CLI documents no lever for that context, as with the signed-in user's email that Claude Code attaches.
+It stays in a genuine log, and a log committed as a test fixture replaces it with a placeholder.
 
 ## Consequences
 

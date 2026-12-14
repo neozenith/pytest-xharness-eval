@@ -92,7 +92,8 @@ That holds until the analysis package gains a consumer that needs it to move at 
 
 #### Unless
 
-The analysis package gains a consumer that needs it to move at its own pace. A new record then versions it separately.
+The analysis package gains a consumer that needs it to move at its own pace.
+A new record then versions it separately.
 
 ## Consequences
 

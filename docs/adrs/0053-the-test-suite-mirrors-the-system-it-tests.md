@@ -31,7 +31,8 @@ relates_to:
 #### Given
 
 ADR 0039 made the package listing the architecture: six layers, one folder each, each module one job.
-The tests did not follow. `tests/test_units.py` had grown to 3,300 lines holding the unit tests of every layer, in the order they were written.
+The tests did not follow.
+`tests/test_units.py` had grown to 3,300 lines holding the unit tests of every layer, in the order they were written.
 Its section headers were the only map, and they had drifted:
 
 - the "effort" section held matrix, layout, metrics and cell tests
@@ -49,7 +50,8 @@ So no reader could see which tests shared which setup.
 
 A test listing that mirrors the package listing, over one large test file held in the order its tests were written.
 
-**The test listing mirrors the package listing.** The tests of `src/pytest_xharness_eval/<layer>/<module>.py` live in `tests/<layer>/test_<module>.py`; a package's `__init__.py` is tested by `test_init.py`.
+**The test listing mirrors the package listing.**
+The tests of `src/pytest_xharness_eval/<layer>/<module>.py` live in `tests/<layer>/test_<module>.py`; a package's `__init__.py` is tested by `test_init.py`.
 Repository tooling under `.github/scripts/` is mirrored by `tests/scripts/`.
 Each test directory is a package, so two modules of the same name in different layers never collide.
 
@@ -58,14 +60,17 @@ Each test directory is a package, so two modules of the same name in different l
 - the characterization suite that pins the pipeline's output
 - the shape gate itself
 
-**Shared setup has one home.** A builder used by one test module lives in it.
+**Shared setup has one home.**
+A builder used by one test module lives in it.
 A builder several modules share lives in `tests/support.py`, and a shared fixture in a `conftest.py`.
 Helper modules are an explicit, short list.
 
-**A test module has a budget.** No test module exceeds 500 lines.
+**A test module has a budget.**
+No test module exceeds 500 lines.
 A module that grows past it is testing more than one thing, or repeating a block that belongs in a builder or a `parametrize`.
 
-**The shape is a test.** `tests/test_suite_shape.py` fails the build when:
+**The shape is a test.**
+`tests/test_suite_shape.py` fails the build when:
 - a test module mirrors no source module
 - one outgrows the budget
 - one has no docstring naming its subject
@@ -81,7 +86,8 @@ It has started describing the order its tests were written in.
 
 #### Unless
 
-The suite tests the whole system, as the pytester sessions and the characterization suite do. Any exception is a reviewed line in `tests/test_suite_shape.py` with its reason beside it.
+The suite tests the whole system, as the pytester sessions and the characterization suite do.
+Any exception is a reviewed line in `tests/test_suite_shape.py` with its reason beside it.
 
 ## Consequences
 

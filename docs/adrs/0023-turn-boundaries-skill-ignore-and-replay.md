@@ -55,21 +55,25 @@ A captured cell, though, already holds everything a result is derived from: its 
 
 Evidence attributed to the turn that caused it and replay from captured logs, over attribution by file order and re-running the paid matrix.
 
-**Turn boundaries.** A record belongs to the turn that caused it:
+**Turn boundaries.**
+A record belongs to the turn that caused it:
 
 - a tool result belongs to the turn whose `tool_use` it answers (matched by `tool_use_id`)
 - any other record belongs to the turn in progress
 - records before the first call belong to the first call
 
-Each turn's `records` is therefore one contiguous, monotonic line range. `results_in` is unchanged: it still names the results that entered a call's context, which are the previous turn's results.
+Each turn's `records` is therefore one contiguous, monotonic line range.
+`results_in` is unchanged: it still names the results that entered a call's context, which are the previous turn's results.
 Codex rollouts already satisfy the rule (a call's items, then its outputs, then its `token_count`).
 
-**Skill ignore.** A skill may carry a `.skillignore` at its root and a project may set `xharness_skill_ignore` in its pytest config.
+**Skill ignore.**
+A skill may carry a `.skillignore` at its root and a project may set `xharness_skill_ignore` in its pytest config.
 Both are gitignore-style globs (`**`, `*`, `?`, `{a,b}`, trailing `/` for a directory, no-slash patterns match at any depth).
 Ignored files stay in the catalogue flagged `ignored` and are excluded from every coverage denominator and from `not_loaded` / `not_run`.
 The hard exclusions of 0022 (`evals/`, `node_modules/`, caches, dotfiles) still apply first.
 
-**Replay.** `uv run -m pytest_xharness_eval.replay <captured dir>` rebuilds every `.result.json` from its log and stored envelope.
+**Replay.**
+`uv run -m pytest_xharness_eval.replay <captured dir>` rebuilds every `.result.json` from its log and stored envelope.
 It also:
 
 - re-prices with the current tables

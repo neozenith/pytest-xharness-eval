@@ -49,32 +49,38 @@ Several measures a skill is judged by were not recorded per cell at all: subagen
 
 Judging a cell by its Important Metrics, each with its own aggregates, over leading with a pass count and averaging everything else.
 
-**The Important Metrics are declared once.** `IMPORTANT_METRICS` in `model/metrics.py` names each metric, the history field it reads, an optional denominator, its kind and its unit.
+**The Important Metrics are declared once.**
+`IMPORTANT_METRICS` in `model/metrics.py` names each metric, the history field it reads, an optional denominator, its kind and its unit.
 `emit/` aggregates that list, the report renders its columns from it, and the glossary names it, so adding a metric is one edit.
 
-**A sample is one graded session of a cell.** A cell is one skill, case, harness, model, effort and treatment.
+**A sample is one graded session of a cell.**
+A cell is one skill, case, harness, model, effort and treatment.
 A session whose verdict is `pass`, `fail` or `error` is a sample of its cell.
 A dry run, or a record whose verdict this version cannot read, is not a sample.
 
-**Each metric's kind fixes its aggregates.** A spread (cost, tokens, turns, throughput, wall clock) reduces to its median and quartiles.
+**Each metric's kind fixes its aggregates.**
+A spread (cost, tokens, turns, throughput, wall clock) reduces to its median and quartiles.
 A fraction (a share of a whole, a percentage of the window) reduces to its mean, minimum and maximum.
 A rare count (subagents, compactions) reduces to its mean and the share of samples where it happened at all.
 The verdict reduces to a pass rate with its Wilson 95% interval, which is honest at every sample size.
 Every kind also reports `n`, the samples that recorded the metric.
 A sample that did not record it drops out of `n` and is never counted as zero.
 
-**Python reduces, the page renders.** `emit/samples.py` groups every stored history line into its cell and writes the result into `index.json` as `important_metrics`.
+**Python reduces, the page renders.**
+`emit/samples.py` groups every stored history line into its cell and writes the result into `index.json` as `important_metrics`.
 The page looks each cell's aggregates up by its group key and computes none.
 Every overview filter is part of that key or a property of the model, so a filter drops whole cells and never splits one.
 
-**The missing per-cell fields are recorded for both harnesses.** `compactions` counts the records of a new `compaction` category.
+**The missing per-cell fields are recorded for both harnesses.**
+`compactions` counts the records of a new `compaction` category.
 Those are Claude's `compact_boundary` system record and Codex's `compacted` record.
 `reasoning_share` divides reasoning by output tokens.
 Claude reports its thinking tokens, and both providers bill reasoning inside output.
 `subagents`, `subagent_token_share` and `subagent_cost_share` measure delegation.
 `output_tokens_per_sec_by_model` splits throughput by the model that answered each call.
 
-**The report leads with the Important Metrics.** The overview's first table is one row per cell, each metric showing its headline aggregate and every aggregate on its title.
+**The report leads with the Important Metrics.**
+The overview's first table is one row per cell, each metric showing its headline aggregate and every aggregate on its title.
 The verdict is one column among them, never the first thing read.
 
 #### Because
@@ -85,7 +91,8 @@ Reduce each measure the way its distribution deserves, and say how many samples 
 
 #### Unless
 
-Repeated runs of the same cell return the same verdict, and no measure is heavy-tailed. One run and one arithmetic mean would then describe the cell.
+Repeated runs of the same cell return the same verdict, and no measure is heavy-tailed.
+One run and one arithmetic mean would then describe the cell.
 
 ## Consequences
 

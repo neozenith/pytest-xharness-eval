@@ -49,7 +49,8 @@ relates_to:
 #### Given
 
 0039 turned the layers into folders and left the two entry points at the root, where importlib resolves them.
-`plugin.py` was then the last module in the package doing five unrelated jobs at once, at 478 lines. It did all of these:
+`plugin.py` was then the last module in the package doing five unrelated jobs at once, at 478 lines.
+It did all of these:
 
 - registered the options and ini keys
 - decided what pytest collects
@@ -72,7 +73,8 @@ It is two implementations of one idea, each correct, neither aware of the other.
 
 A `plugin` package whose `__init__` is a hook manifest, with each job in its own module, over one `plugin.py` doing five unrelated jobs.
 
-**`plugin` is a package whose `__init__` is a manifest.** Pluggy discovers a hook as an attribute of the imported plugin module.
+**`plugin` is a package whose `__init__` is a manifest.**
+Pluggy discovers a hook as an attribute of the imported plugin module.
 Importlib resolves `pytest_xharness_eval.plugin` to the package.
 So the `pytest11` entry point of 0014 is unchanged and every hook is re-exported by name from `__init__`:
 
@@ -87,7 +89,8 @@ plugin/
     summary.py    the terminal table, report.json, and the combine step
 ```
 
-**The paid step is one method, and the pragma stops there.** `CellRun` is the cell's run as a small state machine.
+**The paid step is one method, and the pragma stops there.**
+`CellRun` is the cell's run as a small state machine.
 Its steps are `materialise`, `invoke`, `store`, `grade`, `record`, and an `execute` that sequences them.
 `execute` leaves the record in the item's stash whether the grader passed or raised.
 Only `invoke` (and the five-line `execute` that calls it) carries `# pragma: no cover`.
@@ -95,17 +98,20 @@ Every other step is now exercised from captured logs in `tests/test_units.py`.
 Nothing is mocked to achieve that, which is the constraint 0002 actually imposes.
 The workspace is really copied, the grader really runs, the record is really written, and no CLI is spawned.
 
-**`report.json` is a type.** `emit/summary.py` holds `RunSummary`: the graded cells and `total_usd`, plus `cache_roots()`.
+**`report.json` is a type.**
+`emit/summary.py` holds `RunSummary`: the graded cells and `total_usd`, plus `cache_roots()`.
 `cache_roots()` is the roots this session wrote evidence into.
 It is the one place the combine step's trigger is decided and the reason a dry run stays free (0018, 0032).
 The hook decides *when* to write; the type decides *what* the file is.
 
-**One `EvalSuite` loads every suite, for both entry points.** `model/suite.py` imports an `eval_*.py` by path under a name derived from that path.
+**One `EvalSuite` loads every suite, for both entry points.**
+`model/suite.py` imports an `eval_*.py` by path under a name derived from that path.
 It registers it in `sys.modules` before executing it, and answers `cases` and `case_named(name)`.
 Collection asks it for every case; a replay asks `find_case(evals_dir, name)`.
 That skips an unimportable suite with a warning, so one broken file cannot stop the others being rebuilt (0023).
 
-**The pre-0032 migration is its own module.** `runtime/legacy.py` holds `LegacyCapture`, built only by `found_at`.
+**The pre-0032 migration is its own module.**
+`runtime/legacy.py` holds `LegacyCapture`, built only by `found_at`.
 `found_at` recognises a legacy `captured/` directory by shape and returns `None` for anything else.
 So a migration cannot be started against a cache root, and the entry point has no "is it legacy?" question left to ask twice.
 It is transitional code with a known end, and it is now deletable in one file.
@@ -126,7 +132,8 @@ What is left above is free, ordinary code that can be tested like any other.
 
 #### Unless
 
-The move would relocate uncovered paid code. The `run_*` functions that spawn each CLI stay module-level in their adapters.
+The move would relocate uncovered paid code.
+The `run_*` functions that spawn each CLI stay module-level in their adapters.
 
 ## Consequences
 
