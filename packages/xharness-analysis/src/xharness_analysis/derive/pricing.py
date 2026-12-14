@@ -291,6 +291,11 @@ class Rates:
                 f"{where}: the run billed {usage.accumulative_billed_tokens} tokens but the row prices only credits"
             )
 
+    def credit_cost(self, usage: Usage) -> float:
+        """What the credits in ``usage`` cost, 0.0 when it metered none; refuses a unit this row does not price."""
+        self.check_units(usage)
+        return usage.credits * (self.credit or 0.0)
+
     def for_request(self, usage: Usage) -> TierRates:
         """The tier one request is billed at: the long-context tier if its prompt is over the threshold."""
         return self.long_context if self.long_context and self.long_context.applies(usage) else self
@@ -377,15 +382,13 @@ class CostEstimate:
         long_calls = 0
         for calls, rates, residual in parts:
             for usage in calls:
-                rates.check_units(usage)
-                totals["credits"] += usage.credits * (rates.credit or 0.0)
+                totals["credits"] += rates.credit_cost(usage)
                 tier = rates.for_request(usage)
                 long_calls += tier is not rates
                 for key, usd in tier_costs(usage, tier).items():
                     totals[key] += usd
             if residual is not None:
-                rates.check_units(residual)
-                totals["credits"] += residual.credits * (rates.credit or 0.0)
+                totals["credits"] += rates.credit_cost(residual)
                 for key, usd in tier_costs(residual, rates).items():
                     totals[key] += usd
         return cls(

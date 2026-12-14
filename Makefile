@@ -108,6 +108,10 @@ SLOPSTOPPER := @jpeakai/remark-lint-slopstopper@0.4.0
 adrs-prose:
 	bunx $(SLOPSTOPPER) docs/adrs/*.md docs/adrs/superseded/*.md
 
+# CI gate: the agent and ticketing guides pass the same rules as the records.
+guides-prose:
+	bunx $(SLOPSTOPPER) AGENTS.md TICKETING.md
+
 # CI gate: the glossary's term map stays legible in both themes and within the complexity budget.
 glossary-diagram:
 	bunx $(SLOPSTOPPER) --mermaid-only GLOSSARY.md
@@ -144,4 +148,4 @@ clean:
 	$(MAKE) -C packages/xharness-analysis clean
 	$(MAKE) -C report-ui clean
 
-.PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs-check adrs-prose glossary-diagram
+.PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs-check adrs-prose guides-prose glossary-diagram

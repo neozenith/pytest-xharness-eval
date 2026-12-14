@@ -220,9 +220,9 @@ export interface ToolCost {
   started_at: string;
   ended_at: string;
   duration_ms: number | null;
-  issuing_cost_usd: number;
+  issuing_cost_usd: number | null;
   result_tokens: number;
-  context_cost_usd: number;
+  context_cost_usd: number | null;
   cache_rereads: number;
   trace: ToolCharge[];
 }
@@ -253,8 +253,8 @@ export interface SkillUse {
   last_at: string;
   duration_ms: number | null;
   tool_calls: number;
-  issuing_cost_usd: number;
-  context_cost_usd: number;
+  issuing_cost_usd: number | null;
+  context_cost_usd: number | null;
   cache_rereads: number;
   events: SkillEvent[];
 }

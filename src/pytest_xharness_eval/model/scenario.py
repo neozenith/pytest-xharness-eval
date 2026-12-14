@@ -314,7 +314,7 @@ class ScenarioStore:
     """A directory of scenario trees, each with its :class:`Provenance` beside it.
 
     ``<cache>/scenarios/<suite path>/<case>/`` is one (``CacheLayout.scenario_store``), and so
-    is a suite's ``evals/fixtures/`` once a failure has been promoted into it. Every reader
+    is a suite's ``evals/<skill>/fixtures/`` once a failure has been promoted into it. Every reader
     and writer of the layout goes through here, so the file names have one owner.
     """
 
