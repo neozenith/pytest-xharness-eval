@@ -50,6 +50,8 @@ jobs:
         run: make adrs-check
       - name: Records pass remark-lint-slopstopper
         run: make adrs-prose
+      - name: Ticketing guide passes remark-lint-slopstopper
+        run: make ticketing-prose
       - name: Glossary term map passes remark-lint-slopstopper
         run: make glossary-diagram
 

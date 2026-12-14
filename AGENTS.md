@@ -22,6 +22,7 @@ Run everything from the repository root.
 | Run the plugin's and the analysis package's tests, each with its own coverage gate (first runs `make prices-sync`, which curates a price snapshot only when `models.toml` lists an unpriced model, and otherwise exits offline) | `make test` | free |
 | Build a wheel | `make build` | free |
 | Check the decision records: the surface passes the pinned ADR Validate, and every record passes the pinned `remark-lint-slopstopper` (ADR 0088, ADR 0089) | `make adrs-check`, `make adrs-prose` | free |
+| Check `TICKETING.md` with the same pinned `remark-lint-slopstopper` | `make ticketing-prose` | free |
 | Check the glossary's Mermaid term map for contrast in both themes and for complexity | `make glossary-diagram` | free |
 | Curate a new dated price record from LiteLLM's feed (first-party rows of the watched families; writes only on a change; `ARGS="--dry-run"` stages under `tmp/curate-prices/`; stops on a release `models.toml` has not decided, naming it, ADR 0067) | `make prices` | free |
 | Detect whether a pricing PR is needed, without staging or writing records; an undecided release asks for a catalogue decision (ADR 0070) | `make prices-check` | free |

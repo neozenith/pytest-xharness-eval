@@ -1,7 +1,8 @@
 # Ticketing
 
 This repository tracks work in GitHub Issues at `neozenith/pytest-xharness-eval`.
-Run commands from the repository root. All `gh` commands use the account selected here.
+Run commands from the repository root.
+All `gh` commands use the account selected here.
 
 ## Who Am I
 
@@ -15,7 +16,8 @@ git config user.email
 GH_TOKEN="$(gh auth token --user neozenith)" gh api user --jq .login
 ```
 
-Stop if these identities disagree. Select the account per command, without switching the default login:
+Stop if these identities disagree.
+Select the account per command, without switching the default login:
 
 ```sh
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue list --repo neozenith/pytest-xharness-eval
@@ -30,7 +32,8 @@ Assign every issue to `neozenith`.
 | Bug | `[bug]` | `bug` |
 | Feature | `[feat]` | `enhancement` |
 
-Write the problem and acceptance criteria in a body file. Create the issue with the matching prefix and label.
+Write the problem and acceptance criteria in a body file.
+Create the issue with the matching prefix and label.
 
 ```sh
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue create --repo neozenith/pytest-xharness-eval --title "[feat] {title}" --label enhancement --assignee neozenith --body-file {body-file}
@@ -38,7 +41,8 @@ GH_TOKEN="$(gh auth token --user neozenith)" gh issue create --repo neozenith/py
 
 ### Phases
 
-GitHub milestones group issues into phases. Give every new issue a milestone; ask when the phase is unclear.
+GitHub milestones group issues into phases.
+Give every new issue a milestone; ask when the phase is unclear.
 
 | Milestone | Holds |
 |-----------|-------|
@@ -51,13 +55,15 @@ GH_TOKEN="$(gh auth token --user neozenith)" gh issue edit {issue} --repo neozen
 
 ## Deduplication
 
-Search open and closed issues before creating one. Broaden the search if the first keywords miss related work.
+Search open and closed issues before creating one.
+Broaden the search if the first keywords miss related work.
 
 ```sh
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue list --repo neozenith/pytest-xharness-eval --state all --search "{keywords} in:title,body" --json number,title,state,createdAt --limit 200
 ```
 
-The earliest issue for the same work is canonical. Report its URL instead of filing another issue.
+The earliest issue for the same work is canonical.
+Report its URL instead of filing another issue.
 Close existing later duplicates against it:
 
 ```sh
@@ -66,14 +72,20 @@ GH_TOKEN="$(gh auth token --user neozenith)" gh issue close {duplicate} --repo n
 
 Keep one tracking comment on the canonical issue, with `Duplicates: N` followed by one issue link per bullet.
 Create it on the first duplicate and edit that same comment thereafter.
-Rewrite the canonical title and body when a duplicate adds useful requirements. Preserve its scope and acceptance criteria.
-Use a thumbs-up reaction for repeat demand. Demand is the duplicate count plus total reactions.
-Matching a closed issue does not reopen it automatically. Ask whether the request is a regression or unfinished work.
+Rewrite the canonical title and body when a duplicate adds useful requirements.
+Preserve its scope and acceptance criteria.
+
+Use a thumbs-up reaction for repeat demand.
+Demand is the duplicate count plus total reactions.
+
+Matching a closed issue does not reopen it automatically.
+Ask whether the request is a regression or unfinished work.
 
 ## Relationships
 
 Use GitHub's `blocked by` and `blocking` relationships to form an acyclic dependency graph.
-Check transitive blockers before adding a link. Ask about dependencies when creating an issue if they cannot be established from the request.
+Check transitive blockers before adding a link.
+Ask about dependencies when creating an issue if they cannot be established from the request.
 
 ```sh
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue edit {issue} --repo neozenith/pytest-xharness-eval --add-blocked-by {blocker}
@@ -82,13 +94,15 @@ GH_TOKEN="$(gh auth token --user neozenith)" gh issue list --repo neozenith/pyte
 
 An issue is ready when every blocker is closed and it belongs to the earliest open phase.
 Retrieve missing linked issues and increase the limit if the listing reaches it.
-Choose ready issues in dependency order. Break ties by most open issues unblocked, bug before feature, highest demand, then lowest issue number.
+Choose ready issues in dependency order.
+Break ties by most open issues unblocked, bug before feature, highest demand, then lowest issue number.
 
 ### Pull request size
 
 The limits are in [CONTRIBUTING.md](CONTRIBUTING.md#keep-each-pull-request-reviewable).
 When a plan exceeds one, propose sub-issues under the issue, each small enough for one pull request, and ask once before filing them.
-When a branch grows past one, ask once whether to split or continue. Continuing is the maintainer's call for that branch.
+When a branch grows past one, ask once whether to split or continue.
+Continuing is the maintainer's call for that branch.
 
 File each sub-issue as [Backlog](#backlog) describes, adding its parent and blockers:
 
@@ -100,7 +114,8 @@ A parent closes when its last sub-issue closes.
 
 ## Where the Work Happens
 
-The maintainer chooses. An agent never picks worktrees on its own.
+The maintainer chooses.
+An agent never picks worktrees on its own.
 
 | The maintainer's request | Work happens |
 |--------------------------|--------------|
@@ -115,7 +130,8 @@ The maintainer chooses. An agent never picks worktrees on its own.
 ## Works In Progress (WIP)
 
 List open issues assigned to `neozenith`, draft and ready PRs authored by `neozenith`, local branches, and worktrees.
-Group by feature branch without a PR, draft PR, and open PR. List unmatched issues, branches, PRs, and worktrees separately.
+Group by feature branch without a PR, draft PR, and open PR.
+List unmatched issues, branches, PRs, and worktrees separately.
 
 ```sh
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue list --repo neozenith/pytest-xharness-eval --assignee neozenith --state open --json number,title,url --limit 200
@@ -132,7 +148,8 @@ Use `XHE` as the issue key prefix and four descriptive words, kebab-cased in pat
 | PR title | `[bug] XHE-{number} {description}` | `[feat] XHE-{number} {description}` |
 | Worktree, when asked for | `../XHE-{number}-{description}` | `../XHE-{number}-{description}` |
 
-The PR body contains `Closes #{number}`. Base every branch on fresh `origin/main`.
+The PR body contains `Closes #{number}`.
+Base every branch on fresh `origin/main`.
 Match older work through PR closing references, body links, and branch names without renaming it.
 When no open PR or active development branch remains, report ready backlog issues in dependency order and what each unblocks.
 
@@ -144,8 +161,10 @@ Once the maintainer accepts it, set its status and date, then mark and move any 
 
 ## Completed Work
 
-Judge completion against freshly fetched `origin/main`. Start every cleanup plan by updating local `main` to match it without discarding work.
-Name dirty files or local commits that prevent the update. Stop that step if a fast-forward is impossible.
+Judge completion against freshly fetched `origin/main`.
+Start every cleanup plan by updating local `main` to match it without discarding work.
+Name dirty files or local commits that prevent the update.
+Stop that step if a fast-forward is impossible.
 
 | Trigger | Issue | Branches and worktrees |
 |---------|-------|------------------------|
@@ -156,7 +175,8 @@ Name dirty files or local commits that prevent the update. Stop that step if a f
 ### Cleaning up after a merge
 
 When the maintainer asks to merge a pull request and clean up, that request approves every row above for that pull request.
-Do not ask again. Report each item removed.
+Do not ask again.
+Report each item removed.
 
 Pull requests are squash merged, so `git branch -d` always refuses the local branch.
 Delete it with `git branch -D` when both of these hold:
