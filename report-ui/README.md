@@ -35,19 +35,19 @@ The component and e2e suites need Playwright's browser once: `cd report-ui && bu
 | `src/lib/facets.ts`       | The overview's filter vocabulary: options, the AND-across / OR-within predicate, and the one `NO_MATCH` sentence (ADR 0042)                                                                                                               |
 | `src/lib/summary.ts`      | `SessionSummaryTable`'s arithmetic: one row per skill × case × harness × model, every aggregate a named mean (ADR 0042)                                                                                                                   |
 | `src/tamagui.config.ts`   | Tamagui themes whose every value is a `var(--xh-*)` reference (ADR 0031)                                                                                                                                                                  |
-| `src/components/`         | Page components named after the glossary's element ids                                                                                                                                                                                    |
+| `src/components/`         | Page components named after their element ids                                                                                                                                                                                             |
 | `src/components/ui/`      | Hand-written Tamagui components (button, card, badge, switch, tooltip, toggle-group, collapsible)                                                                                                                                         |
 | `src/components/charts/`  | Plotly charts; `Plot.tsx` is the one mount point, `plotly.ts` resolves the theme                                                                                                                                                          |
 | `src/views/`              | `SweepOverview`, `SessionView`                                                                                                                                                                                                            |
 | `src/__tests__/`          | Vitest; `render.tsx` wraps renders in the Tamagui provider                                                                                                                                                                                |
 | `e2e/matrix.spec.ts`      | The singular permutation sweep: screenshot + console + network timings per slug under `tmp/e2e/`                                                                                                                                          |
-| `e2e/inline.spec.ts`      | The inline smoke: the populated build over `file://`, glossary-id parity, zero console errors                                                                                                                                             |
+| `e2e/inline.spec.ts`      | The inline smoke: the populated build over `file://`, element-id parity, zero console errors                                                                                                                                              |
 | `scripts/inline.py`       | Populate a built page from a captured directory via `report.inline_page`                                                                                                                                                                  |
 
 ## Rules
 
 - Keep the `<!--XHARNESS_INLINE_DATA-->` marker first in `<head>`; `report.py` replaces it.
-- A new panel gets its glossary id as the element id, a glossary row, and a component, in one change.
+- A new panel gets its element id and its component in one change.
 - A new route param goes into `lib/permutations.ts` in the same change, or the e2e matrix silently stops covering it.
 - Never show `total_tokens` (billed across turns) and a context figure as one number.
 - No CDN: everything is inlined at build time so the page opens over `file://` when inline.

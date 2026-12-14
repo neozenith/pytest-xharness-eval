@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Every renderer of the record-card library wraps its output in one of these, named as the
- * glossary names it (`V.code`, `T.Bash`, `B.tool_use`, `claudeMessage`, `R.<kind>`,
+ * Every renderer of the record-card library wraps its output in one of these, named for
+ * what drew it (`V.code`, `T.Bash`, `B.tool_use`, `claudeMessage`, `R.<kind>`,
  * `RecordCard`), so the rendered HTML itself says which component drew what. Empty output
  * renders nothing, as the legacy `comp()` did. Document content styles by index.css.
  */

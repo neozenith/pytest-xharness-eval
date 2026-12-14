@@ -72,7 +72,6 @@ AGGREGATED_HISTORY_NAME = "history.jsonl"
 SUMMARY_NAME = "report.json"
 PAGE_NAME = "report.html"
 TOKENS_NAME = "report.tokens.json"
-GLOSSARY_NAME = "XHARNESS-REPORT-GLOSSARY.md"
 # What the suites' analyzers concluded over the whole history (ADR 0075).
 ANALYSIS_NAME = "analysis.json"
 
@@ -347,11 +346,6 @@ class CacheLayout:
     def tokens(self) -> Path:
         """``report/report.tokens.json``: the design tokens the page is themed with."""
         return self.report / TOKENS_NAME
-
-    @property
-    def glossary(self) -> Path:
-        """``report/XHARNESS-REPORT-GLOSSARY.md``: the names of everything on the page."""
-        return self.report / GLOSSARY_NAME
 
     @property
     def analysis(self) -> Path:

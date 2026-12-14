@@ -11,7 +11,7 @@ interface Props {
 
 const valueOf = (k: Call, key: string): number => k.usage[key as keyof Usage] ?? 0;
 
-/** The four billing tiers stacked, per turn or at each turn's measuring line (glossary: `TurnTiersChart`). */
+/** The four billing tiers stacked, per turn or at each turn's measuring line. */
 export function TurnTiersChart({ result, lines, mode }: Props) {
   const theme = useChartTheme();
   // The legacy tier order, coloured by the fixed series order of the design tokens.

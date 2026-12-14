@@ -1,7 +1,7 @@
 /**
  * The inline smoke (`make ui-smoke`): the built page, populated the way
  * `report.py --inline` populates it, opened over `file://` in a real browser. Proves the
- * bundle boots with zero network, the data binds, and every element id the glossary names
+ * bundle boots with zero network, the data binds, and every named element id
  * is on the page once a session is open. Set `XH_INLINE_HTML` to the populated page
  * (scripts/inline.py writes it); without it this spec skips so `bun run e2e` can run the
  * matrix alone.
@@ -12,8 +12,8 @@ import { collectConsole, OUT_ROOT, settle, writeArtifacts } from "./helpers";
 
 const INLINE = process.env.XH_INLINE_HTML;
 
-/** Every element id the glossary names must be on the page once a session is open. */
-const GLOSSARY_IDS = [
+/** Every element id that must be on the page once a session is open. */
+const ELEMENT_IDS = [
   "ReportHeader",
   "NavSidebar",
   "NavToggle",
@@ -58,15 +58,15 @@ test("inline page boots over file:// and binds the captured data", async ({ page
   const sid = await rows.first().getAttribute("data-sid");
   expect(sid).toBeTruthy();
 
-  // Open the first session and check the glossary parity list.
+  // Open the first session and check the element-id parity list.
   await page.goto(`${url}?session=${sid}`, { waitUntil: "load" });
   await settle(page);
   const missing: string[] = [];
-  for (const id of GLOSSARY_IDS) {
+  for (const id of ELEMENT_IDS) {
     if ((await page.locator(`#${id}`).count()) === 0) missing.push(id);
   }
-  expect(missing, "glossary element ids missing from an open session").toEqual([]);
-  // `ReportTitleEffort` is the one conditional glossary id: present exactly when the open cell
+  expect(missing, "element ids missing from an open session").toEqual([]);
+  // `ReportTitleEffort` is the one conditional element id: present exactly when the open cell
   // was sent a rung (ADR 0049), so it is checked against the data rather than listed above.
   const effort = await page.evaluate(
     (id) =>
@@ -95,7 +95,7 @@ test("inline page boots over file:// and binds the captured data", async ({ page
   expect(await page.locator("[data-el='RecordCard']").count()).toBeGreaterThan(0);
 
   // Back on the overview the accumulation chart mounts again, with the filter control and the
-  // summary the glossary says sit beside it. (The `GLOSSARY_IDS` parity list is checked with a
+  // summary beside it. (The `ELEMENT_IDS` parity list is checked with a
   // session open, so the overview's own ids are asserted here instead.)
   await page.goto(`${url}`, { waitUntil: "load" });
   await settle(page);

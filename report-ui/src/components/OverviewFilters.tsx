@@ -1,5 +1,5 @@
 /**
- * The one global filter on the overview (glossary: `OverviewFilters`, ADR 0042): six facets —
+ * The one global filter on the overview (ADR 0042): six facets —
  * skill, harness, model, effort, treatment, family tier (ADR 0057) — held in the URL and rippling through the `TokenAccumulationChart`, the
  * `SessionSummaryTable` and the `SessionTable`.
  *

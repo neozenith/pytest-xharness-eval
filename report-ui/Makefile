@@ -42,7 +42,7 @@ build: node_modules
 
 # Build, inject a captured directory the way `report.py --inline` does, and open the result
 # over file:// in a real headless browser: proves the bundle boots with zero network, the
-# data binds, and every glossary element id is present (e2e/inline.spec.ts).
+# data binds, and every named element id is present (e2e/inline.spec.ts).
 smoke: build
 	@test -n "$(CAPTURED)" || { echo "usage: make -C report-ui smoke CAPTURED=<project>/.xharness_eval_cache"; exit 1; }
 	uv run scripts/inline.py $(abspath $(CAPTURED)) dist/index.html dist/inline.html

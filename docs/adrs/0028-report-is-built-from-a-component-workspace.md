@@ -43,7 +43,7 @@ relates_to:
 - the theme plumbing
 
 Plotly and highlight.js were pulled from a CDN at view time.
-It works, and 0021's named ids and glossary keep it legible.
+It works, and 0021's named ids keep it legible.
 But every change is made:
 
 - without types
@@ -88,8 +88,8 @@ Three contracts from the first microsite are kept, so `report.py` does not chang
   - `report.tokens.json`
 - the `#session/<id>[/turn/<n>]` hash routes
 
-The element ids and names of 0021's glossary are the component names: `SessionTable` is `<SessionTable>`.
-A new panel gets its id, its glossary row and its component in the same change.
+The element ids and names of 0021 are the component names: `SessionTable` is `<SessionTable>`.
+A new panel gets its id and its component in the same change.
 
 Design tokens theme shadcn.
 `applyTokens` writes every token as an `--xh-*` custom property at runtime.

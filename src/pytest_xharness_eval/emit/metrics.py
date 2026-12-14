@@ -11,7 +11,7 @@ is serialised by execnet, which handles builtins only (ADR 0016), so :meth:`Cell
 is called at the ``pytest_runtest_makereport`` hook and :meth:`CellMetrics.from_dict` on the
 controller side. Everywhere else the record travels as this type.
 
-Metric vocabulary (ADR 0021; the report glossary carries the same names):
+Metric vocabulary (ADR 0021):
 
 * ``estimated_cost_usd``: this plugin's price-table estimate; ``rates_applied``
   records the per-tier rates, the row and the file they came from.

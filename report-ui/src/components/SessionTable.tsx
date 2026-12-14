@@ -25,8 +25,8 @@ interface Column {
   key: SortKey;
   /**
    * The canonical field name. It is the tooltip's first line and the header button's
-   * accessible name, so an abbreviated `label` never costs the reader (or a screen reader,
-   * or the glossary) the name the JSON actually uses.
+   * accessible name, so an abbreviated `label` never costs the reader (or a screen reader)
+   * the name the JSON actually uses.
    */
   name: string;
   /** What the header prints: the shortest form that still reads at 11px. */

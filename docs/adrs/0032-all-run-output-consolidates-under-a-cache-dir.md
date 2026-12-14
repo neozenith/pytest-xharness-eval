@@ -64,7 +64,7 @@ One git-ignored root, resolved against the pytest rootdir through the new `xharn
   report/
     report.json                            # the last run's summary
     history.jsonl                          # aggregated from results/**/history.json
-    index.json, report.html, report.tokens.json, XHARNESS-REPORT-GLOSSARY.md
+    index.json, report.html, report.tokens.json
 ```
 
 - **Suffix convention.**

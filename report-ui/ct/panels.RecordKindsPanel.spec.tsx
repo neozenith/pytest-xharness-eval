@@ -107,7 +107,7 @@ for (const [name, kinds] of [
   });
 }
 
-test("the heading carries the glossary name", async ({ mount }) => {
+test("the heading carries the component name", async ({ mount }) => {
   const c = await mount(<RecordKindsPanel recordKinds={{ "claude/system": 1 }} />);
   await expect(c.getByText("Record kinds in this session")).toBeVisible();
   await expect(c.locator('.el[data-el="RecordKindsPanel"]')).toHaveText("RecordKindsPanel");

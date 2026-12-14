@@ -198,7 +198,7 @@ function SubagentSpan({ s }: { s: Subagent }) {
 /**
  * The parallel threads a turn spawned, rendered beneath it: each subagent's own per-call
  * ledger, indented and bordered in the waterfall's `sub` colour so the band reads as a
- * fork off the primary thread (glossary: `SubagentBand`).
+ * fork off the primary thread.
  */
 function SubagentBand({ result, subs, unattributed = false }: { result: RunResult; subs: Subagent[]; unattributed?: boolean }) {
   return (

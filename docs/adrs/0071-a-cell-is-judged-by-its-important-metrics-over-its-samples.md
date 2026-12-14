@@ -51,7 +51,7 @@ Judging a cell by its Important Metrics, each with its own aggregates, over lead
 
 **The Important Metrics are declared once.**
 `IMPORTANT_METRICS` in `model/metrics.py` names each metric, the history field it reads, an optional denominator, its kind and its unit.
-`emit/` aggregates that list, the report renders its columns from it, and the glossary names it, so adding a metric is one edit.
+`emit/` aggregates that list and the report renders its columns from it, so adding a metric is one edit.
 
 **A sample is one graded session of a cell.**
 A cell is one each of:

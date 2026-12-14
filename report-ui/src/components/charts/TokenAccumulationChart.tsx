@@ -45,7 +45,7 @@ const envelope = (color: string): string => {
 /**
  * `accumulative_billed_tokens` accumulating per turn, aggregated across runs: one mean line
  * per suite × harness × model × effort rung × treatment, with a min–max envelope when the group holds more than one
- * run (glossary: `TokenAccumulationChart`).
+ * run.
  */
 export function TokenAccumulationChart({ cells, results }: Props) {
   const theme = useChartTheme();

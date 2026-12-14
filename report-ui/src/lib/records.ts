@@ -2,7 +2,7 @@
  * The catalogue of session-log record kinds: a mirror of `pytest_xharness_eval/records.py`
  * (ADR 0022, ADR 0024). Every log line is a record; `classify` maps it to a *kind*
  * (`harness/type[/subtype]`) and every kind belongs to a *category* that says what sort of
- * information it carries. The glossary's "Record kinds" table is the contract; an unseen
+ * information it carries. `records.py` is the contract; an unseen
  * shape classifies as `<harness>/unknown` rather than failing.
  */
 
@@ -101,7 +101,7 @@ export const KINDS: Record<string, string> = {
 };
 
 /**
- * Human names for the categories, as the glossary and the RecordKindsPanel show them.
+ * Human names for the categories, as the RecordKindsPanel shows them.
  * `records.py` carries no such table; this is the page's own wording.
  */
 export const NICE: Record<string, string> = {

@@ -137,7 +137,7 @@ There it travels as a flat mapping of builtins.
 - Every serialised contract is unchanged, and that is checked rather than claimed.
   `tests/test_characterization.py` pins the whole `RunResult` of a rich capture per dialect.
   It also pins that a replay reproduces the live result from the captured directory alone.
-  Both goldens are byte-identical across this change, so `report.py`, `report-ui/src/lib/types.ts` and the glossary stay valid.
+  Both goldens are byte-identical across this change, so `report.py` and `report-ui/src/lib/types.ts` stay valid.
 - `history.metrics_of` reads attributes instead of `.get()`-ing keys, but still emits a flat mapping of builtins.
   That record travels to the xdist controller on `TestReport.user_properties`, which serialises builtins only (0016).
   The dict boundary is deliberate and now stated where it is crossed.

@@ -1,6 +1,6 @@
 /**
- * The Important Metrics of exactly the runs `SessionTable` lists (glossary: `SessionSummaryTable`,
- * ADR 0042, ADR 0071): one row per skill × case × harness × model × effort × treatment — one cell
+ * The Important Metrics of exactly the runs `SessionTable` lists (ADR 0042,
+ * ADR 0071): one row per skill × case × harness × model × effort × treatment — one cell
  * of the experiment, and one line of the `TokenAccumulationChart` — so the overview leads with how
  * each cell performed across its samples rather than with a pass count.
  *

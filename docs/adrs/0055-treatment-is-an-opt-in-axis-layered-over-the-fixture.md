@@ -136,7 +136,7 @@ The change under test is a `.claude/settings.json`, such as a hook.
   - `history.json`
   - `report/index.json`
 
-  It is mirrored in `report-ui/src/lib/types.ts` and the shipped glossary.
+  It is mirrored in `report-ui/src/lib/types.ts`.
   The characterization goldens move by that key alone, `"treatment": null`, and no measured value in them changes.
   That is the evidence that this adds a coordinate rather than redistributing one.
 - The report groups a control and its treated twin as two rows of the same case and model.

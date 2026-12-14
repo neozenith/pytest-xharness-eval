@@ -35,7 +35,7 @@ interface Props {
   route: SessionRoute;
 }
 
-/** One captured session: metadata, the per-turn charts, the panels, the turn table and its records (glossary: `SessionView`). */
+/** One captured session: metadata, the per-turn charts, the panels, the turn table and its records. */
 /** Said where a capture predates an Important Metric (ADR 0071): replaying it recovers the figure. */
 const NOT_RECORDED = "not recorded on this capture; replay to recover it (ADR 0071)";
 

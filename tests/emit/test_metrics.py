@@ -176,8 +176,8 @@ def test_a_metrics_record_survives_a_partial_or_foreign_document(tmp_path: Path)
 
 
 # Every key of ``history.json``, spelled out. ``report-ui/src/lib/types.ts`` mirrors this
-# set, and so does the glossary's metric table: a field added, renamed or dropped without
-# the same edit there is a silently broken page, which is what this list exists to catch.
+# set: a field added, renamed or dropped without the same edit there is a silently
+# broken page, which is what this list exists to catch.
 HISTORY_KEYS = [
     "accumulative_billed_tokens",
     "api_duration_ms",

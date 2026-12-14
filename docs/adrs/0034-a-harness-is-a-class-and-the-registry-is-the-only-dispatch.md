@@ -140,7 +140,7 @@ The rule is then deleted rather than left to mislead.
 - Extraction made previously unreachable code testable.
   The evidence-capture and metrics-record steps used to sit inside `plugin.EvalItem._run_live`, behind the `pragma: no cover` that the paid CLI call requires.
   In `pipeline.py` they are ordinary functions, tested without invoking anything.
-- `report.py` and the report UI are untouched, so `report-ui/src/lib/types.ts` and the glossary stay valid.
+- `report.py` and the report UI are untouched, so `report-ui/src/lib/types.ts` stays valid.
   No key of these changes:
   - `result.json`
   - `index.json`

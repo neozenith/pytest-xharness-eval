@@ -1,4 +1,4 @@
-/** The panel frame every chart shares: the glossary id on the root, the name beside the heading, an optional note. */
+/** The panel frame every chart shares: the element id on the root, the name beside the heading, an optional note. */
 import { styled, Text, View, YStack } from "tamagui";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { El } from "@/components/El";

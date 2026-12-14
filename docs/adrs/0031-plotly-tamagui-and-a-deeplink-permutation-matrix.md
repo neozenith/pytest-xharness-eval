@@ -109,7 +109,7 @@ The singular `e2e/matrix.spec.ts` full-loads each permutation in a real browser 
 It saves screenshot, console transcript and network timings under `tmp/e2e/matrix/<slug>/`.
 That is the shared, precise language for "this exact state is broken".
 
-The jsdom smoke is replaced by `e2e/inline.spec.ts`, which opens the inline-populated build over `file://` and checks the glossary-id parity list in a real browser.
+The jsdom smoke is replaced by `e2e/inline.spec.ts`, which opens the inline-populated build over `file://` and checks the element-id parity list in a real browser.
 
 #### Because
 

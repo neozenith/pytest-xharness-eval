@@ -11,7 +11,7 @@ interface Props {
 
 const valueOf = (k: Call, key: string): number => (key === "thinking" ? k.usage.reasoning_tokens : visibleOutput(k));
 
-/** Thinking and visible output stacked, per turn or at each turn's measuring line (glossary: `OutputPerTurnChart`). */
+/** Thinking and visible output stacked, per turn or at each turn's measuring line. */
 export function OutputPerTurnChart({ result, lines, mode }: Props) {
   const theme = useChartTheme();
   const series = [

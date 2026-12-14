@@ -59,7 +59,6 @@ These all use the one name:
 - `index.json`
 - the verbose status word
 - both report pages
-- the glossary
 
 The per-call prompt size keeps its name, `context_tokens`, and its headline `peak_context_tokens`.
 

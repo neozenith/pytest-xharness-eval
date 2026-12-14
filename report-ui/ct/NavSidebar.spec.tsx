@@ -54,7 +54,7 @@ const armLabels = async (page: Page, harness = "claude"): Promise<string[]> => {
 };
 
 test.describe("rendering", () => {
-  test("header, glossary name, Overview link active on the overview", async ({ mount, page }) => {
+  test("header, component name, Overview link active on the overview", async ({ mount, page }) => {
     await mount(<NavSidebar index={index()} route={OVERVIEW} />);
     await expect(sidebar(page)).toHaveAttribute("data-el", "NavSidebar");
     await expect(sidebar(page)).toHaveAttribute("data-state", "open");

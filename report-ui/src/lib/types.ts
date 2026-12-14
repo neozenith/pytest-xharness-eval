@@ -1,7 +1,7 @@
 /**
  * The shapes `report.py`, `history.py` and `runresult.py` write. Names are the JSON keys
  * (ADR 0021: a metric name carries its unit and its source); keep them in step with the
- * glossary, not with what reads nicely in TypeScript.
+ * Python that writes them, not with what reads nicely in TypeScript.
  */
 
 /**

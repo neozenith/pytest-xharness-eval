@@ -167,7 +167,7 @@ Or the word only narrows a sweep through `--effort`, where nothing is about to b
   - `history.json`
   - `report/index.json`
 
-  It is mirrored in `report-ui/src/lib/types.ts` and the shipped glossary.
+  It is mirrored in `report-ui/src/lib/types.ts`.
   The characterization goldens move by that key alone and no measured value in them changes.
   That is the evidence that this adds a coordinate rather than redistributing one.
 - `--effort` narrows a sweep the way `--harness` and `--model` do, and matches the *resolved* rung.

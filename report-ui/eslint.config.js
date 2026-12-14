@@ -13,7 +13,7 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks, "react-refresh": reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // The page's components export their glossary-named helpers beside them on purpose
+      // The page's components export their named helpers beside them on purpose
       // (ADR 0021 names); the rule only guards HMR granularity, which does not matter here.
       "react-refresh/only-export-components": "off",
     },

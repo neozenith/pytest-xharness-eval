@@ -1,5 +1,5 @@
 /**
- * The session-log records of one turn (glossary: `TurnRawRecords`): a heading with the
+ * The session-log records of one turn: a heading with the
  * turn's line ranges and its measured context, then one `RecordCard` per log line. A call
  * record is annotated with its own context (`ctx 7.2%`); a tool result with the next turn's
  * prompt it became part of (`→ t4 7.5%`).

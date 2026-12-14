@@ -10,7 +10,7 @@ interface Props {
   onChange: (mode: AxisMode) => void;
 }
 
-/** The x-axis of the four per-turn charts: per turn, or per session-log line (glossary: `ChartAxisToggle`). */
+/** The x-axis of the four per-turn charts: per turn, or per session-log line. */
 export function ChartAxisToggle({ mode, onChange }: Props) {
   return (
     <XStack

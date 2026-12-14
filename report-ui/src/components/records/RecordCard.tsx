@@ -1,5 +1,5 @@
 /**
- * One session-log line as a card (glossary: `RecordCard`): a header with the
+ * One session-log line as a card: a header with the
  * category-coloured kind pill, `L<line>`, the record's timestamp, its size, the context
  * annotation and a `raw`/`nice` flip; a body that is either the rendered view or the raw JSON.
  *
