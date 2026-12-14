@@ -51,7 +51,7 @@ was the report's mistake, now fixed.
 
 | Term | Meaning here |
 |------|--------------|
-| **call** / **turn** | one request to the model API and its response. The plugin's `turns` counts these (Claude: distinct `message.id`; Codex: `token_count` events). Kiro's log has no per-request usage, so there one call is one metered prompt turn (`usage_summary`). The CLI's own "turn" (a user message and everything until the agent stops) is `reported_turns`. |
+| **call** / **turn** | one request to the model API and its response. The plugin's `turns` counts these (Claude: distinct `message.id`; Codex: `token_count` events). Kiro's log meters each request's credits (`creditSplit`); on a log without that record, one call is one metered prompt turn (`usage_summary`) (ADR 0090). The CLI's own "turn" (a user message and everything until the agent stops) is `reported_turns`. |
 | **prompt** of a call | everything sent in that request: system prompt, tool definitions, every earlier message including tool results, and the new message. |
 | **context window** | the maximum tokens a single call may hold: its prompt plus what it generates. Reported by the harness per model (Claude: `modelUsage[<model>].contextWindow`; Codex: `model_context_window`). |
 | **billed tokens** | what the provider charges for, in tiers with different prices. |
@@ -133,7 +133,10 @@ Kiro CLI's V3 session log closes each prompt turn with a `usage_summary` record.
 It carries `promptTurnSummaries[].usage` in the unit `credit`, the turn's `requestIds` and its elapsed time.
 No record carries a provider token count: Kiro sends per-request tokens to telemetry only.
 The server applies each model's credit multiplier (`kiro-cli chat --list-models -f json`, `rate_multiplier`) before it reports a turn's credits.
-So the plugin records `usage.credits` per turn, leaves every token tier `0`, and prices credits at the row's `credit` rate in USD per credit (ADR 0078).
+On 3.10.2 the log also writes a `session_metadata` record keyed `creditSplit` after every model request; 3.2.1 wrote none.
+Its running totals are `main` (the session's own requests), `delegated` (its subagents') and `auxiliary` (the CLI's helper requests).
+The first two sum to the turn's `usage_summary`, and the fold stops if they do not; `auxiliary` is outside it, so it is not billed to the run.
+So the plugin records `usage.credits` per request, or per prompt turn on an older log (ADR 0090). It leaves every token tier `0` and prices credits at the row's `credit` rate in USD per credit (ADR 0078).
 It never estimates tokens from characters, context percentages or credits.
 
 ### Short-context and long-context pricing

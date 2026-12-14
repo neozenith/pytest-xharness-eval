@@ -291,12 +291,32 @@ class _Ledger:
             self._executed = []
 
 
+def replayed_lines(records: Numbered) -> frozenset[int]:
+    """The lines a forked rollout copied from its parent, before its own history starts.
+
+    A thread spawned with its parent's history (``fork_turns``) writes that history again, with
+    the parent's ``call_id``s, and its ``session_meta`` states the ``ordinal`` its own records
+    start at. Read off codex-cli 0.177.4; a rollout that states none replays nothing known.
+    """
+    meta = next((rec.get("payload") or {} for _, rec in records if rec.get("type") == "session_meta"), {})
+    start = meta.get("subagent_history_start_ordinal")
+    if start is None:
+        return frozenset()
+    unnumbered = next((line for line, rec in records if "ordinal" not in rec), None)
+    if unnumbered is not None:
+        raise RunError(f"a forked rollout starts its own history at ordinal {start}, but line {unnumbered} has none")
+    return frozenset(line for line, rec in records if int(rec["ordinal"]) < int(start))
+
+
 def fold(records: Numbered) -> tuple[str, str, _Ledger]:
     """Fold one rollout's records into a ledger; returns (session id, model, ledger).
 
     The session id is the first ``session_meta``'s: a forked rollout writes its own and then
-    replays its parent's, and the later one names the parent (ADR 0072).
+    replays its parent's, and the later one names the parent (ADR 0072). What it replays is the
+    parent's work, already in the parent's ledger, so it adds no tool, text or timing here: those
+    lines join the fork's first call as the context it was given.
     """
+    replayed = replayed_lines(records)
     session_id: str | None = None
     model = ""
     ledger = _Ledger()
@@ -308,6 +328,8 @@ def fold(records: Numbered) -> tuple[str, str, _Ledger]:
             session_id = str(payload.get("id") or "")
         elif rtype == "turn_context":
             model = str(payload.get("model") or model)
+        elif line in replayed:
+            continue
         elif rtype == "response_item":
             ledger.response_item(payload, str(rec.get("timestamp") or ""))
         elif rtype == "event_msg":
@@ -382,7 +404,10 @@ def spawns_in(thread: str, own_id: str, records: Numbered, calls: list[Call], wh
     """
     spawns: list[threads.Spawn] = []
     direct: dict[str, int] = {}  # call_id -> the line of the spawn call
+    replayed = replayed_lines(records)
     for line, rec in records:
+        if line in replayed:  # its parent's spawns, linked from the parent's own rollout
+            continue
         payload = rec.get("payload") or {}
         item = payload.get("item") or {}
         if (

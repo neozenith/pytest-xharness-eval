@@ -9,11 +9,9 @@ isolation, as for Codex (ADR 0005): ``KIRO_HOME`` points at a private per-run di
 exactly one session can then exist under it. Authentication lives outside ``KIRO_HOME`` (the
 desktop login's store, or ``KIRO_API_KEY``), so nothing needs seeding but the skill.
 
-Kiro bills credits, not tokens (ADR 0078). Each prompt turn closes with a ``usage_summary``
-whose ``promptTurnSummaries[].usage`` is the turn's credits, subagents' work included, and no
-record carries a provider token count. So one :class:`Call` is folded per metered turn, its
-usage is credits alone, and a subagent's ledger meters nothing of its own: its work is already
-inside the turn that spawned it.
+Kiro bills credits, not tokens (ADR 0078). Its session log meters them per model request on
+3.10.2, and per prompt turn on older releases; the analysis package's ``dialect/kiro.py`` folds both
+(ADR 0090).
 
 The log names neither its own session id nor a concrete model (``reasoningModelId`` is the
 router's ``qdev::auto``). Both come from ``session.json`` at run time and from the stored
@@ -22,6 +20,7 @@ router's ``qdev::auto``). Both come from ``session.json`` at run time and from t
 Verified against kiro-cli 3.1.0: interactive V3 sessions, the CLI's help and bundle, and a paid
 headless smoke run on claude-haiku-5.5 and claude-opus-5.5 (the session landed under the private
 home, `session.json` named the requested model, and the skill loaded through `disclose_context`).
+A paid run on 3.10.2 loaded the skill through `load_resource` instead.
 """
 
 from __future__ import annotations
