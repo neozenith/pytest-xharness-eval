@@ -4,9 +4,9 @@ schemaVersion: 2
 title: ADRs are authored as data, and the argument travels verbatim
 group: docs
 tags: [docs]
-status: accepted
+status: superseded
 accepted_on: 2026-08-31
-last_changed_on: 2026-08-31
+last_changed_on: 2026-12-14
 relates_to:
   - relation: extended_by
     target: ADR-0054
@@ -14,17 +14,21 @@ relates_to:
   - relation: extends
     target: ADR-0032
     note: the record's status line says "refines"
+  - relation: superseded_by
+    target: ADR-0088
+    note: which makes the markdown the authored record and retires its generated twin
 ---
 
 # ADR-0047: ADRs are authored as data, and the argument travels verbatim
 
 ## Relates to
 
-- Refines [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (generated output has one owner).
+- Superseded by [0088](../0088-records-are-authored-as-markdown.md) on 2026-12-14, which makes the markdown the authored record and retires its generated twin.
+- Refines [0032](../0032-all-run-output-consolidates-under-a-cache-dir.md) (generated output has one owner).
   Structural only: no record's argument changes.
   Every id, slug, anchor and inbound citation still resolves.
   Each generated `.md` is byte-identical to the file it replaced from its `# NNNN:` heading down.
-- Refined by [0054](superseded/0054-decision-records-pass-the-prose-gates.md): a record's shape may change to pass the prose gates, its argument unchanged.
+- Refined by [0054](0054-decision-records-pass-the-prose-gates.md): a record's shape may change to pass the prose gates, its argument unchanged.
 
 ## Decision
 

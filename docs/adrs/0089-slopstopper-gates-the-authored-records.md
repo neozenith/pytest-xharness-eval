@@ -4,8 +4,8 @@ schemaVersion: 2
 title: remark-lint-slopstopper gates the authored records, four rules deferred to issue 33
 description: The prose gate reads the authored markdown directly
 tags: [docs]
-status: proposed
-accepted_on:
+status: accepted
+accepted_on: 2026-12-14
 enforced_in:
   - make adrs-prose
 ---
@@ -14,8 +14,8 @@ enforced_in:
 
 ## Relates to
 
-- Extends ADR-0088-records-are-authored-as-markdown
-- Once accepted, supersedes ADR-0085-decision-records-pass-remark-lint-slopstopper
+- Extends [0088](0088-records-are-authored-as-markdown.md)
+- Supersedes [0085](superseded/0085-decision-records-pass-remark-lint-slopstopper.md)
 
 ## Decision
 

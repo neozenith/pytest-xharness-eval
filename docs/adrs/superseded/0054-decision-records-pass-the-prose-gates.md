@@ -20,9 +20,9 @@ relates_to:
 
 ## Relates to
 
-- Superseded by [0085](../0085-decision-records-pass-remark-lint-slopstopper.md) on 2026-12-09, which keeps its shape rule and changes the gate's tool.
+- Superseded by [0085](0085-decision-records-pass-remark-lint-slopstopper.md) on 2026-12-09, which keeps its shape rule and changes the gate's tool.
   Accepted 2026-09-29.
-- Refines [0047](../0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) (ADRs are authored as data), whose argument still travels verbatim in substance.
+- Refines [0047](0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) (ADRs are authored as data), whose argument still travels verbatim in substance.
   The words of an accepted record may now be reshaped to pass the prose gates, with every claim unchanged.
 
 ## Decision

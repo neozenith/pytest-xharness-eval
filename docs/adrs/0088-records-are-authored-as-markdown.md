@@ -4,8 +4,8 @@ schemaVersion: 2
 title: Decision records are authored as markdown, one file each, with no generated twin
 description: Plain files layout for docs/adrs, checked by ADR Validate
 tags: [docs]
-status: proposed
-accepted_on:
+status: accepted
+accepted_on: 2026-12-14
 enforced_in:
   - make adrs-check
 ---
@@ -14,7 +14,7 @@ enforced_in:
 
 ## Relates to
 
-- Once accepted, supersedes ADR-0047-adrs-are-authored-as-data-and-their-markdown-is-generated
+- Supersedes [0047](superseded/0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md)
 
 ## Decision
 

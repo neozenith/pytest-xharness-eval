@@ -4,20 +4,24 @@ schemaVersion: 2
 title: Decision records pass remark-lint-slopstopper, four rules deferred to issue 33
 group: docs
 tags: [docs]
-status: accepted
+status: superseded
 accepted_on: 2026-12-09
-last_changed_on: 2026-12-09
+last_changed_on: 2026-12-14
 relates_to:
   - relation: supersedes
     target: ADR-0054
     note: the record's status line says "supersedes"
+  - relation: superseded_by
+    target: ADR-0089
+    note: which keeps its linter and shape rule and lints the authored records
 ---
 
 # ADR-0085: Decision records pass remark-lint-slopstopper, four rules deferred to issue 33
 
 ## Relates to
 
-- Supersedes [0054](superseded/0054-decision-records-pass-the-prose-gates.md) (decision records pass the prose gates).
+- Superseded by [0089](../0089-slopstopper-gates-the-authored-records.md) on 2026-12-14, which keeps its linter and shape rule and lints the authored records.
+- Supersedes [0054](0054-decision-records-pass-the-prose-gates.md) (decision records pass the prose gates).
   Its shape rule carries forward unchanged; only the gate's tool changes.
   Enforced by `make adrs-prose` in CI.
 

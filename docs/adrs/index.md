@@ -61,7 +61,6 @@ A record's own status line and `relates_to` field say what it refines or superse
 | [0044](0044-a-skill-is-invoked-the-way-its-user-invokes-it.md) | A skill is invoked the way its user invokes it, in each harness's own syntax | harness | accepted |
 | [0045](0045-the-verifiers-ship-with-the-plugin.md) | The verifiers ship with the plugin, and a rollout has one documented surface | grading | accepted |
 | [0046](0046-a-golden-is-compared-facet-by-facet-within-a-declared-tolerance.md) | A golden is compared facet by facet, and every facet declares its tolerance | grading | accepted |
-| [0047](0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) | ADRs are authored as data, and the argument travels verbatim | docs | accepted |
 | [0048](0048-coverage-reads-the-command-the-shell-ran.md) | Coverage reads the command the shell ran, and expands what only the shell knew | accounting | accepted |
 | [0049](0049-effort-is-the-third-matrix-axis.md) | Effort is the third matrix axis, and a bad rung stops the sweep before it spends | collection | accepted |
 | [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) | Prices are dated records in USD per MTok, grouped by harness, and a run is priced on the day it ran | pricing | accepted |
@@ -98,11 +97,10 @@ A record's own status line and `relates_to` field say what it refines or superse
 | [0082](0082-subagent-time-is-the-union-of-observed-spans.md) | A run's subagent time is the union of its subagents' observed spans, unknown when any span is | accounting | accepted |
 | [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md) | Suites live under an evals root, and a skill folder ships whole | collection | accepted |
 | [0084](0084-a-workspace-sees-nothing-of-its-enclosing-repository.md) | A workspace sees nothing of the repository that encloses it | harness | accepted |
-| [0085](0085-decision-records-pass-remark-lint-slopstopper.md) | Decision records pass remark-lint-slopstopper, four rules deferred to issue 33 | docs | accepted |
 | [0086](0086-a-project-permits-a-harness-past-its-sandbox-and-its-reviewers-are-free.md) | A project permits a harness past its sandbox, and its reviewers are free | harness | accepted |
 | [0087](0087-one-distribution-carries-the-plugin-and-its-analysis-module.md) | One distribution carries the plugin and its analysis module | packaging | accepted |
-| [0088](0088-records-are-authored-as-markdown.md) | Decision records are authored as markdown, one file each, with no generated twin | docs | proposed |
-| [0089](0089-slopstopper-gates-the-authored-records.md) | remark-lint-slopstopper gates the authored records, four rules deferred to issue 33 | docs | proposed |
+| [0088](0088-records-are-authored-as-markdown.md) | Decision records are authored as markdown, one file each, with no generated twin | docs | accepted |
+| [0089](0089-slopstopper-gates-the-authored-records.md) | remark-lint-slopstopper gates the authored records, four rules deferred to issue 33 | docs | accepted |
 
 ## Superseded records
 
@@ -110,4 +108,6 @@ A record's own status line and `relates_to` field say what it refines or superse
 | --- | --- | --- |
 | [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md) | RunResult is a stdlib dataclass serialised to JSON | [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) |
 | [0009](superseded/0009-register-via-rootdir-conftest.md) | Register the plugin from the rootdir conftest.py | [0014](0014-register-through-the-pytest11-entry-point.md) |
-| [0054](superseded/0054-decision-records-pass-the-prose-gates.md) | Decision records pass the prose gates, and their shape may change while their argument does not | [0085](0085-decision-records-pass-remark-lint-slopstopper.md) |
+| [0047](superseded/0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) | ADRs are authored as data, and the argument travels verbatim | [0088](0088-records-are-authored-as-markdown.md) |
+| [0054](superseded/0054-decision-records-pass-the-prose-gates.md) | Decision records pass the prose gates, and their shape may change while their argument does not | [0085](superseded/0085-decision-records-pass-remark-lint-slopstopper.md) |
+| [0085](superseded/0085-decision-records-pass-remark-lint-slopstopper.md) | Decision records pass remark-lint-slopstopper, four rules deferred to issue 33 | [0089](0089-slopstopper-gates-the-authored-records.md) |
