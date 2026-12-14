@@ -153,5 +153,21 @@ Name dirty files or local commits that prevent the update. Stop that step if a f
 | PR closed unmerged | Keep its related issue open | Remove its local and remote branch and associated worktree |
 | Issue closed | Keep closed | Remove related branches and worktrees |
 
-Present one cleanup section per trigger, with each affected item on its own line. Ask once before closing issues or removing branches and worktrees.
-Flag uncommitted changes and commits that removal would lose. Never force removal; report refused removals and unmatched work left untouched.
+### Cleaning up after a merge
+
+When the maintainer asks to merge a pull request and clean up, that request approves every row above for that pull request.
+Do not ask again. Report each item removed.
+
+Pull requests are squash merged, so `git branch -d` always refuses the local branch.
+Delete it with `git branch -D` when both of these hold:
+
+- The pull request's state is `MERGED`.
+- The local branch tip equals the pull request's `headRefOid`, so no local commit is lost.
+
+Remove the worktree first, with `git worktree remove` and never `--force`.
+
+### Any other cleanup
+
+Present one section per trigger, with each affected item on its own line, and ask once before acting.
+Stop and ask, even after a merge, when removal would lose uncommitted changes or unpushed commits.
+Report refused removals and unmatched work left untouched.
