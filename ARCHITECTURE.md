@@ -1,17 +1,18 @@
 # Architecture: how a graded verdict stays tied to a real run
 
-The hard problem in this plugin is not orchestration but evidence. A harness that
-grades the wrong transcript, or an empty one, produces the same green output as one
-that works. Every design choice below exists to make that silent failure impossible,
-for CLIs whose session-log identity mechanisms differ at the root.
+The hard problem in this plugin is not orchestration but evidence.
+A harness that grades the wrong transcript, or an empty one, produces the same green output as one that works.
+Every design choice below exists to make that silent failure impossible, for CLIs whose session-log identity mechanisms differ at the root.
 
-This page explains the design. For commands see [README.md](README.md); for the
-decisions as records see [docs/adrs/](docs/adrs/README.md); for the words, see
-[GLOSSARY.md](GLOSSARY.md).
+This page explains the design.
+The other documents hold what this one leaves out:
 
-Every section leads with a diagram pair: a small overview that is always visible, and a
-detailed reference collapsed beneath it. Colours mean the same thing in every
-diagram:
+- **Commands:** [README.md](README.md).
+- **The decisions as records:** [docs/adrs/](docs/adrs/README.md).
+- **The words:** [GLOSSARY.md](GLOSSARY.md).
+
+Every section leads with a diagram pair: a small overview that is always visible, and a detailed reference collapsed beneath it.
+Colours mean the same thing in every diagram:
 
 | Colour | Means |
 |--------|-------|
@@ -34,14 +35,13 @@ diagram:
 4. [One live cell](#one-live-cell)
 5. [Three CLIs, two capture contracts](#three-clis-two-capture-contracts)
 6. [Isolation keeps the score about the skill](#isolation-keeps-the-score-about-the-skill)
-7. [Data models](#data-models): [cases, scenarios and plans](#cases-scenarios-and-plans),
-   [the run record](#the-run-record), [the documents](#the-documents),
-   [the cache tree](#the-cache-tree)
-8. [State machines](#state-machines): [a cell's verdict](#a-cells-verdict),
-   [a session capture](#a-session-capture), [an adversarial scenario](#an-adversarial-scenario),
-   [a comparison's outcome](#a-comparisons-outcome)
-9. [Session end: analyze and combine](#session-end-analyze-and-combine), [replay](#replay),
-   [promote](#promote)
+7. [Data models](#data-models):
+   - [cases, scenarios and plans](#cases-scenarios-and-plans)
+   - [the run record](#the-run-record)
+   - [the documents](#the-documents)
+   - [the cache tree](#the-cache-tree)
+8. [State machines](#state-machines): [a cell's verdict](#a-cells-verdict), [a session capture](#a-session-capture), [an adversarial scenario](#an-adversarial-scenario), [a comparison's outcome](#a-comparisons-outcome)
+9. [Session end: analyze and combine](#session-end-analyze-and-combine), [replay](#replay), [promote](#promote)
 10. [Pricing is the plugin's job, not the CLI's](#pricing-is-the-plugins-job-not-the-clis)
 11. [Grading and analysis are not prescribed](#grading-and-analysis-are-not-prescribed)
 12. [Interfaces](#interfaces)
@@ -51,6 +51,7 @@ diagram:
 ## The system at a glance
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     SUITE["eval_*.py suite"]
     PLAN["collect and plan<br/>CellPlan"]
@@ -82,22 +83,23 @@ flowchart LR
     class ANA analyze
 ```
 
-A suite's cases are collected, each generator's scenarios are written once, and every
-(case, scenario, cell, repeat) point is planned into one frozen `CellPlan` and one pytest
-item. Each item gets a fresh workspace that the case's `precheck` may refuse before
-anything spends; then the harness runs its CLI, the run's own log is folded into a
-`RunResult`, which is priced, captured, graded and recorded. At session end the
-controller runs every analyzer of the suites it graded, writes `report/analysis.json`,
-and then the combine step rebuilds the report over every run in the cache.
+A suite's cases are collected, and each generator's scenarios are written once.
+Every (case, scenario, cell, repeat) point is planned into one frozen `CellPlan` and one pytest item.
+Each item gets a fresh workspace that the case's `precheck` may refuse before anything spends.
+Then the harness runs its CLI, and the run's own log is folded into a `RunResult`.
+That result is priced, captured, graded and recorded.
 
-Deriving, capturing and recording a `RunResult` are `runtime/pipeline.py`, for a live cell
-and a replay alike. A replay rejoins the flow at the session log rather than repeating the
-spend, and keeps the live verdict rather than grading again (ADR 0034).
+At session end the controller runs every analyzer of the suites it graded and writes `report/analysis.json`.
+The combine step then rebuilds the report over every run in the cache.
+
+Deriving, capturing and recording a `RunResult` are `runtime/pipeline.py`, for a live cell and a replay alike.
+A replay rejoins the flow at the session log rather than repeating the spend, and keeps the live verdict rather than grading again (ADR 0034).
 
 <details>
 <summary>Detailed pipeline (26 nodes)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart TB
     subgraph COLLECT["Collection: plugin/collect.py EvalFile.collect"]
         LOAD["EvalSuite.load<br/>model/suite.py"]
@@ -159,7 +161,7 @@ flowchart TB
     classDef analyze fill:#4f46e5,stroke:#c7d2fe,color:#fff,stroke-width:2px
     classDef store fill:#99f6e4,stroke:#0f766e,color:#1e293b,stroke-width:1px
     classDef danger fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef sg fill:#f1f5f9,stroke:#475569,color:#1e293b
+    classDef sg fill:#7180960d,stroke:#475569
     class LOAD,MATRIX,TREAT,GENS,WRITE,CELLS,MATER,TIDY domain
     class ITEM entry
     class PRICED,INV0 derive
@@ -173,20 +175,27 @@ flowchart TB
     class COLLECT,CELL,END,STORE sg
 ```
 
-Every refusal on the left stops collection before any cell spends, most as a
-`pytest.UsageError` naming the suite and case: an uncatalogued model, a rung the model
-ignores, a treatment that copies nothing for a harness, a rules file the harness's own CLI
-refuses (ADR 0086), a generator that raises, a scenario with no task to run, or two
-scenarios under one id. An unpriced model surfaces as a `PricingError`, and an unknown
-harness or rung as a `ValueError`. A generator that yields nothing stops collection too, unless
-it declares `may_be_empty` (`Promoted`, `Adversarial`), in which case collection warns by
-name and collects no cell for that case.
+Every refusal on the left stops collection before any cell spends.
+Most are a `pytest.UsageError` naming the suite and case:
+
+- an uncatalogued model
+- a rung the model ignores
+- a treatment that copies nothing for a harness
+- a rules file the harness's own CLI refuses (ADR 0086)
+- a generator that raises
+- a scenario with no task to run
+- two scenarios under one id
+
+An unpriced model surfaces as a `PricingError`, and an unknown harness or rung as a `ValueError`.
+A generator that yields nothing stops collection too, unless it declares `may_be_empty` (`Promoted`, `Adversarial`).
+In that case collection warns by name and collects no cell for that case.
 
 </details>
 
 ## The package listing is the architecture
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart TB
     PLUG["plugin/<br/>pytest11"]
     REPLAY["replay.py"]
@@ -224,18 +233,31 @@ flowchart TB
     class MO,REG domain
 ```
 
-An arrow reads "may import". A layer may name any layer beneath it, never one above.
+An arrow reads "may import".
+A layer may name any layer beneath it, never one above.
 
 The source is two packages in one workspace, shipped in one wheel (ADR 0079, ADR 0087).
-`packages/xharness-analysis/` holds `xharness_analysis`: the run record, each CLI's dialect
-and every derivation, importing the standard library alone. The plugin is
-`src/pytest_xharness_eval/`, and it is not a flat list of modules. Four entry points sit at the
-root because something outside the package resolves them by name: `plugin/` through the
-`pytest11` entry point (ADR 0014), and `replay.py`, `promote.py` and `analysis.py`
-through `python -m`. The six layers each run is pushed through are folders beneath
-them. `plugin/` is itself a package: its `__init__` is the hook manifest, and each hook's
-job (options, collection, the per-cell run, the record's crossing, the session-end
-analysis, the summary) is a module beside it (ADR 0040).
+`packages/xharness-analysis/` holds `xharness_analysis`: the run record, each CLI's dialect and every derivation, importing the standard library alone.
+The plugin is `src/pytest_xharness_eval/`, and it is not a flat list of modules.
+
+Four entry points sit at the root because something outside the package resolves them by name:
+
+- **Through the `pytest11` entry point:** `plugin/` (ADR 0014).
+- **Through `python -m`:**
+  - `replay.py`
+  - `promote.py`
+  - `analysis.py`
+
+The six layers each run is pushed through are folders beneath them.
+`plugin/` is itself a package, and its `__init__` is the hook manifest.
+Each hook's job is a module beside it (ADR 0040):
+
+- options
+- collection
+- the per-cell run
+- the record's crossing
+- the session-end analysis
+- the summary
 
 | Layer | Answers | Depends on |
 | --- | --- | --- |
@@ -247,20 +269,35 @@ analysis, the summary) is a module beside it (ADR 0040).
 | `analyze/` | questions asked across cells, runs and subject versions | `model/`, `emit/` |
 | `runtime/` | how a sweep is wired: settings, permissions, the cell plan, the steps after the CLI returns, the analyzer run | everything below |
 
-The order is a rule, not a description: a ruff `TID251` rule in `pyproject.toml` bans
-`harness`, `verify`, `emit`, `analyze` and `runtime` from every module beneath them, and
-the per-file-ignore list there is the one place an exception is written (ADR 0039, ADR
-0045). The one edge that points up is `model/registry.py`, which answers which harnesses
-exist, which effort rungs one has, and how one names a skill: all lookups by registered name,
-because the registry is the only dispatch on a harness (ADR 0034). A second `TID251` rule bans
-`harness.claude`, `harness.codex` and `harness.kiro` outside `harness/`, so adding a CLI stays
-a two-module job: a dialect in `xharness_analysis/dialect/` and a harness in `harness/`
-(ADR 0079). The analysis package's own `TID251` rule bans any import of the plugin or pytest.
+The order is a rule, not a description (ADR 0039, ADR 0045).
+A ruff `TID251` rule in `pyproject.toml` bans these layers from every module beneath them:
+
+- `harness`
+- `verify`
+- `emit`
+- `analyze`
+- `runtime`
+
+The per-file-ignore list there is the one place an exception is written.
+
+The one edge that points up is `model/registry.py`.
+It answers which harnesses exist, which effort rungs one has, and how one names a skill.
+All are lookups by registered name, because the registry is the only dispatch on a harness (ADR 0034).
+
+A second `TID251` rule bans each provider's module outside `harness/`:
+
+- `harness.claude`
+- `harness.codex`
+- `harness.kiro`
+
+So adding a CLI stays a two-module job: a dialect in `xharness_analysis/dialect/` and a harness in `harness/` (ADR 0079).
+The analysis package's own `TID251` rule bans any import of the plugin or pytest.
 
 <details>
 <summary>Detailed layer stack with the real import edges (20 nodes)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart TB
     subgraph ENTRY["Entry points"]
         P_CELL["plugin/collect.py,<br/>cell.py"]
@@ -324,7 +361,7 @@ flowchart TB
     classDef emit fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
     classDef analyze fill:#4f46e5,stroke:#c7d2fe,color:#fff,stroke-width:2px
     classDef runtime fill:#c2410c,stroke:#fed7aa,color:#fff,stroke-width:2px
-    classDef sg fill:#f1f5f9,stroke:#475569,color:#1e293b
+    classDef sg fill:#7180960d,stroke:#475569
     class P_CELL,P_FIN,P_SUM,P_REP,P_PRO entry
     class R_PIPE,R_AN runtime
     class A_AN analyze
@@ -336,18 +373,22 @@ flowchart TB
     class ENTRY,RUNTIME,ANALYZE,EMIT,VERIFY,ANALYSIS,HARNESS,MODEL sg
 ```
 
-`runtime/analyzers.py` is the one module that runs `analyze/` (the package root only
-re-exports its public names), and both the session-end
-hook and the free command line go through it. `emit/unfolded.py` names `harness/base.py`
-for the `Evidence` a quarantined run carries, which is why `emit/` sits above `harness/`.
-The module names follow ADR 0076: `model/findings.py`, `analyze/questions.py`
-(`Analysis`), `analyze/sampleset.py` (`Samples`), `emit/findings.py` (`AnalysisReport`).
+`runtime/analyzers.py` is the one module that runs `analyze/`; the package root only re-exports its public names.
+Both the session-end hook and the free command line go through it.
+`emit/unfolded.py` names `harness/base.py` for the `Evidence` a quarantined run carries, which is why `emit/` sits above `harness/`.
+The module names follow ADR 0076:
+
+- `model/findings.py`
+- `analyze/questions.py` holds `Analysis`
+- `analyze/sampleset.py` holds `Samples`
+- `emit/findings.py` holds `AnalysisReport`
 
 </details>
 
 ## The event model: pytest hooks
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant PY as pytest
     participant OPS as plugin/options.py
@@ -370,16 +411,16 @@ sequenceDiagram
     PY->>SUM: pytest_terminal_summary
 ```
 
-The plugin binds eight hooks in `plugin/__init__.py`, plus one more through the
-`ResultCollector` it registers at configure. The record makes exactly one crossing from
-a worker to the controller, as a plain mapping on `TestReport.user_properties`, because
-execnet serialises builtins only (ADR 0016, ADR 0037). The analyzers run once, on the
-controller, after every cell (ADR 0075).
+The plugin binds eight hooks in `plugin/__init__.py`, plus one more through the `ResultCollector` it registers at configure.
+The record makes exactly one crossing from a worker to the controller, as a plain mapping on `TestReport.user_properties`.
+It is a mapping because execnet serialises builtins only (ADR 0016, ADR 0037).
+The analyzers run once, on the controller, after every cell (ADR 0075).
 
 <details>
 <summary>Detailed event flow with the worker/controller split and files written</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     box rgba(37,99,235,0.12) controller
         participant PY as pytest
@@ -435,6 +476,7 @@ sequenceDiagram
 ## One live cell
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant PY as pytest
     participant IT as EvalItem
@@ -456,18 +498,18 @@ sequenceDiagram
     RUN-->>C: CellMetrics via user_properties
 ```
 
-A cell is a (case, scenario, harness, model, effort, treatment) point, planned once at
-collection into a frozen `CellPlan` (`runtime/plan.py`, ADR 0076) that the `EvalItem`
-holds; `CellRun` is that plan plus the settings, and its only mutable state is the
-verdict and the failure line recorded with it. Running it is always the same steps in
-`plugin/cell.py`. Exactly one, `CellRun.invoke`, spawns a paid process; it carries
-`pragma: no cover`, as do the two callers that only sequence it (`CellRun.execute`,
-`EvalItem._run_live`). Every other step
-is exercised from captured logs in `tests/plugin/test_cell.py` (ADR 0002, ADR 0040). The
-record is written in a `finally`, so a failing cell still emits its metrics; the
-workspace is tidied in an outer `finally` (ADR 0062). Under `--xharness-repeat N` each
-cell is planned N times as separate samples, named `#k`, each in its own `-r{k}`
-workspace, and keyed as the same cell in every record (ADR 0075).
+A cell is a (case, scenario, harness, model, effort, treatment) point.
+It is planned once at collection into a frozen `CellPlan` (`runtime/plan.py`, ADR 0076) that the `EvalItem` holds.
+`CellRun` is that plan plus the settings.
+Its only mutable state is the verdict and the failure line recorded with it.
+
+Running it is always the same steps in `plugin/cell.py`.
+Exactly one, `CellRun.invoke`, spawns a paid process; it carries `pragma: no cover`, as do the two callers that only sequence it (`CellRun.execute`, `EvalItem._run_live`).
+Every other step is exercised from captured logs in `tests/plugin/test_cell.py` (ADR 0002, ADR 0040).
+
+The record is written in a `finally`, so a failing cell still emits its metrics; the workspace is tidied in an outer `finally` (ADR 0062).
+Under `--xharness-repeat N` each cell is planned N times as separate samples, named `#k`.
+Each runs in its own `-r{k}` workspace, and all are keyed as the same cell in every record (ADR 0075).
 
 <details>
 <summary>Detailed: collection, then the run</summary>
@@ -475,6 +517,7 @@ workspace, and keyed as the same cell in every record (ADR 0075).
 Collection runs once per suite, before any cell spends:
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant PY as pytest
     participant EF as EvalFile
@@ -506,6 +549,7 @@ sequenceDiagram
 Then each item runs:
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant IT as EvalItem
     participant RUN as CellRun
@@ -549,6 +593,7 @@ sequenceDiagram
 ## Three CLIs, two capture contracts
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant RUN as CellRun
     participant H as harness/
@@ -575,13 +620,15 @@ sequenceDiagram
     H-->>RUN: RunResult
 ```
 
-The Claude branch derives the log path before the process starts. The Codex and Kiro
-branches make only one primary log possible. All three end in the same `RunResult`.
+The Claude branch derives the log path before the process starts.
+The Codex and Kiro branches make only one primary log possible.
+All three end in the same `RunResult`.
 
 <details>
 <summary>Detailed capture, including subagents and the unfolded path</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant H as harness/claude.py, codex.py or kiro.py
     participant WS as workspace
@@ -625,14 +672,13 @@ sequenceDiagram
     end
 ```
 
-A run killed at the wall still folds: what the CLI wrote up to the kill is the run, and
-it was billed. The harness marks it `timed_out_after_s`, with how long the logs had been
-idle (ADR 0064).
+A run killed at the wall still folds: what the CLI wrote up to the kill is the run, and it was billed.
+The harness marks it `timed_out_after_s`, with how long the logs had been idle (ADR 0064).
 
 </details>
 
-The three CLIs give the harness different levers, so the correlation between a run and
-its log is established in two different ways: derivation for Claude, isolation for Codex and Kiro.
+The three CLIs give the harness different levers.
+So the correlation between a run and its log is established in two different ways: derivation for Claude, isolation for Codex and Kiro.
 
 | Concern | Claude (`claude` 2.1.237) | Codex (`codex` 0.148.0) | Kiro (`kiro-cli` 3.1.0) |
 |---------|---------------------------|-------------------------|-------------------------|
@@ -645,24 +691,24 @@ its log is established in two different ways: derivation for Claude, isolation f
 | Token accounting | per assistant message `usage` block, repeated on every content-block record of that message | one `token_count` event per model call: `last_token_usage` for the call, `total_token_usage` cumulative | none: credits only, one `creditSplit` step per model call, or one `usage_summary` per prompt turn on a log without it (ADR 0090) |
 | Cache-write TTL | `usage.cache_creation.ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens` | no lifetime split: `cache_write_input_tokens` is one total, priced at `cache_write` | not reported |
 
-Two facts were learned from live runs and are encoded in the analysis package's
-`dialect/claude.py` and `dialect/codex.py`, each beside the dialect it belongs to. First, Claude's cwd slug
-replaces every non-alphanumeric character with `-`, including underscores. Second,
-Codex's `input_tokens` already includes `cached_input_tokens` and
-`cache_write_input_tokens`, so both shares are subtracted before pricing.
+Two facts were learned from live runs and are encoded in the analysis package's `dialect/claude.py` and `dialect/codex.py`, each beside the dialect it belongs to.
+First, Claude's cwd slug replaces every non-alphanumeric character with `-`, including underscores.
+Second, Codex's `input_tokens` already includes `cached_input_tokens` and `cache_write_input_tokens`, so both shares are subtracted before pricing.
 
-The Codex contract carries an accepted risk: `CODEX_HOME` is also where Codex keeps
-its credentials, so the private directory is seeded with `auth.json`,
-`.credentials.json` and `config.toml` before the run (ADR 0005).
+The Codex contract carries an accepted risk: `CODEX_HOME` is also where Codex keeps its credentials (ADR 0005).
+So the private directory is seeded before the run with:
 
-Subagents are linked, not guessed: each dialect's `spawns_in`
-(`xharness_analysis/dialect/<provider>.py`) reads its spawn records, and `xharness_analysis/dialect/threads.py` pairs them with transcripts one to one. Anything else
-raises `SubagentMismatch`, which the harness wraps in `UnfoldedRun` with the `Evidence`
-the cell needs to keep the billed logs (ADR 0072).
+- `auth.json`
+- `.credentials.json`
+- `config.toml`
+
+Subagents are linked, not guessed: each dialect's `spawns_in` (`xharness_analysis/dialect/<provider>.py`) reads its spawn records, and `xharness_analysis/dialect/threads.py` pairs them with transcripts one to one.
+Anything else raises `SubagentMismatch`, which the harness wraps in `UnfoldedRun` with the `Evidence` the cell needs to keep the billed logs (ADR 0072).
 
 ## Isolation keeps the score about the skill
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     AMB["user settings,<br/>user skills, ancestors"]
     SKILL["skill under test"]
@@ -688,15 +734,15 @@ flowchart LR
     class BLOCK danger
 ```
 
-If the developer's own user-level skills or `CLAUDE.md` answer the prompt, the score
-describes the developer's machine, not the skill under test. Each adapter therefore
-scopes ambient configuration out and the skill under test in. A scenario case names no
-skill, so nothing is registered and every harness is sent the same words (ADR 0074).
+If the developer's own user-level skills or `CLAUDE.md` answer the prompt, the score describes the developer's machine, not the skill under test.
+Each adapter therefore scopes ambient configuration out and the skill under test in.
+A scenario case names no skill, so nothing is registered and every harness is sent the same words (ADR 0074).
 
 <details>
 <summary>Detailed: each lever per harness (19 nodes)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     subgraph CL["claude"]
         C1["--setting-sources empty"]
@@ -731,7 +777,7 @@ flowchart LR
 
     classDef adapter fill:#7c3aed,stroke:#ddd6fe,color:#fff,stroke-width:2px
     classDef domain fill:#475569,stroke:#cbd5e1,color:#fff,stroke-width:2px
-    classDef sg fill:#ede9fe,stroke:#6d28d9,color:#1e293b
+    classDef sg fill:#7180960d,stroke:#6d28d9
     class C1,C2,C3,C4,C5,X1,X2,X3,X4,X5,K1,K2,K3,K4,K5 adapter
     class AMB,INSTR,SK,BUD domain
     class CL,CX,KI sg
@@ -750,27 +796,28 @@ flowchart LR
 | Permissions | `--permission-mode bypassPermissions` | `--sandbox workspace-write`, or `--approve-for-me` under `xharness_approval`; `xharness_rules` files are copied to `$CODEX_HOME/rules/`, which `--ignore-user-config` does not skip (ADR 0086) | `--trust-all-tools` |
 | Reasoning budget | `--effort <rung>` | `-c model_reasoning_effort=<rung>` | `--effort <rung>` |
 
-The reasoning-budget lever is the one that is *not* purely isolation: it is the third
-matrix axis, so a cell either names a rung or deliberately names none and inherits the
-CLI's own default. Claude accepts a rung it does not recognise and runs at that default
-anyway; Codex forwards it and the provider rejects the request. So the rung is validated at
-collection rather than trusted at the flag (ADR 0049).
+The reasoning-budget lever is the one that is *not* purely isolation: it is the third matrix axis.
+A cell either names a rung, or deliberately names none and inherits the CLI's own default.
+Claude accepts a rung it does not recognise and runs at that default anyway; Codex forwards it and the provider rejects the request.
+So the rung is validated at collection rather than trusted at the flag (ADR 0049).
 
-The workspace itself is a plain copy of the fixture tree (or a generated scenario's
-stored tree) under `<cache>/build/`, rebuilt for every cell and removed, with the run
-directories its harness made beside it, once the cell's evidence is captured and graded;
-`--xharness-keep-workspaces` leaves it for inspection (ADR 0062). No git repository is
-created, which puts git-dependent skills out of scope for now (ADR 0004). A treated cell
-then has its treatment's directories copied over that copy, and the instructions lever
-above is what makes each CLI actually read the overlaid file: `--setting-sources ""`
-alone reads no `CLAUDE.md` at all, and `project` would also read the user's and every
-ancestor's (ADR 0055).
+The workspace itself is a plain copy of the fixture tree (or a generated scenario's stored tree) under `<cache>/build/`.
+It is rebuilt for every cell.
+Once the cell's evidence is captured and graded, it is removed, with the run directories its harness made beside it.
+`--xharness-keep-workspaces` leaves it for inspection (ADR 0062).
+
+No git repository is created, which puts git-dependent skills out of scope for now (ADR 0004).
+
+A treated cell then has its treatment's directories copied over that copy.
+The instructions lever above is what makes each CLI actually read the overlaid file (ADR 0055).
+`--setting-sources ""` alone reads no `CLAUDE.md` at all, and `project` would also read the user's and every ancestor's.
 
 ## Data models
 
 ### Cases, scenarios and plans
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 erDiagram
     EvalCase ||--|| CaseKind : "kind"
     EvalCase |o--o| FixtureGenerator : "fixture="
@@ -785,7 +832,7 @@ erDiagram
     CellPlan ||--o| Seed : "prechecked as"
     CellPlan ||--|| CaseOutput : "graded as"
 
-    classDef domain fill:#47556966,stroke:#64748b,stroke-width:2px
+    classDef domain fill:#47556933,stroke:#64748b,stroke-width:2px
     classDef entry fill:#2563eb33,stroke:#3b82f6,stroke-width:2px
     classDef runtime fill:#c2410c33,stroke:#ea580c,stroke-width:2px
     class EvalCase,CaseKind,FixtureGenerator,Scenario,GenerationContext,ScenarioStore,Cell,Seed,CaseOutput domain
@@ -793,18 +840,17 @@ erDiagram
     class CellPlan runtime
 ```
 
-A case is either a *skill* case or a *scenario* case: `skill=None` sends the task
-verbatim to every harness (ADR 0074). Its `fixture=` is a committed directory name or a
-`FixtureGenerator`, whose scenarios each multiply the cells. A scenario's id is a slug
-plus a digest of generator, version and canonical params, so it never renumbers; its
-`expect` carries grader knobs that stay out of the id. A case's optional `precheck=` is
-handed a `Seed` (the materialised workspace before anything runs) and gates the input,
-not the agent.
+A case is either a *skill* case or a *scenario* case: `skill=None` sends the task verbatim to every harness (ADR 0074).
+Its `fixture=` is a committed directory name or a `FixtureGenerator`, whose scenarios each multiply the cells.
+A scenario's id is a slug plus a digest of generator, version and canonical params, so it never renumbers.
+Its `expect` carries grader knobs that stay out of the id.
+A case's optional `precheck=` is handed a `Seed` (the materialised workspace before anything runs) and gates the input, not the agent.
 
 <details>
 <summary>Detailed: fields, the store, and the shipped generators (17 entities)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 erDiagram
     EvalCase {
         callable fn "the grader, named eval_*"
@@ -929,7 +975,7 @@ erDiagram
     CellPlan ||--o| Seed : "prechecked as"
     CellPlan ||--|| CaseOutput : "graded as"
 
-    classDef domain fill:#47556966,stroke:#64748b,stroke-width:2px
+    classDef domain fill:#47556933,stroke:#64748b,stroke-width:2px
     classDef entry fill:#2563eb33,stroke:#3b82f6,stroke-width:2px
     classDef runtime fill:#c2410c33,stroke:#ea580c,stroke-width:2px
     class EvalCase,CaseKind,FixtureGenerator,GenerationContext,Scenario,Provenance,ScenarioStore,Table,Generated,Promoted,Adversarial,Draw,Cell,Seed,CaseOutput domain
@@ -937,19 +983,30 @@ erDiagram
     class CellPlan runtime
 ```
 
-Sources: `model/case.py`, `model/scenario.py` (`Scenario`, `Provenance`,
-`ScenarioStore`, `GenerationContext`, `FixtureGenerator`), `model/generators.py`,
-`model/matrix.py`, `model/output.py` (`Seed`, `CaseOutput`), `runtime/plan.py`
-(`CellPlan`), `plugin/collect.py`. A store is keyed by the suite path relative to the
-project root (`Settings.suite_ref`), so two skills' `eval_main.py` never share one.
-`ScenarioStore` is the one owner of the tree-plus-provenance layout, for the cache and for
-a suite's promoted `evals/<skill>/fixtures/` alike.
+Sources:
+
+- `model/case.py`
+- `model/scenario.py`:
+  - `Scenario`
+  - `Provenance`
+  - `ScenarioStore`
+  - `GenerationContext`
+  - `FixtureGenerator`
+- `model/generators.py`
+- `model/matrix.py`
+- `model/output.py` (`Seed`, `CaseOutput`)
+- `runtime/plan.py` (`CellPlan`)
+- `plugin/collect.py`
+
+A store is keyed by the suite path relative to the project root (`Settings.suite_ref`), so two skills' `eval_main.py` never share one.
+`ScenarioStore` is the one owner of the tree-plus-provenance layout, for the cache and for a suite's promoted `evals/<skill>/fixtures/` alike.
 
 </details>
 
 ### The run record
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 erDiagram
     RunResult ||--|| Usage : "usage"
     RunResult ||--o{ Call : "calls"
@@ -965,21 +1022,31 @@ erDiagram
     RunResult |o--o| AppliedRates : "rates_applied"
 
     classDef adapter fill:#7c3aed33,stroke:#8b5cf6,stroke-width:2px
-    classDef derive fill:#0f766e66,stroke:#0d9488,stroke-width:2px
+    classDef derive fill:#0f766e33,stroke:#0d9488,stroke-width:2px
     class RunResult,Usage,Call,ToolCall,ToolResult,Subagent,Reviewer,CaseRef adapter
     class ToolCost,SkillUse,SkillCoverage,AppliedRates derive
 ```
 
-The harness's dialect folds the violet half from the session log, all but `CaseRef`;
-`runtime/pipeline.derive` attaches that and the teal half, in one fixed order, for a live
-cell and a replay alike: price, coverage, case, effort, treatment, approval and rules,
-catalogue facts, then tool costs and skill use last (ADR 0034, ADR 0073, ADR 0086).
+The harness's dialect folds the violet half from the session log, all but `CaseRef`.
+`runtime/pipeline.derive` attaches that and the teal half, for a live cell and a replay alike (ADR 0034, ADR 0073, ADR 0086).
+Its order is fixed:
+
+1. price
+2. coverage
+3. case
+4. effort
+5. treatment
+6. approval and rules
+7. catalogue facts
+8. tool costs and skill use
+
 Written as `result.json`.
 
 <details>
 <summary>Detailed: fields (18 entities)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 erDiagram
     RunResult {
         str harness
@@ -1150,23 +1217,29 @@ erDiagram
     SkillCoverage ||--|| CoverageSummary : "summary"
 
     classDef adapter fill:#7c3aed33,stroke:#8b5cf6,stroke-width:2px
-    classDef derive fill:#0f766e66,stroke:#0d9488,stroke-width:2px
+    classDef derive fill:#0f766e33,stroke:#0d9488,stroke-width:2px
     class RunResult,Usage,Call,ToolCall,ToolResult,ExecutedCommand,Subagent,Reviewer,CaseRef adapter
     class AppliedRates,LongContext,ToolCost,ToolCharge,SkillUse,SkillEvent,SkillCoverage,FileCoverage,CoverageSummary derive
 ```
 
-Sources: `xharness_analysis/runresult.py`, `xharness_analysis/derive/pricing.py`, `xharness_analysis/derive/toolcost.py`,
-`xharness_analysis/derive/skillcov.py`. `CaseRef.subject` is the skill under test or a scenario case's tool
-directory; it is written under the wire key `skill`, which every record has carried
-since before a subject could be anything else. A scenario case has no skill under test,
-so `skill_coverage` and `skill_use` are `None` (ADR 0074). Every field a grader may
-assert on is listed in [docs/rollout.md](docs/rollout.md).
+Sources:
+
+- `xharness_analysis/runresult.py`
+- `xharness_analysis/derive/pricing.py`
+- `xharness_analysis/derive/toolcost.py`
+- `xharness_analysis/derive/skillcov.py`
+
+`CaseRef.subject` is the skill under test or a scenario case's tool directory.
+It is written under the wire key `skill`, which every record has carried since before a subject could be anything else.
+A scenario case has no skill under test, so `skill_coverage` and `skill_use` are `None` (ADR 0074).
+Every field a grader may assert on is listed in [docs/rollout.md](docs/rollout.md).
 
 </details>
 
 ### The documents
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 erDiagram
     RunSummary ||--|{ CellMetrics : "this session"
     IndexRow }o--|| CellMetrics : "joins"
@@ -1178,25 +1251,33 @@ erDiagram
     Finding ||--o{ Comparison : "comparisons"
     Comparison ||--|{ Estimate : "estimates"
 
-    classDef emit fill:#065f4666,stroke:#059669,stroke-width:2px
+    classDef emit fill:#065f4633,stroke:#059669,stroke-width:2px
     classDef analyze fill:#4f46e533,stroke:#6366f1,stroke-width:2px
     class CellMetrics,RunSummary,IndexRow,HistoryJsonl,ImportantMetrics,CellSamples,UnfoldedRecord,CaseRef emit
     class AnalysisReport,Finding,Comparison,Estimate analyze
 ```
 
-Every emitted format is a type in `emit/` with `to_dict` on it, so a reader (and
-`report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037, ADR 0040).
-A type that is a whole file also has `write`; `IndexRow`, `CellSamples` and
-`ImportantMetrics` are parts of `index.json`, so they have none.
-`CellMetrics` is the per-session record (`history.json`); `history.jsonl` is every one of
-them sorted by `at`; `index.json` carries one `IndexRow` per captured session and, under
-`important_metrics`, the per-cell samples (ADR 0071); `analysis.json` is one
-`AnalysisReport` of every finding.
+Every emitted format is a type in `emit/` with `to_dict` on it.
+So a reader (and `report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037, ADR 0040).
+A type that is a whole file also has `write`.
+These are parts of `index.json`, so they have none:
+
+- `IndexRow`
+- `CellSamples`
+- `ImportantMetrics`
+
+The files are:
+
+- **`history.json`:** the per-session record, one `CellMetrics`.
+- **`history.jsonl`:** every `CellMetrics`, sorted by `at`.
+- **`index.json`:** one `IndexRow` per captured session and, under `important_metrics`, the per-cell samples (ADR 0071).
+- **`analysis.json`:** one `AnalysisReport` of every finding.
 
 <details>
 <summary>Detailed: fields and files (13 entities)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 erDiagram
     CellMetrics {
         str at
@@ -1310,25 +1391,32 @@ erDiagram
     Finding ||--o{ Comparison : "comparisons"
     Comparison ||--|{ Estimate : "baseline, candidate, diff"
 
-    classDef emit fill:#065f4666,stroke:#059669,stroke-width:2px
+    classDef emit fill:#065f4633,stroke:#059669,stroke-width:2px
     classDef analyze fill:#4f46e533,stroke:#6366f1,stroke-width:2px
     class CellMetrics,Outcome,RunSummary,IndexRow,HistoryJsonl,ImportantMetrics,CellSamples,UnfoldedRecord,CaseRef emit
     class AnalysisReport,Finding,Comparison,Estimate analyze
 ```
 
-Sources: `emit/metrics.py` (its keys are a wire format, pinned in
-`tests/emit/test_metrics.py`), `emit/summary.py`, `emit/index.py`, `emit/samples.py`,
-`emit/unfolded.py`, `emit/findings.py`, `model/findings.py`. Each numeric `CellMetrics`
-field declares its role (metric kind and which direction is better) as dataclass field
-metadata under `ROLE_KEY` (`model/metrics.py`), so the Analyzer reads one declaration. An
-`error` is never a sample of the pass rate, neither a pass nor a fail; it is counted by
-the separate `errors` rate, where every graded sample counts.
+Sources: `emit/metrics.py` (its keys are a wire format, pinned in `tests/emit/test_metrics.py`):
+
+- `emit/summary.py`
+- `emit/index.py`
+- `emit/samples.py`
+- `emit/unfolded.py`
+- `emit/findings.py`
+- `model/findings.py`
+
+Each numeric `CellMetrics` field declares its role: its metric kind and which direction is better.
+The role is dataclass field metadata under `ROLE_KEY` (`model/metrics.py`), so the Analyzer reads one declaration.
+An `error` is never a sample of the pass rate, neither a pass nor a fail.
+It is counted by the separate `errors` rate, where every graded sample counts.
 
 </details>
 
 ### The cache tree
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     ROOT[(".xharness_eval_cache")]
     BUILD["build/<br/>workspaces"]
@@ -1345,17 +1433,21 @@ flowchart LR
     class REP emit
 ```
 
-Every path under the cache root is named by `CacheLayout`, `SessionDir` and
-`LocatedSession` in `model/layout.py` and nowhere else (ADR 0037, ADR 0038). Only
-`CacheLayout` builds a `LocatedSession`, which is what a report link or a session key
-needs, and `CacheLayout.holding(session_dir)` finds the cache a session directory sits in.
-A cell writes only inside its own `{run}/{session}/`, so parallel workers never contend
-(ADR 0032).
+Every path under the cache root is named in `model/layout.py` and nowhere else (ADR 0037, ADR 0038), by:
+
+- `CacheLayout`
+- `SessionDir`
+- `LocatedSession`
+
+Only `CacheLayout` builds a `LocatedSession`, which is what a report link or a session key needs.
+`CacheLayout.holding(session_dir)` finds the cache a session directory sits in.
+A cell writes only inside its own `{run}/{session}/`, so parallel workers never contend (ADR 0032).
 
 <details>
 <summary>Detailed tree with the type that writes each file (25 nodes)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     ROOT[(".xharness_eval_cache<br/>CacheLayout")]
     BUILD["build/cell_id/<br/>+ cell_id.claude, .codex, .kiro"]
@@ -1401,11 +1493,11 @@ flowchart LR
     class ANJ analyze
 ```
 
-`{skill}` is the *subject*: the skill under test, or the tool directory a scenario case
-exercises. Effort and treatment are coordinates but not levels: they join the model in
-the level they share, so the five-level shape the report fetches by is unchanged (ADR
-0049, ADR 0055). A repeat is not a coordinate either: each sample is its own session. A
-session directory holds `result.json` or `unfolded.json`, never both.
+`{skill}` is the *subject*: the skill under test, or the tool directory a scenario case exercises.
+Effort and treatment are coordinates but not levels: they join the model in the level they share.
+So the five-level shape the report fetches by is unchanged (ADR 0049, ADR 0055).
+A repeat is not a coordinate either: each sample is its own session.
+A session directory holds `result.json` or `unfolded.json`, never both.
 
 </details>
 
@@ -1414,6 +1506,7 @@ session directory holds `result.json` or `unfolded.json`, never both.
 ### A cell's verdict
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Collected
     Collected --> DryRun : --dry-run, free precheck
@@ -1430,7 +1523,7 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Collected,Materialised,Invoked,Graded active
     class Refused,Quarantined bad
@@ -1438,18 +1531,23 @@ stateDiagram-v2
     class DryRun skip
 ```
 
-`CellRun.verdict` starts at `error`, because a run that has not reached its grader has
-not passed. The words are `Verdict` in `model/verdict.py`: `pass`, `fail`, `error`,
-`dry-run` (ADR 0041). One rule classifies a grader and an analyzer:
-`Verdict.of_exception` makes an `AssertionError` a `fail` and anything else,
-an `Unmeasurable` included, an `error` (ADR 0076). A precheck is the exception: whatever it
-raises, an assertion included, becomes a `RunError`, so the cell is an `error` and nothing
-is billed (ADR 0074).
+`CellRun.verdict` starts at `error`, because a run that has not reached its grader has not passed.
+The words are `Verdict` in `model/verdict.py` (ADR 0041):
+
+- `pass`
+- `fail`
+- `error`
+- `dry-run`
+
+One rule classifies a grader and an analyzer: `Verdict.of_exception` makes an `AssertionError` a `fail` and anything else, an `Unmeasurable` included, an `error` (ADR 0076).
+A precheck is the exception: whatever it raises, an assertion included, becomes a `RunError`.
+So the cell is an `error` and nothing is billed (ADR 0074).
 
 <details>
 <summary>Detailed: every exit, and which one emits a record (18 states)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Collected
     Collected --> Missing : skill or fixture dir missing
@@ -1489,7 +1587,7 @@ stateDiagram-v2
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
     classDef warn fill:#92400e,stroke:#fde68a,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Collected,Materialised,Invoked,Stored,Grading active
     class Missing,PrecheckRefused,Refused,Quarantined,Stalled,NotAttempted,Error bad
@@ -1498,20 +1596,22 @@ stateDiagram-v2
     class DryRun skip
 ```
 
-A cell refused before `store` raises without a metrics record, and pytest reports it as
-an error: a missing skill or fixture directory from `EvalItem.runtest`; a precheck that
-refused the seed (whatever it raised, an assertion included, is the fixture's fault, so
-it is a `RunError` and nothing is billed); a CLI that left no envelope or log, or a log
-that would not fold, from `CellRun.execute`. A killed run that was still active is a
-`fail` (a longer `xharness_timeout_s` might pass it); one silent for `STALLED_AFTER_S`
-is an `error` to investigate (ADR 0064). A run that never reached the model is an
-`error`, never graded (ADR 0063).
+A cell refused before `store` raises without a metrics record, and pytest reports it as an error:
+
+- a missing skill or fixture directory from `EvalItem.runtest`
+- a precheck that refused the seed (whatever it raised, an assertion included, is the fixture's fault, so it is a `RunError` and nothing is billed)
+- a CLI that left no envelope or log, or a log that would not fold, from `CellRun.execute`
+
+A killed run that was still active is a `fail` (a longer `xharness_timeout_s` might pass it).
+One silent for `STALLED_AFTER_S` is an `error` to investigate (ADR 0064).
+A run that never reached the model is an `error`, never graded (ADR 0063).
 
 </details>
 
 ### A session capture
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Spawned
     Spawned --> Folded : to_result
@@ -1524,19 +1624,20 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     class Spawned,Folded active
     class Unfolded,Quarantined bad
     class Captured done
 ```
 
-A billed run is never lost: a log the harness will not fold is kept with its transcripts
-and the reason, and a later replay retries it (ADR 0072).
+A billed run is never lost (ADR 0072).
+A log the harness will not fold is kept with its transcripts and the reason, and a later replay retries it.
 
 <details>
 <summary>Detailed: what each state holds on disk (9 states)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Spawned
     Spawned --> Folded : SessionLog.to_result
@@ -1553,7 +1654,7 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Spawned,Folded,Derived active
     class Unfolded,Quarantined bad
@@ -1561,14 +1662,15 @@ stateDiagram-v2
     class Skipped skip
 ```
 
-A quarantined capture has no `history.json`, so a replay that folds it writes the
-`result.json` but has no live verdict to rebuild a metrics record around.
+A quarantined capture has no `history.json`.
+So a replay that folds it writes the `result.json` but has no live verdict to rebuild a metrics record around.
 
 </details>
 
 ### An adversarial scenario
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Mutant : explore, drawn from a seed
     Mutant --> Discarded : taken, duplicate or screened out
@@ -1582,7 +1684,7 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Mutant,Stored,Run,Confirming active
     class Failed bad
@@ -1590,15 +1692,15 @@ stateDiagram-v2
     class Discarded skip
 ```
 
-`Adversarial` in `model/generators.py` spends a small paid budget where the subject
-already breaks, and a free oracle decides which mutants are worth a run at all (ADR
-0074). Promotion writes bytes, not parameters, so a regression fixture never drifts with
-the generator that found it.
+`Adversarial` in `model/generators.py` spends a small paid budget where the subject already breaks.
+A free oracle decides which mutants are worth a run at all (ADR 0074).
+Promotion writes bytes, not parameters, so a regression fixture never drifts with the generator that found it.
 
 <details>
 <summary>Detailed: confirm, explore, screen, promote (13 states)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Seed : seeds.scenarios
     Seed --> Mutant : explore, parent weighted f+1 over n+2 by lineage
@@ -1627,7 +1729,7 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Seed,Mutant,Stored,Run,Confirming active
     class Failed,Broken bad
@@ -1635,23 +1737,24 @@ stateDiagram-v2
     class Discarded,Uncounted,Exhausted skip
 ```
 
-Each sweep yields at most `budget` scenarios: confirm first (past mutants that failed and
-are still stored, re-run from their bytes), then explore with what is left. Explore draws
-are salted with the number of mutants already sampled (the generation), so each sweep
-searches somewhere new; a parent's weight counts the samples of every stored mutant bred
-from it (`ScenarioStore.lineage`). A mutant's `params` are its parent's plus a `mutation`
-record (parent, mutators, generation, attempt), and its `expect` is its parent's. The
-search is deterministic for a given history, seed and generator code: every `Draw` seeds
-from a digest, never `hash()`. History reaches the generator as
-`GenerationContext.outcomes`, built by `emit/samples.scenario_outcomes`, which counts a
-`fail` as failed and ignores an `error`. When to promote is a human decision; the confirm
-pass exists so one unlucky sample is not promoted as a regression.
+Each sweep yields at most `budget` scenarios.
+It confirms first: past mutants that failed and are still stored, re-run from their bytes.
+Then it explores with what is left.
+
+Explore draws are salted with the number of mutants already sampled (the generation), so each sweep searches somewhere new.
+A parent's weight counts the samples of every stored mutant bred from it (`ScenarioStore.lineage`).
+A mutant's `params` are its parent's plus a `mutation` record (parent, mutators, generation, attempt), and its `expect` is its parent's.
+
+The search is deterministic for a given history, seed and generator code: every `Draw` seeds from a digest, never `hash()`.
+History reaches the generator as `GenerationContext.outcomes`, built by `emit/samples.scenario_outcomes`, which counts a `fail` as failed and ignores an `error`.
+When to promote is a human decision; the confirm pass exists so one unlucky sample is not promoted as a regression.
 
 </details>
 
 ### A comparison's outcome
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Matched : same cell in both arms
     Matched --> Insufficient : n below min_n
@@ -1662,7 +1765,7 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Matched,Tested active
     class Regressed bad
@@ -1670,14 +1773,14 @@ stateDiagram-v2
     class Insufficient,Inconclusive skip
 ```
 
-`Change` in `model/findings.py` has four words and no fifth. A tiny sample is
-`insufficient`, never a coin-flip "improved"; anything the evidence does not settle is
-`inconclusive`, which is the default.
+`Change` in `model/findings.py` has four words and no fifth.
+A tiny sample is `insufficient`, never a coin-flip "improved"; anything the evidence does not settle is `inconclusive`, which is the default.
 
 <details>
 <summary>Detailed: the tests, the correction and the gate (11 states)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622", "noteBkgColor": "#fef3c7", "noteTextColor": "#1e293b"}}}%%
 stateDiagram-v2
     [*] --> Versions : expect_no_regression, no sides named
     Versions --> GateFailed : fewer than 2 subject versions
@@ -1698,7 +1801,7 @@ stateDiagram-v2
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
     classDef bad fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef done fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
+    classDef done fill:#10b98122,stroke:#059669,stroke-width:2px
     classDef skip fill:#e4e4e7,stroke:#52525b,color:#52525b,stroke-width:1px,stroke-dasharray:5 5
     class Versions,Grouped,Matched,Tested,Corrected active
     class Regressed,GateFailed bad
@@ -1706,18 +1809,18 @@ stateDiagram-v2
     class Insufficient,Inconclusive skip
 ```
 
-Sources: `analyze/compare.py` (`compare`, `_decide`), `analyze/stats.py`,
-`analyze/questions.py` (`expect_no_regression`). A gate that cannot see a regression must
-not report that there was none, so it fails on a single recorded version and when no
-matched cell had `min_n` samples on both sides. Alpha is `1 - confidence` (default
-0.95), every draw is seeded, and a comparison is only ever made between samples of the
-same cell. `--xharness-repeat` is how a sweep reaches `min_n`.
+Sources: `analyze/compare.py` (`compare`, `_decide`), `analyze/stats.py`, `analyze/questions.py` (`expect_no_regression`).
+A gate that cannot see a regression must not report that there was none.
+So it fails on a single recorded version, and when no matched cell had `min_n` samples on both sides.
+Alpha is `1 - confidence` (default 0.95), every draw is seeded, and a comparison is only ever made between samples of the same cell.
+`--xharness-repeat` is how a sweep reaches `min_n`.
 
 </details>
 
 ## Session end: analyze and combine
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant PY as pytest
     participant FIN as plugin/finish.py
@@ -1735,23 +1838,21 @@ sequenceDiagram
     SUM->>SUM: agent eval analysis section
 ```
 
-The analyzers run once per session, on the controller, over every stored record plus
-this sweep's (ADR 0075). Only suites that graded a live cell this session are analyzed,
-and a session whose suites declare no `analyze_*` writes no `analysis.json`. A failed
-finding turns an otherwise passing session into `TESTS_FAILED`. The same run is free from
-the command line: `python -m pytest_xharness_eval.analysis <cache> [--suite ...] [--seed N]`
-calls the same `analyze_suites` over every suite under the evals root and exits 1 on a
-failed finding.
+The analyzers run once per session, on the controller, over every stored record plus this sweep's (ADR 0075).
+Only suites that graded a live cell this session are analyzed, and a session whose suites declare no `analyze_*` writes no `analysis.json`.
+A failed finding turns an otherwise passing session into `TESTS_FAILED`.
+The same run is free from the command line: `python -m pytest_xharness_eval.analysis <cache> [--suite ...] [--seed N]`.
+It calls the same `analyze_suites` over every suite under the evals root, and exits 1 on a failed finding.
 
-The combine step is per cache root, not per cell: it rebuilds one browsable report over
-everything under `results/`, every subject and every run, not only this session's (ADR
-0032). A session that wrote no evidence names no root and combines nothing, which is how
-`--dry-run` stays free.
+The combine step is per cache root, not per cell.
+It rebuilds one browsable report over everything under `results/`: every subject and every run, not only this session's (ADR 0032).
+A session that wrote no evidence names no root and combines nothing, which is how `--dry-run` stays free.
 
 <details>
 <summary>Detailed: the analyzer run and the combine step</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant FIN as finish.py
     participant RA as analyzers.py
@@ -1780,15 +1881,16 @@ sequenceDiagram
     SUM->>SUM: print finding_lines
 ```
 
-A broken analyzer (one that raises anything but a failed assertion) is reported as a
-failed finding whose message starts `ERROR` and names the exception: never swallowed,
-never an `INTERNALERROR`, and the other analyzers and the combine step still run.
+A broken analyzer is one that raises anything but a failed assertion.
+It is reported as a failed finding whose message starts `ERROR` and names the exception: never swallowed, never an `INTERNALERROR`.
+The other analyzers and the combine step still run.
 
 </details>
 
 ## Replay
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant U as developer
     participant RP as replay.py
@@ -1805,14 +1907,15 @@ sequenceDiagram
     RP->>PG: write, the combine step
 ```
 
-`replay.py` rebuilds every `result.json` and `history.json` from the captured
-`log.jsonl`, re-prices each at the record in effect on its `{run}` day (ADR 0050), and
-runs the combine step. No CLI runs and nothing is spent.
+`replay.py` rebuilds every `result.json` and `history.json` from the captured `log.jsonl`.
+It re-prices each at the record in effect on its `{run}` day (ADR 0050), and runs the combine step.
+No CLI runs and nothing is spent.
 
 <details>
 <summary>Detailed replay, including the quarantine retry</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant RP as replay.rebuild
     participant ST as Settings.from_cache
@@ -1843,16 +1946,21 @@ sequenceDiagram
     RP->>RP: raise RunError if any capture still refuses
 ```
 
-What the log cannot say is carried forward from the stored result: the case (or
-recovered from the suite by `model/suite.find_case`), the effort rung, the treatment, the
-approval mode and rules files, the catalogue facts and a kill at the wall (ADR 0025,
-ADR 0049, ADR 0055, ADR 0057, ADR 0064, ADR 0086).
+What the log cannot say is carried forward from the stored result:
+
+- the case, or recovered from the suite by `model/suite.find_case` (ADR 0025)
+- the effort rung (ADR 0049)
+- the treatment (ADR 0055)
+- the approval mode and rules files (ADR 0086)
+- the catalogue facts (ADR 0057)
+- a kill at the wall (ADR 0064)
 
 </details>
 
 ## Promote
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant U as developer
     participant PR as promote.py
@@ -1865,14 +1973,14 @@ sequenceDiagram
     PR->>FX: name.provenance.json beside it
 ```
 
-`promote.py` freezes a generated scenario into a committed regression fixture (ADR
-0074). The provenance file sits *beside* the fixture, never inside it, because anything
-inside a fixture is copied into every workspace (ADR 0018).
+`promote.py` freezes a generated scenario into a committed regression fixture (ADR 0074).
+The provenance file sits *beside* the fixture, never inside it, because anything inside a fixture is copied into every workspace (ADR 0018).
 
 <details>
 <summary>Detailed: promoting from a failed session</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"actorLineColor": "#718096", "signalColor": "#718096"}}}%%
 sequenceDiagram
     participant PR as promote.promote
     participant SD as results/.../session
@@ -1895,16 +2003,17 @@ sequenceDiagram
     PR->>FX: Provenance with promoted_from session facts
 ```
 
-A session that ran on a committed fixture has nothing to promote, and says so. A suite
-then runs every promoted fixture through the `Promoted` generator. A regression case is
-declared before its first promotion, so `Promoted` may yield nothing; collection then
-warns by name rather than collecting a silent green case.
+A session that ran on a committed fixture has nothing to promote, and says so.
+A suite then runs every promoted fixture through the `Promoted` generator.
+A regression case is declared before its first promotion, so `Promoted` may yield nothing.
+Collection then warns by name rather than collecting a silent green case.
 
 </details>
 
 ## Pricing is the plugin's job, not the CLI's
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     RR["RunResult<br/>per-call ledgers"]
     TBL["PriceTable<br/>harness, model, day"]
@@ -1926,16 +2035,16 @@ flowchart LR
     class STOP danger
 ```
 
-No session log carries a cost in USD. Claude reports `total_cost_usd` on its stdout
-envelope, Codex reports nothing, and Kiro's log meters credits (ADR 0078, ADR 0090). The
-plugin therefore prices every run itself
-(`xharness_analysis/derive/pricing.py`), and an unpriced model stops the sweep at collection, before any
-money is spent (ADR 0007). The `--dry-run` option exercises the same check without a CLI.
+No session log carries a cost in USD.
+Claude reports `total_cost_usd` on its stdout envelope, Codex reports nothing, and Kiro's log meters credits (ADR 0078, ADR 0090).
+The plugin therefore prices every run itself (`xharness_analysis/derive/pricing.py`), and an unpriced model stops the sweep at collection, before any money is spent (ADR 0007).
+The `--dry-run` option exercises the same check without a CLI.
 
 <details>
 <summary>Detailed: where rates come from, and how a call is priced (12 nodes)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart TB
     subgraph SRC["Rate sources, layered"]
         BUND["xharness_analysis/derive/prices/<br/>prices-YYYYMMDD.toml"]
@@ -1964,7 +2073,7 @@ flowchart TB
     classDef adapter fill:#7c3aed,stroke:#ddd6fe,color:#fff,stroke-width:2px
     classDef emit fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
     classDef danger fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
-    classDef sg fill:#ccfbf1,stroke:#0f766e,color:#1e293b
+    classDef sg fill:#7180960d,stroke:#0f766e
     class BUND,INI,LIVE store
     class TABLE,THR,BASE,LONG,TIERS derive
     class PRIM,SUB adapter
@@ -1975,43 +2084,47 @@ flowchart TB
 
 </details>
 
-The bundled records are `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, one per interval: each
-states `effective_from` (and `effective_to` once superseded), groups its rows by harness,
-and states every token rate in USD per million tokens, the unit providers publish. A
-credit-metered harness's row (Kiro) states `credit` instead, in USD per credit (ADR 0078). A row is
-found by `(harness, model, day)`, where the day is the session's `{run}` stamp, so a live
-cell and a replay of it choose the same row and an old capture is never re-priced at
-today's rate (ADR 0050). A project layers its own `xharness_prices` lines over them, and a
-model with no row at all is priced live from LiteLLM's feed into `<cache>/pricing/` at
-collection, exact first-party ids only (ADR 0060).
+The bundled records are `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, one per interval.
+Each states `effective_from` (and `effective_to` once superseded) and groups its rows by harness.
+It states every token rate in USD per million tokens, the unit providers publish.
+A credit-metered harness's row (Kiro) states `credit` instead, in USD per credit (ADR 0078).
 
-A token-priced row carries five billed tiers: input, output, cache read, cache write (five-minute) and cache
-write (one-hour); a row that states no one-hour rate gets the five-minute rate times 1.6.
-A row may also carry a `long_context` tier: a threshold in prompt tokens and five higher
-rates, billed for the whole call once that call's prompt (input plus both cache tiers)
-exceeds it. The threshold belongs to one request, so pricing walks the per-call ledgers,
-primary and subagent, and prices each call at the tier its own prompt selects; a run's
-summed usage is never compared with it (ADR 0051). Each subagent's calls are priced at
-the rates of the model that answered them, not the parent's (ADR 0065). The records are
-curated by `.github/scripts/curate_prices.py` (`make prices`) from LiteLLM's feed,
-first-party rows only, with every published rate modelled or the run refused. A row marked
-`# curate: keep` is hand-curated and never re-priced; every Kiro credit row is one, since no
-feed prices it (ADR 0078).
+A row is found by `(harness, model, day)`, where the day is the session's `{run}` stamp.
+So a live cell and a replay of it choose the same row, and an old capture is never re-priced at today's rate (ADR 0050).
 
-Keeping the cache tiers separate matters. In one early Codex run, whose capture is not in
-this repository, 174,336 of
-202,639 tokens were cache reads. Priced flat at the input rate the run would report
-about USD 0.25; priced by tier it reports USD 0.07. The `Usage` dataclass keeps the
-tiers apart for that reason.
+A project layers its own `xharness_prices` lines over them.
+A model with no row at all is priced live from LiteLLM's feed into `<cache>/pricing/` at collection, exact first-party ids only (ADR 0060).
 
-Claude's own `total_cost_usd` is kept as `harness_reported_cost_usd`, a reconciliation
-oracle. Treat absolute figures as approximate and relative comparison across cells as
-robust; the derivation and its provider sources are
-[docs/token-accounting.md](docs/token-accounting.md).
+A token-priced row carries five billed tiers:
+
+- input
+- output
+- cache read
+- cache write (five-minute)
+- cache write (one-hour)
+
+A row that states no one-hour rate gets the five-minute rate times 1.6.
+A row may also carry a `long_context` tier: a threshold in prompt tokens and five higher rates.
+They are billed for the whole call once that call's prompt (input plus both cache tiers) exceeds it.
+The threshold belongs to one request, so pricing walks the per-call ledgers, primary and subagent.
+It prices each call at the tier its own prompt selects, and never compares a run's summed usage with it (ADR 0051).
+
+Each subagent's calls are priced at the rates of the model that answered them, not the parent's (ADR 0065).
+The records are curated by `.github/scripts/curate_prices.py` (`make prices`) from LiteLLM's feed, first-party rows only, with every published rate modelled or the run refused.
+A row marked `# curate: keep` is hand-curated and never re-priced; every Kiro credit row is one, since no feed prices it (ADR 0078).
+
+Keeping the cache tiers separate matters.
+In one early Codex run, whose capture is not in this repository, 174,336 of 202,639 tokens were cache reads.
+Priced flat at the input rate the run would report about USD 0.25; priced by tier it reports USD 0.07.
+The `Usage` dataclass keeps the tiers apart for that reason.
+
+Claude's own `total_cost_usd` is kept as `harness_reported_cost_usd`, a reconciliation oracle.
+Treat absolute figures as approximate and relative comparison across cells as robust; the derivation and its provider sources are [docs/token-accounting.md](docs/token-accounting.md).
 
 ## Grading and analysis are not prescribed
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart LR
     SEED["Seed"]
     PRE["precheck"]
@@ -2038,20 +2151,26 @@ flowchart LR
     class ANA,FIND analyze
 ```
 
-The plugin does not decide what a correct run looks like. A case is an ordinary
-Python function that receives one `CaseOutput` (the run record, the workspace the agent
-wrote, the seeded paths, and the scenario if one was generated) and composes whatever
-checks it needs with plain `assert` (ADR 0045). A `precheck=` does the same for the input:
-it is handed the `Seed` before the run and refuses a fixture that no longer reproduces
-what the case is about. The checks every case was writing for itself ship as `verify/`,
-and a case still writes its own beside it (ADR 0012, ADR 0013). Where a correct answer
-can be written down, `verify/golden.py` compares against a committed one facet by facet,
-each facet declaring how much variation is still correct (ADR 0046).
+The plugin does not decide what a correct run looks like.
+A case is an ordinary Python function that receives one `CaseOutput` and composes whatever checks it needs with plain `assert` (ADR 0045).
+The `CaseOutput` holds:
+
+- the run record
+- the workspace the agent wrote
+- the seeded paths
+- the scenario, if one was generated
+
+A `precheck=` does the same for the input.
+It is handed the `Seed` before the run, and refuses a fixture that no longer reproduces what the case is about.
+The checks every case was writing for itself ship as `verify/`, and a case still writes its own beside it (ADR 0012, ADR 0013).
+Where a correct answer can be written down, `verify/golden.py` compares against a committed one facet by facet.
+Each facet declares how much variation is still correct (ADR 0046).
 
 <details>
 <summary>Detailed: the checker modules, and the Analyzer's API (17 nodes)</summary>
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#718096", "edgeLabelBackground": "#71809622"}}}%%
 flowchart TB
     OUT["CaseOutput<br/>model/output.py"]
     subgraph VERIFY["verify/: one cell"]
@@ -2088,8 +2207,8 @@ flowchart TB
     classDef analyze fill:#4f46e5,stroke:#c7d2fe,color:#fff,stroke-width:2px
     classDef danger fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
     classDef emit fill:#065f46,stroke:#a7f3d0,color:#fff,stroke-width:2px
-    classDef sgv fill:#fef3c7,stroke:#b45309,color:#1e293b
-    classDef sga fill:#e0e7ff,stroke:#4338ca,color:#1e293b
+    classDef sgv fill:#7180960d,stroke:#b45309
+    classDef sga fill:#7180960d,stroke:#4338ca
     class OUT domain
     class CHECKS,CONDUCT,CONTENT,TOOL,COMB,GOLD verify
     class SAM,AN,ENV,SUBJ,EXP,STATS analyze
@@ -2099,36 +2218,38 @@ flowchart TB
     class ANALYZE sga
 ```
 
-`tool.py` runs the *tool under test* on the workspace, never the agent CLI. A checker
-that cannot measure what it was asked to (a tool that did not start, a report that did
-not parse, a harness that logged no context window) raises `Unmeasurable`, a
-`RuntimeError`, which grades `error`, never `fail`: it is a fact about the host, not the
-agent (ADR 0076).
+`tool.py` runs the *tool under test* on the workspace, never the agent CLI.
+A checker that cannot measure what it was asked to raises `Unmeasurable`, a `RuntimeError` (ADR 0076).
+Examples are a tool that did not start, a report that did not parse, or a harness that logged no context window.
+It grades `error`, never `fail`: it is a fact about the host, not the agent.
 
 </details>
 
-The reference case grades in four layers: the run is real evidence and priced, the
-right file changed and nothing else appeared, the skill's own material was reached,
-and only then the artifact. For the annotated version read `eval_palette_mandate.py`,
-the reference case kept beside the skill it grades in the consuming repository; the
-whole grader surface is [docs/rollout.md](docs/rollout.md).
+The reference case grades in four layers, in order:
 
-An analyzer asks the questions one cell cannot: which environment does the subject do
-best in (the environment as the variable), and did a new version of the subject improve
-or regress on the cells both versions ran (the subject as the variable). The subject's
-version is the digest of the paths a case `tracks=` (by default the skill's directory for a
-skill case; a scenario case that tracks nothing records none), recorded on every record as
-`subject_version` (ADR 0074). Two records of one scenario id with different fingerprints
-measured different inputs, and the Analyzer never pools them.
+1. The run is real evidence and priced.
+2. The right file changed and nothing else appeared.
+3. The skill's own material was reached.
+4. The artifact itself.
 
-One invariant holds regardless of how a case or analyzer grades: a check that cannot
-evaluate raises, it never passes. A grader that cannot fail produces a permanently
-green suite that proves nothing.
+For the annotated version read `eval_palette_mandate.py`, the reference case kept beside the skill it grades in the consuming repository; the whole grader surface is [docs/rollout.md](docs/rollout.md).
+
+An analyzer asks the questions one cell cannot:
+
+- **The environment as the variable:** which environment does the subject do best in?
+- **The subject as the variable:** did a new version of the subject improve or regress on the cells both versions ran?
+
+The subject's version is the digest of the paths a case `tracks=`, recorded on every record as `subject_version` (ADR 0074).
+By default that is the skill's directory for a skill case; a scenario case that tracks nothing records none.
+Two records of one scenario id with different fingerprints measured different inputs, and the Analyzer never pools them.
+
+One invariant holds regardless of how a case or analyzer grades: a check that cannot evaluate raises, it never passes.
+A grader that cannot fail produces a permanently green suite that proves nothing.
 
 ## Interfaces
 
-The public surfaces a consuming repository writes against. Names are importable from
-the module listed; the package root re-exports the case decorator and the record types.
+The public surfaces a consuming repository writes against.
+Names are importable from the module listed; the package root re-exports the case decorator and the record types.
 
 | Surface | Where | Contract |
 |---------|-------|----------|
@@ -2153,35 +2274,34 @@ the module listed; the package root re-exports the case decorator and the record
 
 ## Paths come from the rootdir, not from the package
 
-The plugin is installed, so nothing about the consuming repository can be derived from
-`__file__` (the bundled price records and model catalogue are the one exception, ADR
-0059). Locations are ini keys resolved against pytest's `rootpath`: the skills root
-(`xharness_skills_dir`, default `skills`), the evals root (`xharness_evals_dir`, default
-`evals`, never inside the skills root, ADR 0083) and the cache root (`xharness_cache_dir`,
-default `.xharness_eval_cache`) (ADR 0014). Prices are `xharness_prices` lines, not a
-file. A suite is named everywhere (records, scenario stores, findings) by its path
-relative to the root, through `Settings.suite_ref`. The matrix follows the same shape: a
-project sets `xharness_matrix` once, a case may override it with `models=`, and the
-plugin's bundled default is the floor (ADR 0015).
+The plugin is installed, so nothing about the consuming repository can be derived from `__file__`.
+The bundled price records and model catalogue are the one exception (ADR 0059).
+Locations are ini keys resolved against pytest's `rootpath` (ADR 0014):
 
-The consequence worth knowing: pytest picks the rootdir from the first config file it
-finds walking up from the arguments. With no pytest configuration it falls back to the
-nearest `pyproject.toml` or `setup.py` above them, then to the common ancestor of the
-arguments and the directory it was invoked from. Running from inside `evals/x/` in a
-repository with none of these makes `evals/x/` itself the rootdir, and no cell is collected.
+- **The skills root:** `xharness_skills_dir`, default `skills`.
+- **The evals root:** `xharness_evals_dir`, default `evals`, never inside the skills root (ADR 0083).
+- **The cache root:** `xharness_cache_dir`, default `.xharness_eval_cache`.
+
+Prices are `xharness_prices` lines, not a file.
+A suite is named everywhere (records, scenario stores, findings) by its path relative to the root, through `Settings.suite_ref`.
+The matrix follows the same shape: a project sets `xharness_matrix` once, and a case may override it with `models=`.
+The plugin's bundled default is the floor (ADR 0015).
+
+The consequence worth knowing: pytest picks the rootdir from the first config file it finds walking up from the arguments.
+With no pytest configuration it falls back to the nearest `pyproject.toml` or `setup.py` above them.
+Failing that, it uses the common ancestor of the arguments and the directory it was invoked from.
+Running from inside `evals/x/` in a repository with none of these makes `evals/x/` itself the rootdir, and no cell is collected.
+
 Pin the rootdir with a `[tool.pytest.ini_options]` table at the repository root.
-The report header names both resolved roots and marks a missing evals root so this is
-visible on the first line of output.
+The report header names both resolved roots and marks a missing evals root so this is visible on the first line of output.
 
 ## Known limits
 
-- No `runresult.schema.json` is shipped: ADR 0003, which described one, is superseded by
-  ADR 0079. Parity between the three dialects is enforced by all of them producing the same
-  dataclass. The
-  grading primitives ADR 0012 left pending did ship, as `verify/` (ADR 0045) and the
-  golden comparison (ADR 0046).
-- Nothing throttles providers under `pytest-xdist`. Per-cell records travel on
-  `TestReport.user_properties`, so verbose status words, `report.json` and the analyzer
-  run are complete under `-n` (ADR 0016); `--dist loadgroup` is the lever if a provider
-  rate-limits a sweep.
+- No `runresult.schema.json` is shipped: ADR 0003, which described one, is superseded by ADR 0079.
+  Parity between the three dialects is enforced by all of them producing the same dataclass.
+  The grading primitives ADR 0012 left pending did ship, as `verify/` (ADR 0045) and the golden comparison (ADR 0046).
+- Nothing throttles providers under `pytest-xdist`.
+  Per-cell records travel on `TestReport.user_properties`.
+  So verbose status words, `report.json` and the analyzer run are complete under `-n` (ADR 0016).
+  `--dist loadgroup` is the lever if a provider rate-limits a sweep.
 - Workspaces have no git context (ADR 0004).
