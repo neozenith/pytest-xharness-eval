@@ -44,13 +44,16 @@ The grader asked coverage, and coverage had not looked where the scripts ran.
 
 Crediting a run with its subagents' skill-file loads and script runs, at the primary turn that spawned them, over walking the primary session's ledger alone.
 
-**`skillcov.annotate` walks every subagent's ledger after the primary's.** It uses the same vocabulary, the same command resolution (ADR 0048) and the same rows.
+**`skillcov.annotate` walks every subagent's ledger after the primary's.**
+It uses the same vocabulary, the same command resolution (ADR 0048) and the same rows.
 A file a subagent loaded or ran therefore counts exactly as if the primary had.
 
-**A subagent's access is credited to the primary turn that spawned it.** Coverage turns are primary turns, and `Subagent.parent_turn` already names the one whose tool call spawned the thread (ADR 0033).
+**A subagent's access is credited to the primary turn that spawned it.**
+Coverage turns are primary turns, and `Subagent.parent_turn` already names the one whose tool call spawned the thread (ADR 0033).
 A subagent whose spawn could not be matched keeps its own call's turn number, rather than being dropped.
 
-**Each subagent's shell starts back in the workspace.** A subagent is a separate process with a shell of its own.
+**Each subagent's shell starts back in the workspace.**
+A subagent is a separate process with a shell of its own.
 The persistent working directory the primary's walk tracks does not carry into it.
 
 #### Because

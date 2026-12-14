@@ -69,34 +69,55 @@ It was the last remnant of the pre-0034 signatures, and the reason the fold sat 
 
 Invariants held by the type that owns the data, over rules repeated in docstrings that every caller has to be trusted with.
 
-**A total is a value, not an accumulator.** `Usage` is frozen and gains `__add__` and `Usage.total(...)`. `Usage.add` is gone, and with it `normalise.sum_usage` and `normalise.attach_subagents`.
+**A total is a value, not an accumulator.**
+`Usage` is frozen and gains `__add__` and `Usage.total(...)`.
+`Usage.add` is gone, and with it `normalise.sum_usage` and `normalise.attach_subagents`.
 
-**One folding constructor computes the bill once.** `RunResult.folded(calls, subagents, **fields)` sets `turns = len(calls)` and `usage = Σ calls + Σ subagents`, and sorts the subagents.
+**One folding constructor computes the bill once.**
+`RunResult.folded(calls, subagents, **fields)` sets `turns = len(calls)` and `usage = Σ calls + Σ subagents`, and sorts the subagents.
 `Subagent.folded(calls, ...)` is its counterpart for one spawned thread.
 Both adapters build their result through it, so a second fold cannot bill a subagent twice.
 The failure mode is now unrepresentable rather than merely undocumented.
 
-**A price is applied atomically.** `pricing.CostEstimate` (total, per-tier split, `AppliedRates` provenance) is built by `CostEstimate.of(usage, rates)` and applied by the single method `RunResult.apply_cost`. `Rates` owns the arithmetic that prices a `Usage`.
-No module outside `runresult.py` writes a cost field. `cost_status` is a `StrEnum`: a `str` subclass, so `asdict` keeps the member and `json.dumps` writes the same word the wire format has always carried.
+**A price is applied atomically.**
+`pricing.CostEstimate` (total, per-tier split, `AppliedRates` provenance) is built by `CostEstimate.of(usage, rates)` and applied by the single method `RunResult.apply_cost`.
+`Rates` owns the arithmetic that prices a `Usage`.
+No module outside `runresult.py` writes a cost field.
+`cost_status` is a `StrEnum`: a `str` subclass, so `asdict` keeps the member and `json.dumps` writes the same word the wire format has always carried.
 
-**The two hand-built records become types.** `CaseRef` (`of` from a live case, `stored` from a capture) replaces `pipeline.case_record` and the mapping `replay.case_meta` returned.
-`SkillFile`, `FileCoverage`, `CoverageSummary` and `SkillCoverage` replace the mappings `skillcov.catalog` and `annotate` built.
+**The two hand-built records become types.**
+`CaseRef` (`of` from a live case, `stored` from a capture) replaces `pipeline.case_record` and the mapping `replay.case_meta` returned.
+These replace the mappings `skillcov.catalog` and `annotate` built:
+
+- `SkillFile`
+- `FileCoverage`
+- `CoverageSummary`
+- `SkillCoverage`
+
 `SkillCoverage.over` derives the four path sets and the summary from the annotated rows in one place, so they cannot disagree with each other.
 `FileKind` and `Access` are `StrEnum`s.
 
-**The fold belongs to the session log.** `from_claude` and `from_codex` are gone; their bodies are `ClaudeSessionLog.to_result` and `CodexSessionLog.to_result`.
+**The fold belongs to the session log.**
+`from_claude` and `from_codex` are gone; their bodies are `ClaudeSessionLog.to_result` and `CodexSessionLog.to_result`.
 The paid `run_claude` / `run_codex` spawn functions stay module-level.
 They are `pragma: no cover` by 0002, so a motion bug in them would be discovered only by spending money.
 
-**`ignorerules.py` is its own module.** The `xharness_skill_ignore` line selection and the gitignore-pattern subset know nothing about skills, runs or harnesses.
+**`ignorerules.py` is its own module.**
+The `xharness_skill_ignore` line selection and the gitignore-pattern subset know nothing about skills, runs or harnesses.
 `IgnoreRules.for_skill(skill, lines)` compiles them once and `.matches(rel)` is the only question asked of them.
 `skillcov.py` is now about coverage alone.
 
-**`asdict` stays the serialiser.** `RunResult.to_dict` is still `asdict(self)` plus derived keys, and never a per-field `.to_dict()` walk.
+**`asdict` stays the serialiser.**
+`RunResult.to_dict` is still `asdict(self)` plus derived keys, and never a per-field `.to_dict()` walk.
 That is what renders the typed records into the exact key sets they declare while passing a plain mapping straight through.
 It is also why `usage` stays a field rather than becoming a computed property.
 `asdict` drops properties, and `usage` is a key of `result.json`.
-The three optional records (`case`, `skill_coverage`, `rates_applied`) serialise as `{}` when absent, as they always have.
+
+The three optional records serialise as `{}` when absent, as they always have:
+
+- `case`
+- `skill_coverage`
+- `rates_applied`
 
 #### Because
 
@@ -106,7 +127,8 @@ Then the illegal state stops being something reviewers have to watch for.
 
 #### Unless
 
-The record crosses a boundary that serialises builtins only, as `TestReport.user_properties` does. There it travels as a flat mapping of builtins.
+The record crosses a boundary that serialises builtins only, as `TestReport.user_properties` does.
+There it travels as a flat mapping of builtins.
 
 ## Consequences
 

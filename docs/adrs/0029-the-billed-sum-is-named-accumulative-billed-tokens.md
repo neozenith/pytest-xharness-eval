@@ -28,7 +28,8 @@ relates_to:
 
 #### Given
 
-0019 recorded the run's billed sum as `billed_tokens`. 0021 renamed it `total_tokens` on the grounds that "`billed` did not say billed what".
+0019 recorded the run's billed sum as `billed_tokens`.
+0021 renamed it `total_tokens` on the grounds that "`billed` did not say billed what".
 That rename was made inside a working session and was not put to the project's owner as a decision.
 It was noticed when a report row read as "1,504,090 tokens consumed of a 1M context window, 12%".
 
@@ -42,7 +43,13 @@ The billed sum across sixteen calls looked like a single quantity to compare wit
 `accumulative_billed_tokens` as the one name for the run's billed sum, over `total_tokens`.
 
 The billed sum is `accumulative_billed_tokens`.
-It is the four priced tiers (`input`, `output`, `cache_read`, `cache_write`) summed over every model call of the run.
+It is the four priced tiers summed over every model call of the run:
+
+- `input`
+- `output`
+- `cache_read`
+- `cache_write`
+
 The name states the unit (tokens), the source (what was billed) and the aggregation (accumulated over calls), which is 0021's own rule applied fully.
 These all use the one name:
 
@@ -68,7 +75,8 @@ A name that can be read two ways will be; name the aggregation, not just the uni
 
 #### Unless
 
-The figure is not this metric. The record kind `claude/attachment/total_tokens_reminder` and the vendors' own `total_tokens` fields keep their spelling.
+The figure is not this metric.
+The record kind `claude/attachment/total_tokens_reminder` and the vendors' own `total_tokens` fields keep their spelling.
 
 ## Consequences
 

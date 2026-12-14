@@ -45,23 +45,29 @@ That is not a judgement about the skill.
 
 Keeping a timed-out run's evidence and grading it by whether it was still working, over letting `TimeoutExpired` drop a billed run.
 
-**A kill at the limit is not an exception.** `spawn` returns exit code 124, as GNU `timeout` does, with whatever the CLI printed.
+**A kill at the limit is not an exception.**
+`spawn` returns exit code 124, as GNU `timeout` does, with whatever the CLI printed.
 Each harness then folds the session log it wrote, as for any run.
 Claude prints its result envelope only at the end, so a killed run gets an envelope carrying only its minted session id.
 
-**The run is priced and captured.** Its evidence is written like any other, so the money it spent appears on the report.
+**The run is priced and captured.**
+Its evidence is written like any other, so the money it spent appears on the report.
 
-**`RunResult` records the kill.** `timed_out_after_s` is the limit it met.
+**`RunResult` records the kill.**
+`timed_out_after_s` is the limit it met.
 `idle_before_timeout_s` is how long its session logs, subagent transcripts included, had been silent at that moment.
 A replay carries both forward, because neither is in the log.
 
-**Active within five minutes of the limit is a fail.** The agent was working and ran out of time.
+**Active within five minutes of the limit is a fail.**
+The agent was working and ran out of time.
 That is a failure to complete in a timely manner, and a longer `xharness_timeout_s` might turn it into a pass.
 
-**Silent for five minutes or more is an error.** Something stalled, so the run is not a clean run of the skill to call failed, and it warrants investigation.
+**Silent for five minutes or more is an error.**
+Something stalled, so the run is not a clean run of the skill to call failed, and it warrants investigation.
 A killed run with no session log at all is an error on the same ground.
 
-**The timeout is decided before the grader runs.** A run that ran out of time is never graded on the partial work it left behind.
+**The timeout is decided before the grader runs.**
+A run that ran out of time is never graded on the partial work it left behind.
 
 #### Because
 
@@ -70,7 +76,8 @@ Ask the log when it last moved before you decide which one you are looking at.
 
 #### Unless
 
-Long silences inside a working run, such as a single slow tool call, prove common. The five-minute line then reads work as a stall, and `STALLED_AFTER_S` is raised.
+Long silences inside a working run, such as a single slow tool call, prove common.
+The five-minute line then reads work as a stall, and `STALLED_AFTER_S` is raised.
 
 ## Consequences
 

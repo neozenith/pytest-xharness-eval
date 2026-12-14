@@ -37,6 +37,7 @@ Store `cache_write_12h` alongside the existing rates in dated records, project o
 Preserve its long-context rate in the same sub-table as the other long-context rates.
 When no rate is published, represent it as absent in the price record and null in the typed applied rates.
 Never substitute another lifetime's rate for it.
+
 Keep rejecting unknown cost fields and unknown model shapes.
 Recognise the provider's `-law` model configuration suffix, with access eligibility decided in `models.toml`.
 Price Codex's untagged writes at the default cache-write rate; do not infer 12-hour usage from a published price.
@@ -47,7 +48,8 @@ Preserve every applicable published rate, but infer no usage category from the p
 
 #### Unless
 
-The capture protocol exposes the split of cache writes by lifetime. An adapter can then reconstruct exact mixed-lifetime billing.
+The capture protocol exposes the split of cache writes by lifetime.
+An adapter can then reconstruct exact mixed-lifetime billing.
 
 ## Consequences
 

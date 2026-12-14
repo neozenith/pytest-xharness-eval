@@ -42,8 +42,10 @@ Its V3 engine writes `$KIRO_HOME/sessions/<workspace>/<session>/messages.jsonl`,
 Each prompt turn closes with a `usage_summary` record carrying `promptTurnSummaries[].usage` in the unit `credit`, the turn's `requestIds` and its elapsed time.
 No record carries a provider token count.
 Kiro sends its per-request token counts to telemetry only, and its profiling opt-in estimates tokens from characters.
+
 The server applies each model's credit multiplier before it reports a turn's credits, and `kiro-cli chat --list-models` publishes that multiplier.
 Kiro sells add-on credits at a published USD price per credit.
+
 Every price row so far states USD per million tokens, and `check_run_is_real` fails a run that billed zero tokens.
 A Kiro run would therefore fail as empty, or be priced as zero, which ADR 0007 forbids.
 
@@ -56,11 +58,14 @@ A price row may state `credit`, in USD per credit, instead of the per-million-to
 A row states token tiers, a credit rate, or both; it never states neither.
 A run's credits price at its row's credit rate, and its tokens at its row's token tiers.
 Usage in a unit the row does not price stops pricing with a `PricingError`, and never prices as zero.
+
 `check_run_is_real` accepts a run that billed tokens or metered credits, and still fails one that did neither.
+
 An adapter records only the unit its log carries: a Kiro adapter writes credits and leaves every token tier zero.
 It never derives tokens from characters, context percentages or credits.
 Where a dialect meters per turn rather than per request, the adapter folds one `Call` per metered turn.
 It reports the run's request count in its reported usage, and never divides a turn's credits across its requests.
+
 A credit-only row states no output rate, so the output-rate limit of ADR 0058 cannot judge it.
 A credit-metered harness's models therefore stay out of the plugin-default matrix.
 They run only when a case or the project names them.
@@ -72,7 +77,8 @@ A run billed in credits is real when it metered credits, and costs what those cr
 
 #### Unless
 
-The harness's session log persists provider token counts. Its price row may then state token tiers as well as a credit rate.
+The harness's session log persists provider token counts.
+Its price row may then state token tiers as well as a credit rate.
 
 ## Consequences
 

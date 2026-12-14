@@ -79,7 +79,8 @@ And a number nobody can trace to its inputs is an opinion.
 
 #### Unless
 
-Only one source exists for the metric. The name then states the unit alone.
+Only one source exists for the metric.
+The name then states the unit alone.
 
 ## Consequences
 

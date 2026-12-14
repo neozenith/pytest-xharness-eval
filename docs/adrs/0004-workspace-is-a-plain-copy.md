@@ -39,7 +39,8 @@ Do not give a workspace capabilities no in-scope skill reads; add them at the wo
 
 #### Unless
 
-A skill that needs git enters scope. The git strategy is then added at the workspace seam.
+A skill that needs git enters scope.
+The git strategy is then added at the workspace seam.
 
 ## Consequences
 

@@ -72,6 +72,7 @@ A report page built from a typed component workspace and shipped as one self-con
 
 The page is authored in `report-ui/`, a bun workspace.
 Its stack: Vite, React, TypeScript in strict mode, Tailwind and shadcn/ui components, Vitest with Testing Library, ESLint and Prettier.
+
 `bun run build` emits **one** self-contained `dist/index.html` with every script, style and font inlined (`vite-plugin-singlefile`).
 Nothing is fetched from a CDN at view time any more.
 The built file is promoted into `src/pytest_xharness_eval/assets/report.html` with `make ui-promote` and committed.
@@ -80,7 +81,11 @@ So the Python package ships a plain asset and keeps zero runtime dependencies; b
 Three contracts from the first microsite are kept, so `report.py` does not change:
 
 - the `<!--XHARNESS_INLINE_DATA-->` marker at the top of `<head>`
-- the `window.__XH_DATA__` inline payload as the alternative to fetching `index.json`, `*.result.json`, `*.jsonl` and `report.tokens.json` from beside the page
+- the `window.__XH_DATA__` inline payload as the alternative to fetching these from beside the page:
+  - `index.json`
+  - `*.result.json`
+  - `*.jsonl`
+  - `report.tokens.json`
 - the `#session/<id>[/turn/<n>]` hash routes
 
 The element ids and names of 0021's glossary are the component names: `SessionTable` is `<SessionTable>`.
@@ -88,7 +93,12 @@ A new panel gets its id, its glossary row and its component in the same change.
 
 Design tokens theme shadcn.
 `applyTokens` writes every token as an `--xh-*` custom property at runtime.
-`index.css` aliases shadcn's semantic variables (`--background`, `--primary`, `--chart-1`, …) to them.
+`index.css` aliases shadcn's semantic variables to them, such as:
+
+- `--background`
+- `--primary`
+- `--chart-1`
+
 So a project's `xharness_report_design_tokens` file restyles every component without a rebuild.
 
 Development is against real data.
@@ -102,7 +112,12 @@ This record lands the workspace, the contracts, the theming, `ReportHeader`, `Sw
 Still on the legacy template, and moved in later changes:
 
 - `TokenAccumulationChart`
-- the per-session charts (`ContextWindowChart`, `TokenWaterfallChart`, `TurnTiersChart`, `OutputPerTurnChart`, `ChartAxisToggle`)
+- the per-session charts:
+  - `ContextWindowChart`
+  - `TokenWaterfallChart`
+  - `TurnTiersChart`
+  - `OutputPerTurnChart`
+  - `ChartAxisToggle`
 - `SessionTurnTable` and `TurnRawRecords` with the record-card component library
 - `SkillCoveragePanel`
 - `RecordKindsPanel`
@@ -119,7 +134,8 @@ Hold a user-facing page to the tooling a page of that quality is built with, and
 
 #### Unless
 
-The built page has not yet reached parity with the legacy one. Until it does, `assets/report.html` stays the legacy page and `ui-promote` is not run.
+The built page has not yet reached parity with the legacy one.
+Until it does, `assets/report.html` stays the legacy page and `ui-promote` is not run.
 
 ## Consequences
 

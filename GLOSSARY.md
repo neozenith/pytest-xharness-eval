@@ -122,8 +122,9 @@ evidence produced by a live run, emerald is what survives the run. The light blu
 nodes are configuration rather than code.
 
 ```mermaid
+%%{init: {"themeVariables": {"lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9"}}}%%
 flowchart TB
-    subgraph declared["Declared in the consuming repository"]
+    subgraph declared["Inputs: the consuming repository, plus bundled prices and models"]
         ROOT["skills root<br/>ini: xharness_skills_dir"]:::cfg
         EROOT["evals root<br/>ini: xharness_evals_dir"]:::cfg
         SKILL["subject<br/>the skill or tool under test"]:::declare
@@ -140,9 +141,8 @@ flowchart TB
         SCEN["scenario<br/>generated tree, id and fingerprint"]:::plan
         MATRIX["matrix<br/>case over project over plugin"]:::plan
         CELL["cell<br/>one (harness, model, effort, treatment) of a case"]:::plan
-        HARNESS["harness<br/>claude or codex"]:::plan
-        MODEL["model"]:::plan
-        EFFORT["effort<br/>a rung of the harness ladder"]:::plan
+        HARNESS["harness<br/>claude, codex or kiro"]:::plan
+        MODEL["model and effort<br/>effort is a rung of the harness ladder"]:::plan
         PLAN["cell plan"]:::plan
     end
 
@@ -171,8 +171,7 @@ flowchart TB
     CASE -->|"may override with models="| MATRIX
     MATRIX -->|"each harness/model[/effort]<br/>entry expands to"| CELL
     CELL -->|"runs on"| HARNESS
-    CELL -->|"with"| MODEL
-    CELL -->|"at"| EFFORT
+    CELL -->|"with, at"| MODEL
     CELL -->|"planned as"| PLAN
     PLAN -->|"materialises"| WS
     CATALOG -->|"describes"| MODEL
@@ -211,6 +210,7 @@ flowchart TB
     class expanded sgExpand
     class produced sgProduced
     class kept sgKept
+    linkStyle default stroke:#64748b,stroke-width:2px,color:#1e293b
 ```
 
 Read it top to bottom as one cell's life: a case declared beside its subject is

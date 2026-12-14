@@ -39,7 +39,8 @@ Give case authors tools, not a policy; enforce only that no check can silently p
 
 #### Unless
 
-What counts as a correct run becomes the same for every skill and is known up front. Even then, a check that cannot evaluate raises.
+What counts as a correct run becomes the same for every skill and is known up front.
+Even then, a check that cannot evaluate raises.
 
 ## Consequences
 

@@ -51,6 +51,7 @@ Three things were left unresolved by it.
 Eighteen columns measured ~1600px against the 1086px a card gives it at a 1440px viewport.
 So a third of the metrics were permanently behind a horizontal scrollbar.
 The table's own auto-scroll-the-sorted-head effect existed only to paper over that.
+
 A metric a reader cannot see is a metric that does not exist.
 And the metrics off the right edge were not the unimportant ones: they were whichever ones happened to be declared last.
 
@@ -112,7 +113,8 @@ The width comes back from how figures are *written*, and from one column that wa
 - the pair steps down to a 5px cell inset and bleeds to the card's edge.
   Fifteen columns at the kit's 10px inset spent 300px on gutter, and `CardContent`'s 20px frames prose, not a table that is the card's subject.
 
-**An identity column whose value is the same on every visible row is stated once in the table's `<caption>` and dropped.** Under a filter (which 0042 made the normal way to read this page) that is where most of the width comes back.
+**An identity column whose value is the same on every visible row is stated once in the table's `<caption>` and dropped.**
+Under a filter (which 0042 made the normal way to read this page) that is where most of the width comes back.
 Filter to one harness and the harness column stops existing rather than repeating twelve times.
 Only the four identity columns may collapse.
 A *measure* that happens to be equal on every row is a finding, and must stay visible as a column.
@@ -141,11 +143,13 @@ That is survivorship, it is the honest reading of "these runs, on average", and 
 
 #### Because
 
-A metric a reader cannot see is a metric that does not exist. The whole point of an aggregate is to rank groups, and the overview showed how fast the bill grows without showing where it went.
+A metric a reader cannot see is a metric that does not exist.
+The whole point of an aggregate is to rank groups, and the overview showed how fast the bill grows without showing where it went.
 
 #### Unless
 
-The viewport is narrower than ~1350px. There `SessionTable` scrolls again, with its edge fade and sticky head.
+The viewport is narrower than ~1350px.
+There `SessionTable` scrolls again, with its edge fade and sticky head.
 
 ## Consequences
 

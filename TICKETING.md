@@ -138,7 +138,7 @@ When no open PR or active development branch remains, report ready backlog issue
 
 ### Decisions in a pull request
 
-A pull request that makes a binding decision adds its record to [docs/adrs/](docs/adrs/index.md) as `proposed`.
+A pull request that makes a binding decision adds its record to [docs/adrs/](docs/adrs/README.md) as `proposed`.
 Name each proposed record in the PR body, and ask the maintainer to read and accept or amend it before merge.
 Once the maintainer accepts it, set its status and date, then mark and move any record it supersedes in the same pull request.
 

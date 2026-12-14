@@ -27,7 +27,8 @@ relates_to:
 
 #### Given
 
-A `conftest.py` inside the plugin's own package directory cannot hook collection under `skills/*/evals/`: conftest hooks apply only to their own subtree. `addopts = -p <package>.plugin` was tried next.
+A `conftest.py` inside the plugin's own package directory cannot hook collection under `skills/*/evals/`: conftest hooks apply only to their own subtree.
+`addopts = -p <package>.plugin` was tried next.
 Verified 2026-08-21, it is invocation-dependent for an uninstalled package.
 `python -m pytest` puts the cwd on `sys.path` and it works.
 The bare `pytest` console script does not, and it fails with `ImportError: No module named '<package>'`.
@@ -53,7 +54,8 @@ The plugin is installed as a package that registers the same module through a `p
 
 ### Pros
 
-- The package keeps an importable, package-shaped layout so extraction later is a packaging change. `pytest.ini` carries only a comment explaining why it does not register the plugin.
+- The package keeps an importable, package-shaped layout so extraction later is a packaging change.
+  `pytest.ini` carries only a comment explaining why it does not register the plugin.
 
 ### Cons
 

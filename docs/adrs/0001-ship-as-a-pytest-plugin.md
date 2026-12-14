@@ -43,7 +43,8 @@ When a capability already lives in pytest, reuse it; add a plugin option only wh
 
 #### Unless
 
-Pytest has no equivalent for the capability. The plugin then adds an option of its own.
+Pytest has no equivalent for the capability.
+The plugin then adds an option of its own.
 
 ## Consequences
 

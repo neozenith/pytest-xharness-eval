@@ -46,18 +46,22 @@ The ledger kept the first, so subagent output was undercounted about 100-fold.
 
 Pricing each subagent at its own model's rates from final usage, over the run's model and the first usage recorded.
 
-**A subagent records the model that answered it.** Claude's is the model its assistant records name.
+**A subagent records the model that answered it.**
+Claude's is the model its assistant records name.
 Codex's is its rollout's last `turn_context`, because a fork first replays its parent's.
 
-**Each part of a run is priced at its own model's rates.** The primary's calls bill at the run's model, and each subagent's at its own.
+**Each part of a run is priced at its own model's rates.**
+The primary's calls bill at the run's model, and each subagent's at its own.
 A subagent whose transcript names no model bills at its parent's, the only rate it can be shown to have.
 A subagent model with no price row stops pricing, as an unpriced run does (ADR 0007); it never borrows a neighbour's rate.
 
-**The parts are summed before any rounding.** So a run priced in parts costs the same, to the micro-dollar, as one priced whole.
+**The parts are summed before any rounding.**
+So a run priced in parts costs the same, to the micro-dollar, as one priced whole.
 Each subagent also carries its own `estimated_cost_usd`.
 The run's `rates_applied` stays the primary's row, the one a reader checks it against.
 
-**A call bills its final usage.** When one message spans several records, the ledger keeps the furthest-along usage, not the first.
+**A call bills its final usage.**
+When one message spans several records, the ledger keeps the furthest-along usage, not the first.
 
 #### Because
 
@@ -66,7 +70,8 @@ Price each call at the rates of the model that answered it, and count what it pr
 
 #### Unless
 
-The subagent's transcript names no model. It then bills at its parent's rates, the only rate it can be shown to have.
+The subagent's transcript names no model.
+It then bills at its parent's rates, the only rate it can be shown to have.
 
 ## Consequences
 

@@ -71,9 +71,12 @@ From the ledger:
   The CLI's own figure is kept as `reported_turns`.
 - `usage` is the ledger's sum.
   The CLI's own aggregate is kept as `reported_usage`.
-- `baseline_tokens` is the first call's context; `context_tokens` is the largest context any call processed. `Usage.total_tokens` remains the billed sum and is recorded as `billed_tokens`; the bare word `tokens` is retired from the history record and the status word.
+- `baseline_tokens` is the first call's context; `context_tokens` is the largest context any call processed.
+  `Usage.total_tokens` remains the billed sum and is recorded as `billed_tokens`; the bare word `tokens` is retired from the history record and the status word.
 
-`Usage` gains `cache_write_1h_tokens` and `cache_write_5m_tokens` from Claude's `usage.cache_creation`. `Rates` gains `cache_write_1h`; a row that omits it gets `cache_write x 1.6`, the Anthropic ratio. `price()` bills tagged writes at their TTL rate and untagged writes at `cache_write`, and records `cost_by_tier`.
+`Usage` gains `cache_write_1h_tokens` and `cache_write_5m_tokens` from Claude's `usage.cache_creation`.
+`Rates` gains `cache_write_1h`; a row that omits it gets `cache_write x 1.6`, the Anthropic ratio.
+`price()` bills tagged writes at their TTL rate and untagged writes at `cache_write`, and records `cost_by_tier`.
 
 The status word becomes `PASSED  $0.6604 (cli $0.6615)  51,110 ctx  526,467 billed  87.1s  13 turns  12 tools`.
 It shows the CLI's own cost beside the plugin's whenever one exists.
@@ -96,4 +99,5 @@ A harness's session log carries no per-call usage, so a ledger cannot be built f
 ### Cons
 
 - `history.jsonl` records written before this decision carry `tokens` and no `billed_tokens`; readers treat the two as the same quantity.
-- Old `.result.json` files have no `calls`; the report (ADR 0020) says so and offers nothing for them. `Usage` keeps its positional field order and `total_tokens`, so graders that assert `run.usage.total_tokens > 0` are unchanged.
+- Old `.result.json` files have no `calls`; the report (ADR 0020) says so and offers nothing for them.
+  `Usage` keeps its positional field order and `total_tokens`, so graders that assert `run.usage.total_tokens > 0` are unchanged.

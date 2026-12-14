@@ -6,7 +6,7 @@ that works. Every design choice below exists to make that silent failure impossi
 for CLIs whose session-log identity mechanisms differ at the root.
 
 This page explains the design. For commands see [README.md](README.md); for the
-decisions as records see [docs/adrs/](docs/adrs/index.md); for the words, see
+decisions as records see [docs/adrs/](docs/adrs/README.md); for the words, see
 [GLOSSARY.md](GLOSSARY.md).
 
 Every section leads with a diagram pair: a small overview that is always visible, and a

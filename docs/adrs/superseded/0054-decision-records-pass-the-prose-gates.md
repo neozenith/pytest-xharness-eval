@@ -46,20 +46,34 @@ Neither was written to protect a line break or a 40-word sentence.
 
 Reshaping an accepted record's words in its `.yml` until it passes the prose gates, with every claim unchanged, over never editing an accepted record.
 
-**Every generated record passes the prose gates.** `make adrs-prose` regenerates the markdown and runs the gate, pinned to an exact version, over `docs/adrs/*.md`.
+**Every generated record passes the prose gates.**
+`make adrs-prose` regenerates the markdown and runs the gate, pinned to an exact version, over `docs/adrs/*.md`.
 CI runs it beside `make adrs-check`, so a record that fails either gate fails the build.
 
-**A finding is fixed in the `.yml`, never the `.md`.** The markdown is generated, so a fix made there is overwritten on the next `make adrs`.
+**A finding is fixed in the `.yml`, never the `.md`.**
+The markdown is generated, so a fix made there is overwritten on the next `make adrs`.
 The renderer's templates are fixed the same way, in `docs/adrs/templates/`.
 
-**Shape may change; the argument may not.** An accepted record's words may be reflowed to one sentence per line.
+**Shape may change; the argument may not.**
+An accepted record's words may be reflowed to one sentence per line.
 A long sentence may be split into shorter ones.
 An em-dash may become a comma, colon, parenthesis or full stop.
 A list written as prose may become a bullet list.
-No claim, number, date, name, code span, link or ADR reference changes.
+
+None of these changes:
+
+- claim
+- number
+- date
+- name
+- code span
+- link
+- ADR reference
+
 A verbatim quotation of an outside source is split around, never inside.
 
-**Anything beyond shape is still a new record.** Changing what a decision says, why, or with what consequence remains a superseding ADR.
+**Anything beyond shape is still a new record.**
+Changing what a decision says, why, or with what consequence remains a superseding ADR.
 The status-line cross-link remains the only other edit an accepted record takes.
 
 #### Because
@@ -69,7 +83,8 @@ Hold the claims fixed and let the shape meet the standard every other document m
 
 #### Unless
 
-The edit would change what a decision says, why, or with what consequence. That takes a superseding ADR.
+The edit would change what a decision says, why, or with what consequence.
+That takes a superseding ADR.
 
 ## Consequences
 

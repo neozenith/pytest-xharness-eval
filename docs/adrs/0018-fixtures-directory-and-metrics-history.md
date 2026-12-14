@@ -25,7 +25,11 @@ relates_to:
 
 - Status note: revised the same day: `history.jsonl` lives under `captured/` and is not version-controlled.
 - Refines [0004](0004-workspace-is-a-plain-copy.md) and [0016](0016-results-travel-on-the-test-report.md).
-- Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): a suite and its `fixtures/`, `goldens/` and `treatments/` live under `<evals root>/<skill>/`.
+- Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): these live under `<evals root>/<skill>/`:
+  - a suite
+  - its `fixtures/`
+  - its `goldens/`
+  - its `treatments/`
 
 ## Decision
 
@@ -70,7 +74,8 @@ Each live cell appends one flat JSON record to `history.jsonl`:
 The same record rides on `TestReport.user_properties`, with its scalars as individual `xharness_*` properties so `--junitxml` carries them.
 It also feeds the verbose status word (`PASSED  $0.1261  573,213 tok  71.0s  12 turns  9 tools`).
 
-The pre-run permutation summary is removed. `--dist loadgroup` is an option, not a requirement: plain `-n N` is supported; `loadgroup` keeps one harness per worker.
+The pre-run permutation summary is removed.
+`--dist loadgroup` is an option, not a requirement: plain `-n N` is supported; `loadgroup` keeps one harness per worker.
 
 #### Because
 
@@ -78,7 +83,8 @@ Seed data is a pool, evidence is keyed by what produced it, and the metrics wort
 
 #### Unless
 
-The detail is richer than one metrics line holds. It is then derived from the history or from the captured results.
+The detail is richer than one metrics line holds.
+It is then derived from the history or from the captured results.
 
 ## Consequences
 

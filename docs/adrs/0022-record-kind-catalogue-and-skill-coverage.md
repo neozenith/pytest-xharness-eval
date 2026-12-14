@@ -47,22 +47,30 @@ Whether a skill's decision paths fork the way its author intended was unobservab
 
 A catalogued kind for every log line and measured file coverage for every run, over uniform raw JSON and decision paths that nobody can observe.
 
-**Record kinds.** `records.py` is the catalogue.
+**Record kinds.**
+`records.py` is the catalogue.
 `classify(harness, record)` maps a log line to a kind (`harness/type[/subtype]`).
 33 kinds were seen in the 2026-08-22 census of 21 logs across claude 2.1.237-2.1.239 and codex 0.148-0.149.
+
 Every kind has a category (prompt, assistant text, thinking, tool call, tool result, tool execution, file change, usage, harness context, harness meta, session meta, lifecycle).
 Each category has one pill colour, chosen so white text passes WCAG AA on it.
 An unseen shape classifies as `<harness>/unknown` rather than failing.
 Every result carries `record_kinds`, a census of its log, so a new kind appearing after a CLI upgrade is visible in the next sweep.
+
 The report mirrors the catalogue in JavaScript.
 It has one component per kind that flips between its rendered view and the raw JSON, the pill coloured by category.
 The turn detail is those components and nothing else.
 
-**Skill coverage.** `skillcov.py` catalogues the skill's files at collection time, so every cell of a sweep is measured against the same inventory:
+**Skill coverage.**
+`skillcov.py` catalogues the skill's files at collection time, so every cell of a sweep is measured against the same inventory:
 
 - per file: path, kind, size, hash
 - excluded: `evals/`, `node_modules/`, caches and dotfiles
-- kinds: `doc`, `script`, `test`, `asset`
+- kinds:
+  - `doc`
+  - `script`
+  - `test`
+  - `asset`
 
 After a run it walks the per-turn ledger:
 
@@ -79,7 +87,8 @@ Colour the kind of information, not the information; and measure which paths wer
 
 #### Unless
 
-A file is read through an alias the harness resolves itself, or a script is run by a wrapper that never names the path. The raw records are then the evidence, until the detector is extended.
+A file is read through an alias the harness resolves itself, or a script is run by a wrapper that never names the path.
+The raw records are then the evidence, until the detector is extended.
 
 ## Consequences
 
