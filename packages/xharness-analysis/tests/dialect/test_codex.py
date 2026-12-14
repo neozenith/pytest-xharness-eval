@@ -3,6 +3,7 @@
 # Standard Library
 import json
 from pathlib import Path
+from typing import Any
 
 # Third Party
 import pytest
@@ -11,6 +12,7 @@ import pytest
 from tests.support import _jsonl
 from xharness_analysis import dialect as harnesses
 from xharness_analysis.dialect import codex as codex_harness
+from xharness_analysis.dialect.base import RunError
 from xharness_analysis.dialect.threads import SubagentMismatch
 from xharness_analysis.runresult import (
     Usage,
@@ -283,6 +285,31 @@ def test_from_codex_links_each_fork_to_the_turn_whose_record_spawned_it(tmp_path
         tmp_path / "log.jsonl", 0, sub_rollouts=sorted((tmp_path / "subagents").glob("*.jsonl"))
     ).to_result(tmp_path, [])
     assert [s.usage for s in explicit.subagents] == [s.usage for s in r.subagents]
+
+
+def _numbered(start: int, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A fork as codex-cli 0.177.4 writes one: every line numbered, its own history starting at ``start``."""
+    records[0]["payload"] |= {"subagent_history_start_ordinal": start}
+    return [{**r, "ordinal": n} for n, r in enumerate(records)]
+
+
+def test_a_forks_replay_of_its_parents_history_is_not_its_own_work(tmp_path: Path) -> None:
+    """The second fork replays the spawn of the first, which is the primary's and is linked there once (ADR 0072)."""
+    first, second = _direct_spawn("call_1", "/root/a"), _direct_spawn("call_2", "/root/b")
+    _primary(tmp_path, *first, *second)
+    count = _count("2026-08-28T00:00:12Z", {"input_tokens": 50, "output_tokens": 5})
+    at, parent = "2026-08-28T00:00:07Z", "01a0-primary"
+    own = {"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec", "call_id": "call_3"}}
+    _jsonl(tmp_path / "subagents" / "a.jsonl", _numbered(3, _fork(at, "01a0-a", parent, "/root/a", "Curie", count)))
+    replay = _fork(at, "01a0-b", parent, "/root/b", "Kuhn", *first, own, count)
+    _jsonl(tmp_path / "subagents" / "b.jsonl", _numbered(3 + len(first), replay))
+    a, b = codex_harness.CodexSessionLog(tmp_path / "log.jsonl", 0).to_result(tmp_path, []).subagents
+    assert [(s.id, s.spawned_by) for s in (a, b)] == [("01a0-a", "call_1"), ("01a0-b", "call_2")]
+    assert [t.id for t in b.calls[0].tools] == ["call_3"] and b.calls[0].results_in == []
+    assert b.calls[0].records == list(range(1, len(replay) + 1)) and b.model == "gpt-5.6-luna"
+    _jsonl(tmp_path / "subagents" / "b.jsonl", replay)  # marked, but with no line numbered
+    with pytest.raises(RunError, match="starts its own history at ordinal 5, but line 1 has none"):
+        codex_harness.CodexSessionLog(tmp_path / "log.jsonl", 0).to_result(tmp_path, [])
 
 
 def test_a_codex_fork_no_spawn_names_stops_the_fold(tmp_path: Path) -> None:
