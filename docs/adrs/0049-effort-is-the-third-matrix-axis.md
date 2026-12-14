@@ -35,6 +35,7 @@ relates_to:
   - `result.json` gains `effort`
   - `history.json` gains `effort`
   - `report/index.json` gains `effort`
+
   Every existing capture still walks, links and replays unchanged.
 
 ## Decision
@@ -64,7 +65,18 @@ The report names a rung the run never had.
 That is exactly the failure 0007 refuses for an unpriced model, arriving through a different door.
 
 The vocabularies may also disagree, and neither CLI is a reliable witness to its own.
-codex-cli 0.155.1's local `model_reasoning_effort` enum lists `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, `ultra` and `persistent`.
+codex-cli 0.155.1's local `model_reasoning_effort` enum lists:
+
+- `none`
+- `minimal`
+- `low`
+- `medium`
+- `high`
+- `xhigh`
+- `max`
+- `ultra`
+- `persistent`
+
 The gpt-5.6 models accept six of those, and the CLI validates none of it.
 A paid sweep at `minimal` returned, for both models::
 
@@ -87,12 +99,19 @@ The absence of a rung is a value, not a gap.
 
 **The vocabulary is closed, and it lives in `model/effort.py`.**
 `Effort` is a `StrEnum` holding every word an entry may use (ADR 0041).
+
 A harness declares the rungs it actually has as an ordered `Harness.efforts` ladder -- lowest first, because the order is load-bearing.
 `harness/claude.py` and `harness/codex.py` each render the rung in their own dialect (`--effort <rung>` against `-c model_reasoning_effort=<rung>`).
 So nothing outside `harness/` knows either (ADR 0034).
 `model/registry.py` gains the lookup, as the one declared edge from the domain into the adapter layer (ADR 0039).
 
-**The portable aliases `min`, `mid` and `max` name a position, not a level.**
+**The portable aliases name a position, not a level.**
+The aliases are:
+
+- `min`
+- `mid`
+- `max`
+
 They resolve against whichever ladder the harness has, by index, so they follow a harness that gains or loses a rung.
 `max` is deliberately both an alias and a native top rung, and resolves to itself where a harness has it.
 Both shipped harnesses declare the same five rungs, so the aliases resolve identically on each today.
@@ -119,6 +138,7 @@ So the glob, the links and the replay are all unchanged and no migration exists 
 **The rung is attached by the derivation pipeline, not folded by a harness.**
 No session log records what a CLI was *asked* for, only what it then did.
 A harness that folded the rung would be reporting its own argv back to itself.
+
 `RunResult` gains `effort` alongside `case` and `skill_coverage`.
 It is set by `runtime/pipeline.py` from the cell that ran, and carried forward from the stored result on a replay.
 So a rebuild reports the effort the run had rather than the effort today's matrix would give it.
@@ -128,6 +148,7 @@ So a rebuild reports the effort the run had rather than the effort today's matri
 An axis is only an axis once a wrong value on it can fail.
 A knob that every consumer accepts and silently ignores is not a parameter, it is a comment.
 The sweep spends full price and reports a number that names a setting it never had.
+
 So the vocabulary closes where the plugin can still refuse.
 The word the author typed is resolved into the word the CLI received before anything downstream stores it.
 This is because a record that keeps the typed word cannot say what was measured.
@@ -141,7 +162,11 @@ Or the word only narrows a sweep through `--effort`, where nothing is about to b
 
 ### Pros
 
-- Three emitted documents gain one key each: `result.json`, `history.json` and `report/index.json` all carry `effort` (empty or null when the cell named none).
+- Three emitted documents gain one key each, `effort` (empty or null when the cell named none):
+  - `result.json`
+  - `history.json`
+  - `report/index.json`
+
   It is mirrored in `report-ui/src/lib/types.ts` and the shipped glossary.
   The characterization goldens move by that key alone and no measured value in them changes.
   That is the evidence that this adds a coordinate rather than redistributing one.

@@ -104,11 +104,9 @@ adrs-check:
 	uv run --no-project $(ADR_VALIDATE) . --surface docs/adrs --fields code,where,finding
 
 # CI gate (ADR 0089): every record passes remark-lint-slopstopper, pinned to an exact version.
-# The four disabled rules failed on adoption; issue #33 fixes them and drops the flags.
 SLOPSTOPPER := @jpeakai/remark-lint-slopstopper@0.4.0
-ADRS_DEFERRED_RULES := sentence-one-per-line paragraph-sentence-budget-exceeded list-comma-code-run list-comma-plain-run
 adrs-prose:
-	bunx $(SLOPSTOPPER) $(foreach r,$(ADRS_DEFERRED_RULES),--disable-rule $(r)) docs/adrs/*.md docs/adrs/superseded/*.md
+	bunx $(SLOPSTOPPER) docs/adrs/*.md docs/adrs/superseded/*.md
 
 ######################################################################
 # BUILD AND PUBLISHING

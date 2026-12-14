@@ -76,9 +76,11 @@ It is the same never-price-as-zero posture as 0007.
 
 The bundled `prices.toml` inside the package is unchanged.
 It is the plugin's own versioned data file, not project configuration, and remains the one `__file__` exception of 0014.
+
 The replay command resolves `xharness_prices` from the project's pytest config the way it already resolves `xharness_skill_ignore`.
 The reader is now `config_lines_of(captured, key)`.
 Its `--prices FILE` flag becomes `--price LINE` (repeatable, same grammar).
+
 `rates_applied.source` records `xharness_prices` for ini rows and the bundled file's path for bundled rows.
 
 #### Because

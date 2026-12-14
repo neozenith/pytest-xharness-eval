@@ -44,7 +44,11 @@ One hand-edited catalogue file, `derive/prices/models.toml`, beside the price re
 
 **The catalogue is `derive/prices/models.toml`, beside the dated price records.**
 One table per registered harness holds `feed_provider`, the 1-hour cache-write flag, and its models.
-Each model states `line`, `tier` and `released`.
+Each model states:
+
+- `line`
+- `tier`
+- `released`
 
 **`derive/catalogue.py` reads it into the domain's `Catalogue`.**
 It refuses an unknown harness, an unknown key, or a model missing one of its three facts.

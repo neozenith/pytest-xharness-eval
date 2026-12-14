@@ -39,6 +39,7 @@ The first curator scoped OpenAI with an enumerated set, `families={"gpt-5.6", "g
 The day OpenAI ships `gpt-7`, the curator would not see it.
 There would be not an error, not a report, just a model absent from every record from then on.
 A sweep that names it stops at collection as unpriced.
+
 The Claude grammar had the same flaw in a louder form.
 Its tier alternation (`opus|sonnet|haiku|fable|mythos`) would make a new tier an unparsable ID, stopping every curation until someone edited the list.
 
@@ -53,7 +54,12 @@ A scope stated as a shape plus a generation floor, over an enumerated list of th
 A watch owns every first-party ID of its provider that matches its shape and whose generation is at or above its floor.
 For OpenAI the shape is `gpt-<number>...` and the floor is `5.6`.
 The generation is compared numerically (`5.10` is above `5.6`, and `10` is above `6`).
-So `gpt-6`, `gpt-7` and `gpt-7.1` are in scope as they appear.
+So these are in scope as they appear:
+
+- `gpt-6`
+- `gpt-7`
+- `gpt-7.1`
+
 A word after `gpt-` is a sub-line (`gpt-image`, `gpt-realtime`) and is outside the shape.
 A generation below the floor is outside the boundary.
 Neither is an error: they were never in scope.
@@ -94,7 +100,11 @@ That list stays closed.
 - `gpt-7` appears in the next curated record on the day LiteLLM lists it.
   A changed report names it under `added`, so a reviewer sees the scope grow rather than discovering it did not.
 - Narrowing scope is now an explicit edit of a floor or a shape, not the omission of a name.
-- The curator's tests pin the boundary with releases that do not exist yet (`gpt-7`, `gpt-10-sol`, `claude-nova-6`).
+- The curator's tests pin the boundary with releases that do not exist yet:
+  - `gpt-7`
+  - `gpt-10-sol`
+  - `claude-nova-6`
+
   So a regression to a roster fails a test.
 
 ### Cons

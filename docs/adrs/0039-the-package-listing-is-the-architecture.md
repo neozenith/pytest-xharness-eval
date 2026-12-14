@@ -95,10 +95,13 @@ So a name bound in an `__init__` is not yet available to everything that loads d
 **The three inversions are resolved, not merely noted.**
 `now_iso` and `ms_between` are `model/clock.py`, a leaf that depends on nothing.
 So pricing and the report stop naming the adapter toolkit for a timestamp.
+
 The tolerant reader for this package's own stored documents is `model/documents.py` for the same reason.
+
 `skillcov.annotate` takes the harness's shell vocabulary as an optional fourth argument.
 It is a `model.registry.Shells` value of the tool names that run a shell and the ones that keep their cwd (0027).
 So annotating a ledger is arithmetic over a value it was handed.
+
 And the one edge that must point up, because the registry is the only dispatch (0034), is now a single module that says so.
 `model/registry.py` answers "which harnesses exist" and "what is this one's shell vocabulary".
 It is the only module below `harness/` that names `harness`.
@@ -106,12 +109,22 @@ It is the only module below `harness/` that names `harness`.
 
 **A fourth inversion fails the build.**
 The ruff `TID251` rule that has kept provider modules unreachable since 0034 is joined by three more.
-Nothing may name `pytest_xharness_eval.harness`, `.emit` or `.runtime` except the layers above it.
+Nothing may name any of these except the layers above it:
+
+- `pytest_xharness_eval.harness`
+- `.emit`
+- `.runtime`
+
 The exceptions are the per-file-ignore list in `pyproject.toml`: the two entry points, each layer itself, `model/registry.py`, and the tests.
 
 **`report.py` becomes the layer it always was.**
 It held four jobs at once: the `index.json` row type, the design-tokens reader, the page assembly, and the combine step.
-They are `emit/index.py`, `emit/tokens.py` and `emit/page.py` beside `emit/metrics.py`, which is the same split the microsite already has on disk.
+They sit beside `emit/metrics.py`, which is the same split the microsite already has on disk:
+
+- `emit/index.py`
+- `emit/tokens.py`
+- `emit/page.py`
+
 `pytest_xharness_eval.emit` is re-exported from the root package as `report`, which is the name `report-ui/scripts/inline.py` builds a page through.
 
 #### Because
@@ -120,6 +133,7 @@ A package listing is the first documentation anyone reads and the only one that 
 When it is a flat alphabetical column, every module claims equal standing and the reader learns nothing.
 When the folders are the layers, the question "may this import that?" has an answer before the import is written.
 And the answer can be checked by a linter rather than by whoever reviews the diff.
+
 The names that resolve outside the language, though, are load-bearing in a way no layering may break.
 An entry point is a contract with a tool that does not read your architecture.
 It stays a real module at the root no matter how the rest is arranged.
@@ -145,7 +159,12 @@ A lookup that must reach the harness registry from beneath goes through `model/r
 ### Cons
 
 - `import pytest_xharness_eval.pricing` (the dotted form) stops resolving for an outside caller.
-  The from-import form `from pytest_xharness_eval import pricing` still does, and so do `normalise`, `records`, `skillcov` and `report`.
+  The from-import form `from pytest_xharness_eval import pricing` still does, and so do:
+  - `normalise`
+  - `records`
+  - `skillcov`
+  - `report`
+
   They are re-exported from the root `__init__` in `as` form (mypy's `no_implicit_reexport` requires it).
   They are listed in `__all__` as the declared public API.
 - One edge points up that the rules cannot express.

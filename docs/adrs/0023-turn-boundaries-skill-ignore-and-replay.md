@@ -68,7 +68,15 @@ Codex rollouts already satisfy the rule (a call's items, then its outputs, then 
 
 **Skill ignore.**
 A skill may carry a `.skillignore` at its root and a project may set `xharness_skill_ignore` in its pytest config.
-Both are gitignore-style globs (`**`, `*`, `?`, `{a,b}`, trailing `/` for a directory, no-slash patterns match at any depth).
+Both are gitignore-style globs:
+
+- `**`
+- `*`
+- `?`
+- `{a,b}`
+- trailing `/` for a directory
+- no-slash patterns match at any depth
+
 Ignored files stay in the catalogue flagged `ignored` and are excluded from every coverage denominator and from `not_loaded` / `not_run`.
 The hard exclusions of 0022 (`evals/`, `node_modules/`, caches, dotfiles) still apply first.
 

@@ -35,6 +35,7 @@ relates_to:
   - `result.json` gains `treatment`
   - `history.json` gains `treatment`
   - `report/index.json` gains `treatment`
+
   Every existing capture still walks, links and replays unchanged.
 
 ## Decision
@@ -47,6 +48,7 @@ A fixture is all or nothing.
 It is the seed workspace a case starts from.
 A case that wanted to try one change to the agent's standing instructions had to copy the whole fixture under a new name.
 It then became a second case, graded and reported apart from the first.
+
 The question a team actually asks is narrower.
 Does adding this `AGENTS.md`, or this hook, change what the same cell costs and how well it does?
 That is a comparison, and the matrix had no axis to make it on.
@@ -113,8 +115,10 @@ A session log shows what the agent read, never which overlay put it there.
 
 A change to an agent's instructions is only measured when the same cell runs without it.
 So the untreated cell is never optional: it is swept every time a treatment is.
+
 A treatment that copies nothing onto some harness is that harness's control billed twice under a second name.
 So the overlay must exist for every harness it is swept on, and collection refuses it otherwise.
+
 An overlay the CLI never reads is the same failure arriving later.
 So the lever that makes a harness read it is verified before it is trusted.
 
@@ -127,7 +131,11 @@ The change under test is a `.claude/settings.json`, such as a hook.
 
 ### Pros
 
-- Three emitted documents gain one key each: `result.json`, `history.json` and `report/index.json` all carry `treatment` (null or empty for the control).
+- Three emitted documents gain one key each, `treatment` (null or empty for the control):
+  - `result.json`
+  - `history.json`
+  - `report/index.json`
+
   It is mirrored in `report-ui/src/lib/types.ts` and the shipped glossary.
   The characterization goldens move by that key alone, `"treatment": null`, and no measured value in them changes.
   That is the evidence that this adds a coordinate rather than redistributing one.

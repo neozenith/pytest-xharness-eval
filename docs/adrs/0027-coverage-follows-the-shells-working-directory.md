@@ -31,9 +31,11 @@ relates_to:
 0022 detects that a tool call touched a skill file when the call's arguments contain `<skill>/<path>`.
 0022's consequences already named the blind spot: a file reached through something the harness resolves itself is a miss.
 The first paid run of the second suite (`eval_dual_density`, Claude Opus 5, 2026-08-23) hit that blind spot squarely.
+
 The agent did `cd …/skills/mermaidjs-diagrams && cat SKILL.md`, then `cat resources/diagram_organization.md`, then `bun run scripts/mermaid_complexity.ts …`.
 It relied on the one thing Claude Code's `Bash` tool promises and Codex's `exec` does not.
 That thing: the shell is persistent, so a `cd` in one call is the working directory of the next.
+
 None of those commands contains the literal `mermaidjs-diagrams/SKILL.md`.
 The run was scored `skill 0/18 loaded 0/4 run`.
 The grader's "did the agent run the gates it was told are mandatory" check failed, and $1.95 bought a wrong verdict.
@@ -58,13 +60,24 @@ Skill coverage that follows the shell's working directory from call to call, ove
 Codex's exec tools run each call at their own `workdir` and a `cd` there does not persist.
 
 Detection itself is unchanged.
-A shell command is split at `&&`, `||`, `;`, `|` and newlines.
+A shell command is split at:
+
+- `&&`
+- `||`
+- `;`
+- `|`
+- newlines
+
 The rewrite applies in every segment whose working directory is the skill's root or a directory under it.
 There, each relative token that looks like a file is rewritten to `<skill>/<sub>/<token>`.
 A token looks like a file when it:
 
 - contains a `.` or a `/`
-- does not start with `/`, `-`, `$` or a redirection
+- does not start with:
+  - `/`
+  - `-`
+  - `$`
+  - a redirection
 - is not already qualified
 
 The rewritten command is matched by 0022's rule.

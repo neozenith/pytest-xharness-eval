@@ -49,9 +49,11 @@ Linking every subagent to the record that spawned it or stopping the fold, over 
 **A thread is linked to its spawn, one to one.**
 Each harness reads every spawn record from every thread's log, the primary's and each subagent's, and reads each transcript's claim of who spawned it.
 `harness/threads.py` pairs them.
+
 Any other pairing raises `SubagentMismatch`, a `RunError`.
 That covers a transcript no spawn names, a spawn with no transcript, and two claims on one spawn.
 It also covers a transcript naming a parent that did not spawn it.
+
 A spawn whose tool result reports a failure owes no transcript.
 
 **Claude links by tool-use id.**
@@ -70,6 +72,7 @@ The spawning turn is the turn whose records hold the spawn record's line, never 
 `parent` is the spawning thread, empty for the primary.
 `depth` counts the threads between it and the primary.
 `parent_turn` is the primary turn it descends from, where its work is credited.
+
 `started_at` and `ended_at` are its transcript's first and last timestamps, and a transcript with none stops the fold.
 `duration_ms` is the span.
 `output_tokens_per_sec` is its output tokens over that span, because Claude can stamp every call's latency as zero.
@@ -79,6 +82,7 @@ Its `estimated_cost_usd` stays the cost at its own model's rates.
 The harness raises `UnfoldedRun`, a `RunError` carrying the run's evidence.
 The cell copies the log and every transcript into the session directory before the error leaves.
 It writes `unfolded.json` in place of `result.json`, holding the refusal and the keys a replay reads back.
+
 The report skips that directory as a partial capture.
 A replay retries it after every other session is rebuilt, and fails while it still does not fold.
 

@@ -28,8 +28,12 @@ relates_to:
 - Refines:
   - [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class) with a fifth question asked of a harness
   - [0007](0007-unpriced-model-aborts-before-spend.md) (an unpriced model aborts before spend) with an uncatalogued model aborting the same way
+
   Additive:
-  - `result.json` gains `line`, `family_tier` and `released`
+  - `result.json` gains:
+    - `line`
+    - `family_tier`
+    - `released`
   - `history.json` gains the same three keys
   - `report/index.json` gains the same three keys
 
@@ -58,12 +62,27 @@ The one grouping field they all share is the release date.
 A model catalogue with a hand-curated `family_tier` frozen at release, over a bare model string bucketed by price or by a continuous capability index.
 
 **Each harness class declares its `models`, beside its effort ladder.**
-One `ModelSpec` per supported model holds four curated facts: `id`, `line`, `family_tier` and `released`.
+One `ModelSpec` per supported model holds four curated facts:
+
+- `id`
+- `line`
+- `family_tier`
+- `released`
+
 A provider's differences live on its class (ADR 0034), so there is no table of models keyed by harness name.
 `model/registry.py` gathers them into a `Catalogue`, the fifth lookup it answers for the domain.
 
 **`line` is the provider's own product line.**
-It is the word Anthropic's Models API publishes and models.dev calls `family`: haiku, sonnet, opus, fable, luna, terra, sol, astra.
+It is the word Anthropic's Models API publishes and models.dev calls `family`:
+
+- haiku
+- sonnet
+- opus
+- fable
+- luna
+- terra
+- sol
+- astra
 
 **`family_tier` is a hand-curated integer for the model's role in its lineup, 1 the smallest.**
 It is a number because a name is reassigned when a lineup changes, while a number keeps sliding.
@@ -81,7 +100,12 @@ An `xharness_models` ini line in the shape of `xharness_prices` does it, and the
 The refusal names the `xharness_models` line that would add it, the same way an unpriced model is refused (ADR 0007).
 
 **The three facts are stored on every record.**
-The derivation pipeline copies `line`, `family_tier` and `released` from the catalogue.
+The derivation pipeline copies these from the catalogue:
+
+- `line`
+- `family_tier`
+- `released`
+
 An archived run then states what it was without the catalogue that produced it.
 A replay carries stored values forward and looks up older captures, which is the same answer because a tier is frozen.
 

@@ -53,6 +53,7 @@ That is the opposite of the evidence contract this plugin is built on (0002: nev
 The signature asymmetry was the load-bearing defect.
 A Claude session log is *incomplete*: the session id, `total_cost_usd` and the aggregate usage exist only on the `-p --output-format json` stdout envelope.
 A Codex rollout, by contrast, is self-contained but records no process exit code.
+
 That asymmetry was exposed through the interface rather than encapsulated.
 So `replay.py` had to fabricate a synthetic Claude envelope out of a stored `result.json`.
 That was eight lines of Claude-specific knowledge in the module that otherwise knows nothing about Claude.
@@ -69,7 +70,14 @@ A `Harness` class reached only through the registry, over a bare harness string 
 
 **A harness is a class.**
 `Harness` (in `harness/base.py`) is the extension point.
-A provider implements five members: `name`, `run`, `session_from_capture`, `classify_record`, and the `shell_tools` / `persistent_shells` its coverage attribution needs.
+A provider implements five members:
+
+- `name`
+- `run`
+- `session_from_capture`
+- `classify_record`
+- the `shell_tools` / `persistent_shells` its coverage attribution needs
+
 `register()` puts it in the registry.
 `get(name)` is the only way to reach one, and an unregistered name raises `UnknownHarness` rather than falling through to a default.
 
@@ -132,7 +140,11 @@ The rule is then deleted rather than left to mislead.
 - Extraction made previously unreachable code testable.
   The evidence-capture and metrics-record steps used to sit inside `plugin.EvalItem._run_live`, behind the `pragma: no cover` that the paid CLI call requires.
   In `pipeline.py` they are ordinary functions, tested without invoking anything.
-- `report.py` and the report UI are untouched: no key of `result.json`, `index.json` or `history.jsonl` changes, so `report-ui/src/lib/types.ts` and the glossary stay valid.
+- `report.py` and the report UI are untouched, so `report-ui/src/lib/types.ts` and the glossary stay valid.
+  No key of these changes:
+  - `result.json`
+  - `index.json`
+  - `history.jsonl`
 
 ### Cons
 

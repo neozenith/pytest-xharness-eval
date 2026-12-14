@@ -36,6 +36,7 @@ Three gaps in the report after 0023.
 Nothing said how close a run came to its model's context window.
 Yet both harnesses report the window (Claude: `modelUsage[<model>].contextWindow`; Codex: `model_context_window` on `task_started` and every `token_count`).
 Both also time their runs (Claude: `ttft_ms`, `duration_api_ms`; Codex: `time_to_first_token_ms`, `duration_ms`).
+
 Thinking complicates the question of "how full is the context".
 The provider withholds thinking text server-side and may drop earlier turns' thinking from later prompts.
 So a reader cannot add up what they see.
@@ -56,8 +57,10 @@ Measured context and timing figures and a palette the project can replace, over 
 Per turn, `context_tokens` (`input + cache_read + cache_write`) is the prompt the provider says it processed, and `context_pct` is that over the window.
 These are *measured*.
 Whatever the server retained or dropped of earlier thinking is already inside the provider's count, so no estimate is layered on top.
+
 `context_window_pct` (peak turn) and `final_context_pct` (last prompt plus its output) are top-level metrics, always qualified by the window size.
 They appear on the history line, the status word (`ctx 7.2%`), the session table and `SessionMetaTable`.
+
 A line of the log is annotated with the measured figure of the turn it belongs to.
 A tool result is annotated with the next turn's figure, because that is the prompt it became part of.
 When the harness reports no window, percentages are `null`, never guessed.
@@ -67,13 +70,19 @@ When the harness reports no window, percentages are `null`, never guessed.
 Per turn, `latency_ms` is the wall time from the previous log record to the turn's first record (request plus generation) and `output_tokens_per_sec` follows.
 
 **Injected messages.**
-A user-role message whose text opens with an XML-style tag classifies as `.../injected` (category `harness_context`): `codex/response_item/message/user/injected`, `codex/event_msg/item_completed/UserMessage/injected`, `claude/user/injected`.
+A user-role message whose text opens with an XML-style tag classifies as `.../injected` (category `harness_context`):
+
+- `codex/response_item/message/user/injected`
+- `codex/event_msg/item_completed/UserMessage/injected`
+- `claude/user/injected`
+
 The report renders every tagged message, whatever its role, as titled blocks per top-level element rather than as prose.
 
 **Design tokens.**
 The page's palette (per-theme colours, chart series, waterfall colours, category pill colours, fonts, highlight style) lives in `report.tokens.json`.
 It is bundled with the package and copied beside every report so it can be edited in place and refreshed.
 A project points at its own file with the ini key `xharness_report_design_tokens` or the flag `--xharness-report-design-tokens FILE` (the replay command takes `--design-tokens`).
+
 A missing or malformed file is an error, not a fallback.
 The CSS keeps a fallback palette only for the moment before the tokens load.
 

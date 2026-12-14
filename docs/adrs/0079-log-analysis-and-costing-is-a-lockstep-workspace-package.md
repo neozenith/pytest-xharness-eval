@@ -40,9 +40,11 @@ Analysing a captured session today means installing a pytest plugin.
 Folding a session log, linking its subagents and pricing its calls never touch pytest.
 None of `harness/` or `derive/` imports it.
 They are reachable only through the plugin's distribution, which pulls pytest in.
+
 Issue #20 asks for that analysis to stand alone, with its own package metadata, and for the plugin to consume it.
 The maintainer also wants it as a CLI for the Claude, Codex and Kiro sessions already on a computer.
 That includes sessions no eval spawned, and logs copied from another machine.
+
 Two couplings cross the line today.
 A `Harness` class holds both the paid spawn and the free fold.
 `RunResult` names the plugin's `EvalCase` and `Scenario` to build its case reference.
@@ -54,7 +56,13 @@ A workspace package for log analysis and costing, released in lockstep with the 
 The analysis subsystem is a uv workspace member at `packages/xharness-analysis/`, distributed as `xharness-analysis` and imported as `xharness_analysis`.
 It owns what is computed from a captured session and never spends:
 
-- the run record: `RunResult`, `Usage`, `Call`, `ToolCall`, `Subagent` and the clock;
+- the run record:
+  - `RunResult`
+  - `Usage`
+  - `Call`
+  - `ToolCall`
+  - `Subagent`
+  - the clock;
 - each CLI's dialect: its `SessionLog` fold, record classifier, shell and skill vocabulary, spawn reader and subagent finder;
 - the folding toolkit, the spawn linker and the record-kind catalogue;
 - the shape of one captured session directory;
@@ -71,7 +79,16 @@ It takes a path: a captured session, a cache root, a native log, or a CLI's home
 Logs copied from another computer analyse the same way as local ones.
 
 The plugin keeps everything that spawns a CLI or needs pytest.
-That is invocation, effort rungs, the paid `run`, collection, grading, the cache root, emitted documents and the report.
+That is:
+
+- invocation
+- effort rungs
+- the paid `run`
+- collection
+- grading
+- the cache root
+- emitted documents
+- the report
 
 A `Harness` keeps its name and holds its dialect.
 Its paid half stays in the plugin, and the registry still dispatches on the name alone.

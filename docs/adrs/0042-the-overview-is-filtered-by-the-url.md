@@ -54,10 +54,20 @@ Three binding parts.
 
 ##### 1. The overview's filter state is URL state, like every other interactive state of this page
 
-Three params (`skill`, `harness`, `model`) on the overview route only.
+Three params on the overview route only:
+
+- `skill`
+- `harness`
+- `model`
+
 They are multi-select, because a reader compares two harnesses far more often than one.
 So a facet serialises as a comma-separated list: **OR within a facet, AND across facets**.
-An absent param means every value, which keeps `?`, `?sort=…` and `?theme=dark` byte-identical to what they were.
+An absent param means every value, which keeps these byte-identical to what they were:
+
+- `?`
+- `?sort=…`
+- `?theme=dark`
+
 A present-but-empty param still means every value, never none.
 A value the data does not contain is kept in route state and matches nothing.
 So a stale deeplink lands in a visible empty state rather than silently widening.
@@ -70,7 +80,12 @@ Per 0031 the params are enumerated in `lib/permutations.ts` in this same change,
 ##### 2. `SweepOverview` owns the filtering; its children are presentational
 
 The view derives the visible `Cell[]` once and passes it down.
-`TokenAccumulationChart`, `SessionSummaryTable` and `SessionTable` take the cells they are given and know nothing about facets.
+These take the cells they are given and know nothing about facets:
+
+- `TokenAccumulationChart`
+- `SessionSummaryTable`
+- `SessionTable`
+
 The only concession is a shared `NO_MATCH` sentence all three print when handed nothing.
 So a filtered-to-nothing overview says so three times in one voice instead of rendering three empty boxes.
 

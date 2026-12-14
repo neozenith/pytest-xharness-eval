@@ -44,6 +44,7 @@ Given the fixture (one unstyled flowchart) a correct answer is very nearly deter
 The skill mandates an explicit `classDef` per node group, with fill and text colour drawn from its own palette.
 The diagram's node set is fixed by the fixture.
 We can write down what right looks like.
+
 The substring searches do not: `classDef x fill:#000,color:#000` passes all four.
 So does a document that styled one node of nine and left the rest on Mermaid's defaults.
 

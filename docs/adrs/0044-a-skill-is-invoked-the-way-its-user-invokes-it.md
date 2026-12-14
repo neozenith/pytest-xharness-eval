@@ -129,8 +129,10 @@ The case still declares only a `task`.
   Same task, same fixture.
   `claude` resolves `/<skill>` by injecting the file, so it never appears in skill coverage.
   `codex` is instructed to read it, and so it does.
+
   An eval that asserts `SKILL.md` was loaded therefore passes on one arm and fails on the other.
   The reason is not about the skill.
   That is precisely the failure this record exists to end, reappearing one level down.
+
   `check_skill_was_loaded` has no default and refuses an empty call.
   What a case names is the `resources/` and `scripts/` material the entry point points at, which both dialects reach when they follow it.

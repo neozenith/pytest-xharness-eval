@@ -30,7 +30,11 @@ Every cell is paid (ADR 0002), so the matrix is the spend dial.
 
 #### We prefer
 
-Explicit `--model`, `--cli` and `--dry-run` options on top of a default matrix, over `-k` string matching against node ids.
+Explicit options on top of a default matrix, over `-k` string matching against node ids:
+
+- `--model`
+- `--cli`
+- `--dry-run`
 
 A default matrix lives in `matrix.py`; a case may override it.
 The plugin adds three options: `--model` and `--cli` narrow the sweep, and `--dry-run` enumerates the cells that would run, with estimated USD, without invoking anything.

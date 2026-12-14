@@ -68,13 +68,31 @@ A shipped `verify/` layer of named checks and one documented `CaseOutput` for gr
 **`verify/` is a layer, between `derive/` and `emit/`.**
 It depends on `model/` and nothing else.
 The ruff `TID251` rule of 0039 is extended to it in both directions.
-`verify/` may not name `emit/` or `runtime/`, and `derive/`, `harness/` and `model/` may not name `verify/`.
+`verify/` may not name `emit/` or `runtime/`.
+These may not name `verify/`:
+
+- `derive/`
+- `harness/`
+- `model/`
+
 A verifier reads a finished rollout; it never participates in producing one.
 
 **A verifier is a function that raises `AssertionError` or returns.**
 No registry, no result object, no DSL: 0012's decision stands.
 What ships is the vocabulary, not a framework.
-The shipped checks are `check_run_is_real`, `check_run_is_priced`, `check_files_written`, `check_no_files_added`, `check_skill_was_loaded`, `check_skill_scripts_ran`, `check_subagents_spawned`, `check_tools_used`, `check_turns_within`, `check_no_tool_errors`.
+The shipped checks are:
+
+- `check_run_is_real`
+- `check_run_is_priced`
+- `check_files_written`
+- `check_no_files_added`
+- `check_skill_was_loaded`
+- `check_skill_scripts_ran`
+- `check_subagents_spawned`
+- `check_tools_used`
+- `check_turns_within`
+- `check_no_tool_errors`
+
 Each is importable alone, and each says what went wrong in the agent's terms.
 A suite that wants something else still writes a plain function beside the case, exactly as 0013 says.
 
@@ -87,7 +105,16 @@ Making it one named call rather than five assertions is what stops the fifth fro
 `CaseOutput` (in `model/output.py`, beside the other nouns) is the pair a grader has always been handed.
 It is given a name.
 It is also given the accessors the copy-paste kept re-deriving.
-They are `output.run` (the `RunResult`), `output.workspace`, `output.read(rel)`, `output.exists(rel)`, `output.wrote(rel)`, `output.added` and `output.changed`.
+They are:
+
+- `output.run` (the `RunResult`)
+- `output.workspace`
+- `output.read(rel)`
+- `output.exists(rel)`
+- `output.wrote(rel)`
+- `output.added`
+- `output.changed`
+
 A grader's signature becomes `def eval_x(output: CaseOutput) -> None`.
 Two positional arguments were never two things: they were one rollout that had no noun.
 That is why every suite re-opened the same file with the same four lines of `pathlib` around it.

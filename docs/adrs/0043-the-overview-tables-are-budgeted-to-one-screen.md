@@ -51,6 +51,7 @@ Three things were left unresolved by it.
 Eighteen columns measured ~1600px against the 1086px a card gives it at a 1440px viewport.
 So a third of the metrics were permanently behind a horizontal scrollbar.
 The table's own auto-scroll-the-sorted-head effect existed only to paper over that.
+
 A metric a reader cannot see is a metric that does not exist.
 And the metrics off the right edge were not the unimportant ones: they were whichever ones happened to be declared last.
 

@@ -51,10 +51,12 @@ A catalogued kind for every log line and measured file coverage for every run, o
 `records.py` is the catalogue.
 `classify(harness, record)` maps a log line to a kind (`harness/type[/subtype]`).
 33 kinds were seen in the 2026-08-22 census of 21 logs across claude 2.1.237-2.1.239 and codex 0.148-0.149.
+
 Every kind has a category (prompt, assistant text, thinking, tool call, tool result, tool execution, file change, usage, harness context, harness meta, session meta, lifecycle).
 Each category has one pill colour, chosen so white text passes WCAG AA on it.
 An unseen shape classifies as `<harness>/unknown` rather than failing.
 Every result carries `record_kinds`, a census of its log, so a new kind appearing after a CLI upgrade is visible in the next sweep.
+
 The report mirrors the catalogue in JavaScript.
 It has one component per kind that flips between its rendered view and the raw JSON, the pill coloured by category.
 The turn detail is those components and nothing else.
@@ -64,7 +66,11 @@ The turn detail is those components and nothing else.
 
 - per file: path, kind, size, hash
 - excluded: `evals/`, `node_modules/`, caches and dotfiles
-- kinds: `doc`, `script`, `test`, `asset`
+- kinds:
+  - `doc`
+  - `script`
+  - `test`
+  - `asset`
 
 After a run it walks the per-turn ledger:
 

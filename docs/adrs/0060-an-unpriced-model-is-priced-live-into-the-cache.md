@@ -52,6 +52,7 @@ A host's own spelling of a model is never read as a first-party rate.
 The record has the same format as a bundled one, rendered by the same code.
 A later day closes the open cache record and carries its rows forward, exactly as the curator does.
 Every stamped day still resolves to the rates it had.
+
 The price table reads cached records after the bundled ones, so a live row only fills a gap.
 A replay reads the same cache, and so re-prices a live-priced run identically.
 

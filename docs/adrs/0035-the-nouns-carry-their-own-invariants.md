@@ -87,7 +87,13 @@ No module outside `runresult.py` writes a cost field.
 
 **The two hand-built records become types.**
 `CaseRef` (`of` from a live case, `stored` from a capture) replaces `pipeline.case_record` and the mapping `replay.case_meta` returned.
-`SkillFile`, `FileCoverage`, `CoverageSummary` and `SkillCoverage` replace the mappings `skillcov.catalog` and `annotate` built.
+These replace the mappings `skillcov.catalog` and `annotate` built:
+
+- `SkillFile`
+- `FileCoverage`
+- `CoverageSummary`
+- `SkillCoverage`
+
 `SkillCoverage.over` derives the four path sets and the summary from the annotated rows in one place, so they cannot disagree with each other.
 `FileKind` and `Access` are `StrEnum`s.
 
@@ -106,7 +112,12 @@ The `xharness_skill_ignore` line selection and the gitignore-pattern subset know
 That is what renders the typed records into the exact key sets they declare while passing a plain mapping straight through.
 It is also why `usage` stays a field rather than becoming a computed property.
 `asdict` drops properties, and `usage` is a key of `result.json`.
-The three optional records (`case`, `skill_coverage`, `rates_applied`) serialise as `{}` when absent, as they always have.
+
+The three optional records serialise as `{}` when absent, as they always have:
+
+- `case`
+- `skill_coverage`
+- `rates_applied`
 
 #### Because
 

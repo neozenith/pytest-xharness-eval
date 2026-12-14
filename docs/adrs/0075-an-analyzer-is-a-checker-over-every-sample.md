@@ -46,13 +46,16 @@ The questions that steer a subject's next edit are asked across runs.
 Which harness, model, effort or treatment does this skill do best under, and at what cost?
 Did the tool's new version beat the old one, cell by matched cell?
 Which generated scenarios keep breaking it?
+
 No hook asked them, so each was a one-off script over `history.jsonl` that nobody reran.
 
 The first real hill-climb showed the problem with one sample per question.
 A wrapper tool for a prose linter was edited from v1 to v2 and swept three times per cell on each version.
 The analyzer compared ten matched cells per metric, and every comparison was inconclusive.
+
 Some effects were large: a cost difference whose bootstrap interval excluded zero, with P(better) at 1.0.
 Its q-value was still 0.667.
+
 With three samples per arm, the smallest two-sided p-value Fisher's exact test or a permutation test can reach is 0.1.
 No change at n = 3 can clear a 0.05 bar, however large it is.
 
@@ -60,8 +63,10 @@ Prior art shaped each part.
 DSPy optimises a program against a metric function, so the metric is code the author writes.
 GEPA keeps a Pareto front per instance rather than one best score, so a candidate that wins on a few inputs survives.
 inspect_ai separates a scorer, which grades one sample, from a reducer over epochs and a metric over the run.
+
 Anthropic's "Adding error bars to evals" asks for a standard error on every score, clustered where questions are related.
 It also asks for a paired comparison between models on the same questions rather than two independent means.
+
 Braintrust diffs two experiments row by row on matched inputs.
 Bencher alerts on a regression only past a statistical threshold.
 tau-bench reports pass^k, the chance that all of k tries pass, because one lucky run is not reliability.
@@ -84,7 +89,16 @@ Each finding is named `<suite path>::<analyzer>`, so two suites may each declare
 **The analysis is a layer of its own.**
 `analyze/` sits below `emit/`, whose `CellMetrics` records it reads, and above `runtime/`.
 A ruff `TID251` rule keeps every layer above it from naming it.
-Its nouns, `Change`, `Direction`, `Estimate`, `Comparison`, `ParetoPoint`, `Finding` and `AnalyzerSpec`, are `model/analysis.py`, so `emit/` can serialise them.
+Its nouns are `model/analysis.py`, so `emit/` can serialise them:
+
+- `Change`
+- `Direction`
+- `Estimate`
+- `Comparison`
+- `ParetoPoint`
+- `Finding`
+- `AnalyzerSpec`
+
 `report/analysis.json` is `emit/analysis.py`'s `AnalysisReport`.
 
 **It runs once a sweep ends, on the controller only.**
@@ -92,10 +106,12 @@ Its nouns, `Change`, `Direction`, `Estimate`, `Comparison`, `ParetoPoint`, `Find
 The suites it analyses are the ones this session graded a live cell of, found from the records because the xdist controller never collects.
 An xdist worker returns at once, or it would race the controller's `analysis.json` mid-sweep.
 The analyzers see the cache's history plus this session's records, each session once.
+
 A failed analyzer turns an otherwise green session's exit status to failed.
 An analyzer that raises anything but an assertion is broken, not failed.
 It becomes a failed finding whose message starts `ERROR` and names the exception.
 It never becomes an `INTERNALERROR`, so a paid sweep never loses its combine step to it.
+
 The terminal summary prints one line per finding, with a failure's message beneath it.
 
 **It reruns for free.**
@@ -120,12 +136,15 @@ The subject's versions are the `subject_version` values `tracks=` records, in th
 **The statistics are standard-library, seeded and conservative.**
 A pass rate's interval is Wilson.
 Any other metric is a percentile bootstrap of its kind's centre.
+
 A comparison is made only between matched cells, and a scenario whose bytes changed is not matched.
 Each cell is tested two-sided, by Fisher's exact test for a rate or a permutation test otherwise.
 The p-values are Benjamini-Hochberg adjusted together.
+
 A cell has `improved` or `regressed` only when its q-value is within `1 - confidence` and the bootstrap interval of its difference excludes zero.
 A cell with fewer than `min_n` samples, three by default, on either side is `insufficient`, with no statistics.
 Everything else is `inconclusive`.
+
 An expectation never passes on zero evidence: a bound asked of no samples fails.
 Every resample takes the analysis seed, so a rerun over the same cache reaches the same numbers.
 
@@ -146,7 +165,13 @@ Five is the least that leaves room for the correction across cells, and the opti
 
 **Two counts earlier records pinned change.**
 [0039](0039-the-package-listing-is-the-architecture.md) named two entry-point modules at the package root.
-There are now four: `plugin/`, `replay.py`, `promote.py` from [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md), and `analysis.py`.
+There are now four:
+
+- `plugin/`
+- `replay.py`
+- `promote.py` from [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md)
+- `analysis.py`
+
 The layer list gains `analyze/` between `emit/` and `runtime/`.
 [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md) bound seven hooks in the manifest, and `pytest_sessionfinish` makes it eight.
 Every other rule of both records stands.

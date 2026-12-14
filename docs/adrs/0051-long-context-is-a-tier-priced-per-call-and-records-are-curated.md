@@ -86,6 +86,7 @@ A row without the tier bills every call at its base rates, which is how Anthropi
 `price` walks the primary ledger and every subagent ledger.
 A call whose prompt (uncached input plus cache read plus cache write) is strictly greater than the threshold is billed entirely at the long-context tier.
 Every other call is billed at the base tier.
+
 Usage the ledgers do not account for is priced at the base tier, because no call can be blamed for crossing a threshold with it.
 It is never dropped.
 
@@ -112,7 +113,12 @@ codex:   gpt-<generation>[-<tier>]      generation in { 5.6, 6 }
 
 A first-party ID a watched family owns but no grammar fits stops the run.
 So does a cost field the curator neither models nor deliberately ignores.
-The ignored set is the `_batches`, `_flex` and `_priority` service tiers the CLIs never request, and `search_context_cost_per_query`, a per-query tool fee.
+The ignored set is the service tiers the CLIs never request, and a per-query tool fee:
+
+- the `_batches` tier
+- the `_flex` tier
+- the `_priority` tier
+- `search_context_cost_per_query`, the per-query tool fee
 
 - A row with a comment line starting `# curate: keep` is a local override the curator never re-prices.
 - A row the feed no longer has is carried forward.

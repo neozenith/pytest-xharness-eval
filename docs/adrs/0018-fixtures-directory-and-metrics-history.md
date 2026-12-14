@@ -25,7 +25,11 @@ relates_to:
 
 - Status note: revised the same day: `history.jsonl` lives under `captured/` and is not version-controlled.
 - Refines [0004](0004-workspace-is-a-plain-copy.md) and [0016](0016-results-travel-on-the-test-report.md).
-- Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): a suite and its `fixtures/`, `goldens/` and `treatments/` live under `<evals root>/<skill>/`.
+- Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): these live under `<evals root>/<skill>/`:
+  - a suite
+  - its `fixtures/`
+  - its `goldens/`
+  - its `treatments/`
 
 ## Decision
 

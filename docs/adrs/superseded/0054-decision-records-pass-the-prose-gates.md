@@ -59,7 +59,17 @@ An accepted record's words may be reflowed to one sentence per line.
 A long sentence may be split into shorter ones.
 An em-dash may become a comma, colon, parenthesis or full stop.
 A list written as prose may become a bullet list.
-No claim, number, date, name, code span, link or ADR reference changes.
+
+None of these changes:
+
+- claim
+- number
+- date
+- name
+- code span
+- link
+- ADR reference
+
 A verbatim quotation of an outside source is split around, never inside.
 
 **Anything beyond shape is still a new record.**

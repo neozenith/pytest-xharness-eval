@@ -31,10 +31,12 @@ relates_to:
 
 A workspace lives under the cache, and a consuming project keeps the cache inside its own repository.
 A paid smoke run on 2026-12-06, one Claude and one Codex cell, showed both CLIs reading that repository.
+
 The Claude log carried a git status snapshot of the enclosing repository, with its branch, commits and author.
 It also carried the enclosing project's auto-memory index, because Claude Code keys auto memory on the git repository.
 The Codex log carried the enclosing repository's `AGENTS.md`, read from the git root down, and its commit, branch and remote URL.
 A second run, with those closed, showed Codex listing the developer's own skills from `~/.agents/skills` beside the skill under test.
+
 ADR 0004 says a workspace has no git context, and ADR 0055 says each CLI reads the workspace's instructions and nothing above them.
 The flags had been trusted to deliver both, and neither held.
 

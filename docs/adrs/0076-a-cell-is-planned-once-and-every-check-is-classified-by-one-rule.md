@@ -33,8 +33,10 @@ relates_to:
 A review of the scenario and Analyzer work found the same facts computed in several places.
 A suite's path, as records name it, was spelled three times.
 The replay spelled it relative to the working directory, so a replay run from another directory keyed its records apart from the sweep's.
+
 What collection resolved for a cell travelled as nine loose arguments from the file to the item and on to the run.
 The prompt was rendered twice, once for the dry-run preview and once for the live run.
+
 Which way a metric is better lived in name-keyed sets far from the record that declares the metric.
 A grader, a precheck and an analyzer each decided for themselves which exceptions were failures.
 The scenario store's file names were spelled by the writer, the adversary and the promotion command separately.
@@ -50,7 +52,20 @@ Collection, the replay, the analyzers and the scenario store all call it, and co
 
 **A cell is planned once.**
 Collection builds a frozen `CellPlan` in `runtime/plan.py` for each scenario, cell and repeat.
-It holds the case, cell, scenario, sample, subject, subject version, suite, fixture directory, skill directory, overlays and skill files.
+It holds the:
+
+- case
+- cell
+- scenario
+- sample
+- subject
+- subject version
+- suite
+- fixture directory
+- skill directory
+- overlays
+- skill files
+
 The item holds the plan, and `CellRun` takes the plan and the settings.
 The workspace name, the prompt and the case reference are properties of the plan, so the preview and the run read one rendering.
 The plan lives in `runtime/` because it names a skill file from `derive/` and a harness's prompt, which `model/` may not.
@@ -65,12 +80,14 @@ The protocol is runtime-checkable, so `@evalcase` refuses a generator that does 
 `CaseRef.subject` is written under the wire key `skill`, so `result.json` is unchanged.
 `CaseRef.kind` is a `CaseKind`, or None for a capture without one or with a word this version does not know.
 `CaseRef.skill_under_test` is the subject, except for a scenario case, which measured none.
+
 `pipeline.derive` reads the skill it annotates from the case.
 A replay passes its session's skill coordinate only for a capture whose case is lost.
 
 **Every check is classified by one rule.**
 `Verdict.of_exception` gives `fail` to a failed assertion and `error` to anything else.
 A cell's grader and an analyzer both use it.
+
 A checker that cannot measure what it was asked raises `Unmeasurable`, a `RuntimeError`, so the cell errors.
 The tool and conduct verifiers raise it where they raised a bare `RuntimeError`.
 `analyze.run_one` turns every outcome into a finding, a broken analyzer included, so the error wrapping has one place.
@@ -109,7 +126,10 @@ A replay of a capture whose case is lost passes its session's skill coordinate i
 - A replay or an analysis run from any directory keys a suite as the sweep did.
 - A new cell fact is one field on the plan, not a new argument threaded through three constructors.
 - A new numeric metric cannot reach the Analyzer without saying which way is better.
-- No wire key of `result.json`, `history.json` or `analysis.json` changed.
+- No wire key of these changed:
+  - `result.json`
+  - `history.json`
+  - `analysis.json`
 
 ### Cons
 

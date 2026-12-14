@@ -56,6 +56,7 @@ A folding constructor whose keyword fields are declared as an unpacked `TypedDic
 **The keyword fields are a TypedDict, unpacked.**
 `RunResultFields` and `SubagentFields` declare, key by key with its exact type, what a harness adapter supplies.
 `folded` takes `**fields: Unpack[RunResultFields]` (PEP 692, stdlib since 3.12, and this package targets 3.12).
+
 Required keys are the dataclass fields that have no default, so a missing one is a type error too.
 Unpacking the TypedDict into the dataclass call is what checks each key's *type* against the field it lands on.
 The two declarations cannot disagree without failing the gate.

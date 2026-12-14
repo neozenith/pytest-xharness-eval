@@ -54,8 +54,21 @@ Judging a cell by its Important Metrics, each with its own aggregates, over lead
 `emit/` aggregates that list, the report renders its columns from it, and the glossary names it, so adding a metric is one edit.
 
 **A sample is one graded session of a cell.**
-A cell is one skill, case, harness, model, effort and treatment.
-A session whose verdict is `pass`, `fail` or `error` is a sample of its cell.
+A cell is one each of:
+
+- skill
+- case
+- harness
+- model
+- effort
+- treatment
+
+A session is a sample of its cell when its verdict is one of:
+
+- `pass`
+- `fail`
+- `error`
+
 A dry run, or a record whose verdict this version cannot read, is not a sample.
 
 **Each metric's kind fixes its aggregates.**
@@ -63,6 +76,7 @@ A spread (cost, tokens, turns, throughput, wall clock) reduces to its median and
 A fraction (a share of a whole, a percentage of the window) reduces to its mean, minimum and maximum.
 A rare count (subagents, compactions) reduces to its mean and the share of samples where it happened at all.
 The verdict reduces to a pass rate with its Wilson 95% interval, which is honest at every sample size.
+
 Every kind also reports `n`, the samples that recorded the metric.
 A sample that did not record it drops out of `n` and is never counted as zero.
 
@@ -74,9 +88,15 @@ Every overview filter is part of that key or a property of the model, so a filte
 **The missing per-cell fields are recorded for both harnesses.**
 `compactions` counts the records of a new `compaction` category.
 Those are Claude's `compact_boundary` system record and Codex's `compacted` record.
+
 `reasoning_share` divides reasoning by output tokens.
 Claude reports its thinking tokens, and both providers bill reasoning inside output.
-`subagents`, `subagent_token_share` and `subagent_cost_share` measure delegation.
+These measure delegation:
+
+- `subagents`
+- `subagent_token_share`
+- `subagent_cost_share`
+
 `output_tokens_per_sec_by_model` splits throughput by the model that answered each call.
 
 **The report leads with the Important Metrics.**

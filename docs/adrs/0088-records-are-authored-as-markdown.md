@@ -32,7 +32,14 @@ One hand-authored `docs/adrs/NNNN-slug.md` per decision, over an authored data f
 
 - **The record is the source of truth.**
   Its fields sit in the Markdown Frontmatter and its argument is the body.
-- **Every record has the same shape:** Given, We prefer, Because and Unless, then Pros and Cons.
+- **Every record has the same shape, in this order:**
+  - Given
+  - We prefer
+  - Because
+  - Unless
+  - Pros
+  - Cons
+
   Records 0001 to 0087 were reshaped once, on the maintainer's instruction, with their original text moved and kept.
   Only the opening preference, the Unless and any Because a record lacked are new text.
 - **A missing consequence stays missing.**

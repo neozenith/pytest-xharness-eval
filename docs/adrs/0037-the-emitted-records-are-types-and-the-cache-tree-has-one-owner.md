@@ -97,7 +97,9 @@ Empty `cache` is what already means "combine nothing", so a dry run still writes
 `layout.CacheLayout` is a value object over the cache root.
 It owns:
 
-- `build/`, `results/`, `report/`
+- `build/`
+- `results/`
+- `report/`
 - every file name under them
 - the `session(skill=, harness=, model=, run=, session=)` constructor
 - the `sessions()` walk
@@ -118,8 +120,10 @@ It had no production caller after 0032 moved the metrics record beside its evide
 
 A document a program emits is part of its interface.
 An interface assembled as a dict literal has no definition anywhere: only the union of what its readers happen to ask for.
+
 Give it a type, and put the one serialisation boundary where the transport actually requires it.
 Then pin its key set against a list a human wrote.
+
 Then the same rule holds for the tree those documents live in.
 A path shape that appears in five modules is not a layout, it is five layouts that currently agree.
 
@@ -140,4 +144,7 @@ There it travels as a dict, between `to_dict()` at the hook and `from_dict()` on
 
 - Reading a `history.json` that exists but is missing keys now yields `""` and `0` where it yielded `None`.
   Only a hand-truncated or pre-0021 record reaches that path.
-- `report.py` keeps `INDEX_NAME`, `TOKENS_NAME` and `REPORT_DIR` in its namespace (re-exported from `layout` and listed in `__all__`) because `report-ui/scripts/inline.py` builds the page through them.
+- `report.py` keeps these in its namespace (re-exported from `layout` and listed in `__all__`) because `report-ui/scripts/inline.py` builds the page through them:
+  - `INDEX_NAME`
+  - `TOKENS_NAME`
+  - `REPORT_DIR`

@@ -34,7 +34,11 @@ relates_to:
 - Refines [0021](0021-metric-names-carry-unit-and-provenance.md) (rates travel with the estimate) with the unit and the interval.
 - Extends [0007](0007-unpriced-model-aborts-before-spend.md)'s stop-before-spend rule to a date no record covers.
   Breaking: an `xharness_prices` line must name its harness.
-  Breaking: `result.json`'s `rates_applied` is stated in USD per MTok and gains `unit`, `harness`, `effective_from` and `effective_to`.
+  Breaking: `result.json`'s `rates_applied` is stated in USD per MTok and gains:
+  - `unit`
+  - `harness`
+  - `effective_from`
+  - `effective_to`
 - Refined by [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md): a row may carry a long-context tier, and pricing is per call.
   Under it, the backfilled records were replaced by a curated record effective 2026-09-29.
 
@@ -57,6 +61,7 @@ It was also re-deriving it after the *market* changed, which is not a plugin cha
 Every provider publishes USD per million tokens.
 Dividing each published figure by 1e6 before storing it put a representation error into every rate.
 `2.0e-6` is stored as `2.0000000000000003e-06` once it has passed through `1.25 * 1.6`.
+
 It also made the table the one place in the project's configuration whose unit differed from the price tag.
 ADR 0030 already had to guard its ini lines against a row pasted from it.
 
@@ -72,6 +77,7 @@ Dated price records grouped by harness and applied by the day a run ran, over on
 The bundled prices live in `derive/prices/prices-YYYYMMDD.toml`, one file per interval.
 Each file declares `effective_from` (a TOML date, required) and `effective_to` (optional; absent on the one record still in effect).
 The interval is half-open, `[from, to)`, so a record's `effective_to` is the next record's `effective_from` and a boundary day belongs to exactly one of them.
+
 The file's name must carry its own `effective_from`.
 Any of these stops the session:
 - a record whose name and body disagree
@@ -92,14 +98,17 @@ It is validated against `model.registry.names()` rather than against a second li
 **USD per MTok everywhere.**
 Records, `xharness_prices` lines and the wire record all state rates per million tokens.
 `Rates.breakdown` multiplies tokens by the rate and divides by 1e6 once, per tier.
+
 This removes most representation error rather than all of it.
 `3_000_000 * 0.10 / 1e6` is `0.3` where `3_000_000 * 1e-7` was `0.30000000000000004`.
+
 The six-decimal rounding of the estimate is unchanged.
 A rate below $0.001/MTok is still refused as "looks per-token", now in records as well as in lines.
 
 **Priced on the day it ran.**
 The day comes from the session's `{run}` stamp (`20260928T101500Z`), which both a live cell and a replay already hold.
 So the two paths still choose the same row (ADR 0034).
+
 Collection validates the matrix against the rows in effect on today's stamp.
 A capture whose stamp names no day (the all-zero stamp a legacy migration writes) is priced from the record still open.
 Its `rates_applied` says which interval that was.
@@ -108,6 +117,7 @@ Its `rates_applied` says which interval that was.
 An `xharness_prices` line is `<harness>/<model>: input=<n> output=<n> [cache_read=..] [cache_write=..] [cache_write_1h=..] [from=YYYY-MM-DD] [to=YYYY-MM-DD]`.
 A line with neither bound applies on every date; a bounded one only inside `[from, to)`.
 Project lines are consulted before the bundled records wherever they cover the day.
+
 Two lines for one pair whose intervals overlap is an error.
 A bare `<model>:` selector is an error whose message shows the new form.
 

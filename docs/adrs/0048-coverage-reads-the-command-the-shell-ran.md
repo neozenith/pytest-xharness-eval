@@ -66,10 +66,17 @@ The next one will be a `Makefile` variable, or a wrapper script, or a shell func
 The harness's own record of the command its shell ran, over the tool input text the agent wrote.
 
 **Where the harness logs the command its shell ran, that is what coverage reads.**
-`Call.executed` is a list of `ExecutedCommand` (`tool`, `command`, `cwd`): the harness's own record of an executed command, after its own expansion.
+`Call.executed` is a list of `ExecutedCommand`: the harness's own record of an executed command, after its own expansion.
+Each one holds:
+
+- `tool`
+- `command`
+- `cwd`
+
 Codex emits exactly this as the `CommandExecution` item of an `item_completed` event.
 Its `command` field is the fully resolved string, and its `cwd` is where it ran.
 So `harness/codex.py` folds it into the turn it completed in.
+
 Claude Code logs no such record, so its list is empty: the whole of what that harness knows, not a gap.
 Attribution walks `call.executed` beside `call.tools`, resolving each at its own `cwd` through the same rewrite 0027 introduced.
 
@@ -80,6 +87,7 @@ So no future wrapper needs a parser of its own.
 **Where it does not, the variable is substituted before the rewrite.**
 Claude Code's `Bash` input is the only record of what it ran.
 So `resolve_command` now keeps a variable table beside the working directory.
+
 A segment that is `NAME=value` (with `export` and quotes allowed, and `$OTHER` inside the value already substituted) records a name.
 `$NAME` and `${NAME}` are expanded in every later segment, including the target of a `cd`.
 So `cd $S && bun run scripts/gate.ts` resolves too.

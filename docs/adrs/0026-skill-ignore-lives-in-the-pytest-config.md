@@ -35,11 +35,17 @@ The ini key had no way to scope a pattern.
 
 A dotfile beside the skill is a new convention with nothing to anchor it.
 A pytest user expects a plugin's permanent, file-based configuration in the place pytest keeps its own.
-That place is `[tool.pytest.ini_options]` in `pyproject.toml` (or `pytest.ini`, `tox.ini`, `setup.cfg`).
+That place is `[tool.pytest.ini_options]` in `pyproject.toml`, or one of:
+
+- `pytest.ini`
+- `tox.ini`
+- `setup.cfg`
+
 Nothing in `pytest --help` or in the project's config hinted that a second file, in a directory pytest never looks in, was also being read.
 And the skill directory is shipped to agents as-is.
 So the dotfile rode along into every `--add-dir` and `$CODEX_HOME/skills` copy.
 It arrived as a file the agent could see but that described a tool it had never heard of.
+
 0014 already settled that every location the plugin reads is an ini key resolved against the rootdir; the dotfile was the one exception.
 
 #### We prefer

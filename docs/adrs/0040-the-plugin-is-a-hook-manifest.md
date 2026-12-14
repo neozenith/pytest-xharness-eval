@@ -39,6 +39,7 @@ relates_to:
   It also refines [0016](0016-results-travel-on-the-test-report.md) (results travel on the test report) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir).
   It also refines [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types) and [0039](0039-the-package-listing-is-the-architecture.md) (the package listing is the architecture).
   Its placement of `Verdict` in `plugin/verdict.py`, and the exports its manifest widened to, are superseded by [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md).
+
   Structural only: no serialised key, no ini key, no CLI option and no metric's value changes.
   Every hook keeps its name and its signature, and the characterization goldens are byte-identical.
 
@@ -91,9 +92,18 @@ plugin/
 
 **The paid step is one method, and the pragma stops there.**
 `CellRun` is the cell's run as a small state machine.
-Its steps are `materialise`, `invoke`, `store`, `grade`, `record`, and an `execute` that sequences them.
+Its steps are:
+
+- `materialise`
+- `invoke`
+- `store`
+- `grade`
+- `record`
+- an `execute` that sequences them
+
 `execute` leaves the record in the item's stash whether the grader passed or raised.
 Only `invoke` (and the five-line `execute` that calls it) carries `# pragma: no cover`.
+
 Every other step is now exercised from captured logs in `tests/test_units.py`.
 Nothing is mocked to achieve that, which is the constraint 0002 actually imposes.
 The workspace is really copied, the grader really runs, the record is really written, and no CLI is spawned.
@@ -115,6 +125,7 @@ That skips an unimportable suite with a warning, so one broken file cannot stop 
 `found_at` recognises a legacy `captured/` directory by shape and returns `None` for anything else.
 So a migration cannot be started against a cache root, and the entry point has no "is it legacy?" question left to ask twice.
 It is transitional code with a known end, and it is now deletable in one file.
+
 `replay.py` keeps the rebuild and the command line that drives it.
 `main` takes its `argv` so the entry point can be exercised without touching the process.
 
@@ -139,7 +150,11 @@ The `run_*` functions that spawn each CLI stay module-level in their adapters.
 
 ### Pros
 
-- `from pytest_xharness_eval.plugin import EvalItem` still resolves (a consuming repository's `conftest.py` uses it to inspect collected cells) as do `PROPERTY`, `RESULTS_KEY` and `RECORD_KEY`.
+- `from pytest_xharness_eval.plugin import EvalItem` still resolves (a consuming repository's `conftest.py` uses it to inspect collected cells), as do:
+  - `PROPERTY`
+  - `RESULTS_KEY`
+  - `RECORD_KEY`
+
   What changes is that `pytest_xharness_eval.plugin` is now a package.
   `plugin.py` no longer exists as a file, and the per-file-ignore that exempts the entry points from 0039's layer rules is `plugin/*`.
 - Coverage of the plugin's own code went from 89% to 93–100% per module.

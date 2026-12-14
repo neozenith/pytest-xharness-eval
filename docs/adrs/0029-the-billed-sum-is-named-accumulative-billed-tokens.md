@@ -43,7 +43,13 @@ The billed sum across sixteen calls looked like a single quantity to compare wit
 `accumulative_billed_tokens` as the one name for the run's billed sum, over `total_tokens`.
 
 The billed sum is `accumulative_billed_tokens`.
-It is the four priced tiers (`input`, `output`, `cache_read`, `cache_write`) summed over every model call of the run.
+It is the four priced tiers summed over every model call of the run:
+
+- `input`
+- `output`
+- `cache_read`
+- `cache_write`
+
 The name states the unit (tokens), the source (what was billed) and the aggregation (accumulated over calls), which is 0021's own rule applied fully.
 These all use the one name:
 

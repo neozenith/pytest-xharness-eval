@@ -25,7 +25,13 @@ relates_to:
 
 #### Given
 
-The first design named the first matrix axis "cli" (`--cli`, `Cell.cli`, `RunResult.cli`), while the package is named for cross-*harness* evaluation.
+The first design named the first matrix axis "cli", while the package is named for cross-*harness* evaluation.
+The name appeared as:
+
+- `--cli`
+- `Cell.cli`
+- `RunResult.cli`
+
 Two words for one axis is the kind of drift the vocabulary table exists to prevent.
 Separately, the only way to change a repository's sweep was to edit the plugin's `DEFAULT_MATRIX` or to repeat `models=` on every case.
 There was no project scope between the two.
@@ -37,7 +43,14 @@ The verbose line said only `PASSED`, hiding the cost that had just been incurred
 
 The axis name harness and a default matrix the project owns, over the name `cli` and a default fixed by the plugin.
 
-The axis is called **harness** everywhere: the `--harness` option, `Cell.harness`, `RunResult.harness`, `KNOWN_HARNESSES`, and the `harness` key in `report.json`.
+The axis is called **harness** everywhere:
+
+- the `--harness` option
+- `Cell.harness`
+- `RunResult.harness`
+- `KNOWN_HARNESSES`
+- the `harness` key in `report.json`
+
 Matrix entries stay `harness/model`.
 
 The matrix has three scopes, highest precedence first: a case's `models=`, the project's `xharness_matrix` ini key, and the plugin's `DEFAULT_MATRIX`.

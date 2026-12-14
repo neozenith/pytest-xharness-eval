@@ -56,6 +56,7 @@ Three moves, one per pressure.
 `plotly.js-basic-dist-min` (scatter, bar: all the page needs) through one mount point, `components/charts/Plot.tsx`.
 Layouts are built from `useChartTheme()`, which resolves the `--xh-*` custom properties to concrete values and re-resolves when the theme flips.
 So 0024's design tokens still own every colour.
+
 Legends are DOM (`ChartLegend`): flexbox chips that wrap instead of overflowing and toggle a trace by re-rendering it as `legendonly`.
 Series past the eight-colour token palette cycle through it with a different line dash per lap.
 This supersedes 0024's rule that a ninth session folds onto the last colour, which made nine of sixteen lines identical.
@@ -65,7 +66,9 @@ This supersedes 0024's rule that a ninth session folds onto the last colour, whi
 Layout, chrome and interactivity are Tamagui components with props.
 The Tamagui themes hold `var(--xh-*)` references: both light and dark on purpose.
 That is because 0024's `.dark` class flip on the root already swaps the underlying values.
+
 Document content (tables, record cards, code blocks, key/value grids) is semantic HTML styled by one hand-written stylesheet (`index.css`), token-driven like everything else.
+
 One trap is load-bearing: Tamagui injects its atomic classes at runtime, after the stylesheet.
 So chrome that must overrule it (the segmented control) is pinned with `!important`.
 Positioning on Tamagui components is set through props, never classes.
@@ -73,7 +76,13 @@ Positioning on Tamagui components is set through props, never classes.
 **Every state deeplinks, and one Playwright test sweeps the matrix.**
 The URL is the single source of truth: real History-API routes as query strings.
 It uses no fragment router; query, not path segments, because the one static file must route with zero server rewrites and over `file://`.
-`session`, `turn`, `view` keep their 0020 meanings, and these join them:
+These keep their 0020 meanings:
+
+- `session`
+- `turn`
+- `view`
+
+These join them:
 
 - `axis` (0025's log-line axis)
 - `rec` (raw/nice records)
@@ -83,6 +92,7 @@ It uses no fragment router; query, not path segments, because the one static fil
 
 A param absent from the URL means its default: state never sticks across navigations.
 Navigations push history entries, and legacy `#…` links upgrade to their query form on load.
+
 `lib/permutations.ts` enumerates the covering matrix from the captured data itself.
 It covers every turn of every session in both views, plus one permutation per remaining param per view type.
 It gives each state a deterministic filesystem-safe slug.
@@ -94,9 +104,11 @@ The matrix is tiered:
 
 So the inner loop stays seconds long and the full-cost sweep is absorbed less frequently.
 Tiers nest by slug, so a faster run refreshes a subset of the same artifact tree.
+
 The singular `e2e/matrix.spec.ts` full-loads each permutation in a real browser and asserts zero console errors.
 It saves screenshot, console transcript and network timings under `tmp/e2e/matrix/<slug>/`.
 That is the shared, precise language for "this exact state is broken".
+
 The jsdom smoke is replaced by `e2e/inline.spec.ts`, which opens the inline-populated build over `file://` and checks the glossary-id parity list in a real browser.
 
 #### Because
