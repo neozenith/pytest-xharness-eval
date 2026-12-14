@@ -1,7 +1,7 @@
 # AGENTS.md: operating instructions for pytest-xharness-eval
 
 This repository is a pytest plugin that drives paid agent CLIs. Read this file first.
-Check existing decisions before asking a design question: most are already settled in [docs/adrs/index.md](docs/adrs/index.md).
+Check existing decisions before asking a design question: most are already settled in [docs/adrs/README.md](docs/adrs/README.md).
 A new binding decision is recorded there as a new ADR, never as a rewrite of an old one.
 Write it as `proposed`; only the maintainer accepts a record.
 
@@ -248,7 +248,7 @@ the code, add it to the glossary in the same change.
 | The default matrix, or `xharness_analysis/derive/prices/models.toml` | `README.md`'s catalogue table (never a quickstart output listing: the header test in `tests/test_plugin.py` pins the counts, and a README copy only drifts), `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |
 | A harness's `efforts` ladder, or a word in `model/effort.py` | `README.md`'s alias table, `GLOSSARY.md`, `ARCHITECTURE.md`'s isolation-levers table, and `tests/model/test_effort.py` -- the ladder is ordered, so adding a rung moves what `mid` resolves to |
 | A decision recorded in an ADR | Write a new ADR that supersedes it; do not change the old one's argument (shape-only prose fixes are allowed, ADR 0089) |
-| Any ADR in `docs/adrs/` | Its row in `docs/adrs/index.md`, then `make adrs-check` and `make adrs-prose` (both run in CI) |
+| Any ADR in `docs/adrs/` | Its row in `docs/adrs/README.md`, then `make adrs-check` and `make adrs-prose` (both run in CI) |
 | `IMPORTANT_METRICS` in `model/metrics.py` | `XHARNESS_UPDATE_GOLDEN=1 uv run pytest tests/model/test_metrics.py` (rewrites the page's fixture `report-ui/src/__tests__/important-metrics.json`; then `report-ui/node_modules/.bin/prettier --write` it, or the `report-ui` CI job's format check fails), the aggregation tables in `assets/XHARNESS-REPORT-GLOSSARY.md`, and `GLOSSARY.md`'s Important Metrics row |
 | A key `emit/index.py` or `emit/metrics.py` writes | `report-ui/src/lib/types.ts`, the glossary's metric table, the frozen key lists in `tests/emit/test_metrics.py` and `tests/emit/test_index.py`, and the `SessionTable` column definitions if it is shown |
 | `report-ui/src/` | `make ui-check`, `make ui-test`, `make ui-ct` (and the component's `report-ui/ct/<Component>.spec.tsx`); a `TIER=small` sweep while iterating, `TIER=medium` before shipping, `large` when the change ripples wide |

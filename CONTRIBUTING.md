@@ -63,7 +63,7 @@ make ui-promote                                        # ship the build as asset
 ## Decision records
 
 Design questions are usually already answered. Check
-[docs/adrs/index.md](docs/adrs/index.md) before opening one, and record a new binding
+[docs/adrs/README.md](docs/adrs/README.md) before opening one, and record a new binding
 decision as a new record rather than editing an accepted one.
 
 Each record is one markdown file, `docs/adrs/NNNN-slug.md`, copied from
