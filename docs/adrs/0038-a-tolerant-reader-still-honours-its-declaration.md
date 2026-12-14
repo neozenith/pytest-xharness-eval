@@ -16,13 +16,18 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0038: A tolerant reader still honours its declaration
+# ADR-0038: A tolerant reader still honours its declaration
 
-Status: accepted, 2026-08-28.
-Refines [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir) and [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types, and the cache tree has one owner).
-Structural only: no serialised key and no metric's value changes, and the characterization goldens are byte-identical.
+## Relates to
 
-## Context
+- Refines [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir) and [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types, and the cache tree has one owner).
+  Structural only: no serialised key and no metric's value changes, and the characterization goldens are byte-identical.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0037 turned the two emitted documents into types and gave the cache tree one owner.
 Both of its boundary constructors were tolerant in a way that produced a value its own declaration did not describe.
@@ -47,7 +52,9 @@ Those callers could still ask for the published key and the published link.
 They got `"////sid"` and `"../results/////sid/log.jsonl"` back: no error, a garbage URL on the report page.
 Both constructors were documented as ordinary usage and the type is public, so "no caller does that today" was not an invariant.
 
-## Decision
+#### We prefer
+
+Dropping a stored value that does not match its field's declared type, over forwarding the mistyped value.
 
 **A value that does not match its field's declared type is dropped, exactly as an unknown key is.** `CellMetrics.from_dict` resolves what each field admits once, from the field annotations themselves (`int | None` → `(int, NoneType)`).
 It keeps a stored value only when it is one of them; anything else leaves the field at its default.
@@ -67,16 +74,7 @@ Both rules are pinned.
 A `"at": null` record sits in the metrics-record test, in the report's tolerance test and in the legacy-migration test.
 The absence of the link surface on the narrow type is pinned in the layout test.
 
-## Consequences
-
-`SessionDir.at(path)` is gone; the type has one field, so `SessionDir(path)` is the constructor.
-0037 named `at` as the entry point for a caller handed a directory.
-That caller now names the type itself, and cannot reach the link surface at all.
-
-Reading a `history.json` whose value is null yields the same `""` and `0` that a missing key yields (0037's consequence, now extended to nulls).
-A record with no `at` at all still sorts first and still stamps `00000000T000000Z`.
-
-## Lens
+#### Because
 
 Tolerance at a boundary is a promise to the callers *inside* it: whatever the document says, what comes out is what the type declares.
 A reader that forgives an unknown key but forwards a `None` into a field typed `str` has not been tolerant.
@@ -84,3 +82,21 @@ It has moved the failure somewhere the document is no longer in hand.
 The same rule shapes the types themselves.
 A field that is optional only because one constructor cannot fill it is two types wearing one name.
 The empty default is the bug waiting for a caller.
+
+#### Unless
+
+The mismatch is only JSON's single number type: an `int` stored where a `float` is declared is kept and read as a float.
+
+## Consequences
+
+### Pros
+
+- `SessionDir.at(path)` is gone; the type has one field, so `SessionDir(path)` is the constructor.
+  0037 named `at` as the entry point for a caller handed a directory.
+  That caller now names the type itself, and cannot reach the link surface at all.
+- Reading a `history.json` whose value is null yields the same `""` and `0` that a missing key yields (0037's consequence, now extended to nulls).
+- A record with no `at` at all still sorts first and still stamps `00000000T000000Z`.
+
+### Cons
+
+- None recorded.

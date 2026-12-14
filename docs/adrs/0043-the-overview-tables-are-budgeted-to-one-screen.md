@@ -28,16 +28,21 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0043: The overview's tables are budgeted to one screen, and the aggregate has a decomposition as well as an accumulation
+# ADR-0043: The overview's tables are budgeted to one screen, and the aggregate has a decomposition as well as an accumulation
 
-Status: accepted, 2026-08-30.
-Part 3, the one-screen budget for `SessionTable`, is superseded by [0061](0061-the-session-table-scrolls-and-the-reader-picks-its-columns.md): the table scrolls and the reader picks its columns.
-Refines [0020](0020-captured-report-is-a-static-microsite.md) (the captured report is a static microsite) and [0021](0021-metric-names-carry-unit-and-provenance.md) (a metric name carries its unit and its source).
-It also refines [0025](0025-results-name-their-case-and-charts-have-a-log-line-axis.md) (a result names its case).
-It also refines [0031](0031-plotly-tamagui-and-a-deeplink-permutation-matrix.md) (every state deeplinks, and a Playwright matrix sweeps them all) and [0042](0042-the-overview-is-filtered-by-the-url.md) (the overview is filtered by the URL).
-Nothing the Python side emits changes: no new JSON key, no ini key, no CLI option, no metric's value.
+## Relates to
 
-## Context
+- Part 3, the one-screen budget for `SessionTable`, is superseded by [0061](0061-the-session-table-scrolls-and-the-reader-picks-its-columns.md): the table scrolls and the reader picks its columns.
+- Refines [0020](0020-captured-report-is-a-static-microsite.md) (the captured report is a static microsite) and [0021](0021-metric-names-carry-unit-and-provenance.md) (a metric name carries its unit and its source).
+  It also refines [0025](0025-results-name-their-case-and-charts-have-a-log-line-axis.md) (a result names its case).
+  It also refines [0031](0031-plotly-tamagui-and-a-deeplink-permutation-matrix.md) (every state deeplinks, and a Playwright matrix sweeps them all) and [0042](0042-the-overview-is-filtered-by-the-url.md) (the overview is filtered by the URL).
+  Nothing the Python side emits changes: no new JSON key, no ini key, no CLI option, no metric's value.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0042 gave the overview a filter, a `SessionSummaryTable` and three consumers that answer to it.
 Three things were left unresolved by it.
@@ -57,11 +62,13 @@ A fixed key order answers none of those questions.
 And the overview had an *accumulation* of tokens (how fast the bill grows) with no *decomposition* (where it went).
 The per-session `TokenWaterfallChart` answers the second question for one run and there was no way to ask it of many.
 
-## Decision
+#### We prefer
+
+Overview tables budgeted to one screen and one waterfall over the filtered runs, over a horizontal scrollbar and one waterfall per group.
 
 Four binding parts.
 
-### 1. The second table sorts on its own param pair
+##### 1. The second table sorts on its own param pair
 
 `ssort` / `sdir` on the overview route, parsed and serialised by the same `sortState` helper as `sort` / `dir`.
 **Not** a shared pair: a reader ranks groups by mean cost while ranking sessions by when they ran.
@@ -75,7 +82,7 @@ So **both switch off whenever a column is sorted**.
 Under any other order "the row above" is whatever the reader last clicked.
 A band drawn then is describing a grouping the table is no longer in.
 
-### 2. Every control on the overview writes through one patch function
+##### 2. Every control on the overview writes through one patch function
 
 `overviewWith(route, patch)` spreads the current overview state and applies one change.
 Controls no longer respell the route.
@@ -83,7 +90,7 @@ This is not tidiness: the filter chips had already been caught clearing `sort`, 
 Each new param makes every control that predates it wrong by default.
 One function is wrong in one place or in none.
 
-### 3. `SessionTable` is budgeted to one screen, and width is taken from spelling rather than from data
+##### 3. `SessionTable` is budgeted to one screen, and width is taken from spelling rather than from data
 
 Every metric stays.
 The width comes back from how figures are *written*, and from one column that was not a metric:
@@ -114,7 +121,7 @@ The measurement, not the column count, is the contract: `e2e/inline.spec.ts` ass
 At 1440px both tables fit exactly.
 Below ~1350px `SessionTable` scrolls again, and the scroll box, its edge fade and its sticky head handle that as they did before.
 
-### 4. The aggregate waterfall aggregates the filtered population, not one group per line
+##### 4. The aggregate waterfall aggregates the filtered population, not one group per line
 
 `TokenWaterfallAggregateChart` sits below `TokenAccumulationChart` and draws the same six categories and total, averaged over every run in view.
 One waterfall, not one per group: the filters are how a reader narrows to a group.
@@ -132,14 +139,27 @@ A turn one run of twenty-four survived to fades almost out rather than reading a
 The `total` column is each run's own final figure, so it can sit *below* a late turn averaged over the one run that got there.
 That is survivorship, it is the honest reading of "these runs, on average", and it is shown rather than smoothed away.
 
+#### Because
+
+A metric a reader cannot see is a metric that does not exist. The whole point of an aggregate is to rank groups, and the overview showed how fast the bill grows without showing where it went.
+
+#### Unless
+
+The viewport is narrower than ~1350px. There `SessionTable` scrolls again, with its edge fade and sticky head.
+
 ## Consequences
+
+### Pros
 
 - A reader sees every metric of every session without scrolling sideways at 1440px, and a filtered read fits a 1280px laptop.
 - Two figures whose difference is the interesting quantity are printed as that difference.
   The real capture immediately showed drifts of +14% to +29% between the plugin's estimate and Claude's own reported cost.
   They are visible at a glance, and were previously two columns apart.
+- A new overview param is now a one-line change at each control instead of a silent omission at every control that predates it.
+
+### Cons
+
 - `SessionSummaryTable` can be ranked, and doing so honestly costs it the banding that only a fixed order justifies.
 - Abbreviation moves precision to a `title`.
   Exactness is one hover away, and never on screen.
   That is a deliberate trade, and the reason the exact figure is on every abbreviated cell rather than on some of them.
-- A new overview param is now a one-line change at each control instead of a silent omission at every control that predates it.

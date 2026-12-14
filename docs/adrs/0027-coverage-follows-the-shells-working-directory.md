@@ -16,12 +16,17 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0027: Skill coverage follows the shell's working directory
+# ADR-0027: Skill coverage follows the shell's working directory
 
-Status: accepted, 2026-08-23.
-Refines [0022](0022-record-kind-catalogue-and-skill-coverage.md) (its detection rule) and [0023](0023-turn-boundaries-skill-ignore-and-replay.md) (replay re-annotates under the new rule).
+## Relates to
 
-## Context
+- Refines [0022](0022-record-kind-catalogue-and-skill-coverage.md) (its detection rule) and [0023](0023-turn-boundaries-skill-ignore-and-replay.md) (replay re-annotates under the new rule).
+
+## Decision
+
+### The lens
+
+#### Given
 
 0022 detects that a tool call touched a skill file when the call's arguments contain `<skill>/<path>`.
 0022's consequences already named the blind spot: a file reached through something the harness resolves itself is a miss.
@@ -38,7 +43,9 @@ The session log holds everything needed to do better.
 The harness announces when it moves the shell back (`Shell cwd was reset to <dir>` inside the tool result).
 Codex carries an explicit `workdir` on every exec, and the result records the workspace the run started in.
 
-## Decision
+#### We prefer
+
+Skill coverage that follows the shell's working directory from call to call, over matching only the literal `<skill>/<path>` in a call's arguments.
 
 `annotate` models the shell per result.
 
@@ -69,24 +76,31 @@ The rewritten command is matched by 0022's rule.
 The shell state lives inside `annotate`, derived from `result.calls` in order.
 So the plugin's live path and replay produce the same coverage from the same log, and nothing is shared between results.
 
-## Consequences
-
-Coverage from a captured log can change when the detector improves; that is what replay is for.
-It is also why a verdict that depends on coverage should be re-graded rather than re-bought.
-Replay keeps the verdict a cell was given at the time.
-So a run scored under the old rule still reads `fail` in the history until it is re-run or a regrade step exists.
-The report's raw records beside the coverage table show the difference.
-
-The model is a heuristic over text:
-
-- A `cd` inside a subshell or a function is taken as persisting.
-- A heredoc's body is split like a command (its tokens are rewritten but match no file).
-- A token with a `.` in a segment under the skill that happens to name a real skill file is counted.
-
-Each of those errs toward counting a file.
-That is the cheaper error for a tool whose purpose is to show the decision paths an agent never took.
-
-## Lens
+#### Because
 
 Read the log the way the harness executed it, not the way it was typed.
 State that the tool keeps between calls is part of every call's meaning.
+
+#### Unless
+
+The harness runs each call at its own `workdir`, as Codex's exec tools do. A `cd` there does not persist into the next call.
+
+## Consequences
+
+### Pros
+
+- Coverage from a captured log can change when the detector improves; that is what replay is for.
+  It is also why a verdict that depends on coverage should be re-graded rather than re-bought.
+
+### Cons
+
+- Replay keeps the verdict a cell was given at the time.
+  So a run scored under the old rule still reads `fail` in the history until it is re-run or a regrade step exists.
+  The report's raw records beside the coverage table show the difference.
+- The model is a heuristic over text:
+  - A `cd` inside a subshell or a function is taken as persisting.
+  - A heredoc's body is split like a command (its tokens are rewritten but match no file).
+  - A token with a `.` in a segment under the skill that happens to name a real skill file is counted.
+
+  Each of those errs toward counting a file.
+  That is the cheaper error for a tool whose purpose is to show the decision paths an agent never took.

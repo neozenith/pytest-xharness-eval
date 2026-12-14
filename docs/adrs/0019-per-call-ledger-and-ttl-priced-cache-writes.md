@@ -19,12 +19,17 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0019: Every run carries a per-call ledger, tokens are reported as context and billed, and cache writes price by TTL
+# ADR-0019: Every run carries a per-call ledger, tokens are reported as context and billed, and cache writes price by TTL
 
-Status: accepted, 2026-08-22.
-Refines [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md), [0006](0006-local-price-table-is-authoritative.md) and [0018](0018-fixtures-directory-and-metrics-history.md).
+## Relates to
 
-## Context
+- Refines [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md), [0006](0006-local-price-table-is-authoritative.md) and [0018](0018-fixtures-directory-and-metrics-history.md).
+
+## Decision
+
+### The lens
+
+#### Given
 
 An audit of six captured cells (2026-08-22) found every figure the plugin reported was arithmetically exact and still misleading on three counts:
 
@@ -42,7 +47,9 @@ An audit of six captured cells (2026-08-22) found every figure the plugin report
 
 The per-call detail that explained all three was in the session logs the plugin already captures, and was thrown away during normalisation.
 
-## Decision
+#### We prefer
+
+A per-call ledger with context and billed tokens reported separately and cache writes priced by TTL, over one summed `tokens` figure and one cache-write rate.
 
 `RunResult` carries a per-call ledger, `calls: list[Call]`.
 One `Call` per model API call holds:
@@ -72,12 +79,21 @@ The status word becomes `PASSED  $0.6604 (cli $0.6615)  51,110 ctx  526,467 bill
 It shows the CLI's own cost beside the plugin's whenever one exists.
 So drift is visible on every cell rather than rediscovered by audit.
 
-## Consequences
-
-`history.jsonl` records written before this decision carry `tokens` and no `billed_tokens`; readers treat the two as the same quantity.
-Old `.result.json` files have no `calls`; the report (ADR 0020) says so and offers nothing for them. `Usage` keeps its positional field order and `total_tokens`, so graders that assert `run.usage.total_tokens > 0` are unchanged.
-The $0.00107 title-call residue stays outside `cost_usd` on purpose: it is not the model under test.
-
-## Lens
+#### Because
 
 Keep the per-call evidence; a sum is a view of it, and a sum without its parts cannot be audited.
+
+#### Unless
+
+A harness's session log carries no per-call usage, so a ledger cannot be built from it.
+
+## Consequences
+
+### Pros
+
+- The $0.00107 title-call residue stays outside `cost_usd` on purpose: it is not the model under test.
+
+### Cons
+
+- `history.jsonl` records written before this decision carry `tokens` and no `billed_tokens`; readers treat the two as the same quantity.
+- Old `.result.json` files have no `calls`; the report (ADR 0020) says so and offers nothing for them. `Usage` keeps its positional field order and `total_tokens`, so graders that assert `run.usage.total_tokens > 0` are unchanged.

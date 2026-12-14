@@ -22,13 +22,19 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0079: Log analysis and costing is a workspace package released in lockstep with the plugin
+# ADR-0079: Log analysis and costing is a workspace package released in lockstep with the plugin
 
-Status: accepted, 2026-11-30, for issue #20.
-Supersedes [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md) (its stdlib dataclass stands; its dependency rule is restated here).
-Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class) and [0039](0039-the-package-listing-is-the-architecture.md) (the layers).
+## Relates to
 
-## Context
+- Status note: for issue #20.
+- Supersedes [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md) (its stdlib dataclass stands; its dependency rule is restated here).
+- Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class) and [0039](0039-the-package-listing-is-the-architecture.md) (the layers).
+
+## Decision
+
+### The lens
+
+#### Given
 
 Analysing a captured session today means installing a pytest plugin.
 Folding a session log, linking its subagents and pricing its calls never touch pytest.
@@ -41,7 +47,9 @@ Two couplings cross the line today.
 A `Harness` class holds both the paid spawn and the free fold.
 `RunResult` names the plugin's `EvalCase` and `Scenario` to build its case reference.
 
-## Decision
+#### We prefer
+
+A workspace package for log analysis and costing, released in lockstep with the plugin, over leaving it inside the plugin or releasing the two independently.
 
 The analysis subsystem is a uv workspace member at `packages/xharness-analysis/`, distributed as `xharness-analysis` and imported as `xharness_analysis`.
 It owns what is computed from a captured session and never spends:
@@ -76,17 +84,26 @@ The plugin pins `xharness-analysis==<its own version>`, and one `vX.Y.Z` release
 Neither package takes a third-party runtime dependency.
 The analysis package depends on the standard library alone; the plugin depends on pytest and on its lockstep sibling.
 
-## Consequences
-
-A captured session can be folded and priced with `xharness-analysis` installed and pytest absent.
-Live processing and replay run the same code, so their results stay consistent.
-`result.json` has one compatibility promise, carried by the shared version, so it needs no schema version of its own.
-A fix in either package releases both.
-The analysis package's tests live beside it and run in `make test` with the plugin's.
-The ruff `TID251` layering keeps its rules, and the analysis package may import nothing from the plugin.
-
-## Lens
+#### Because
 
 Given one coherent library whose analysis subsystem is now defined clearly enough to carve out, prefer one version for both packages over independent releases.
 We are not yet taking on the complexity of a second library.
 That holds until the analysis package gains a consumer that needs it to move at its own pace; a new record then versions it separately.
+
+#### Unless
+
+The analysis package gains a consumer that needs it to move at its own pace. A new record then versions it separately.
+
+## Consequences
+
+### Pros
+
+- A captured session can be folded and priced with `xharness-analysis` installed and pytest absent.
+- Live processing and replay run the same code, so their results stay consistent.
+- `result.json` has one compatibility promise, carried by the shared version, so it needs no schema version of its own.
+- The analysis package's tests live beside it and run in `make test` with the plugin's.
+- The ruff `TID251` layering keeps its rules, and the analysis package may import nothing from the plugin.
+
+### Cons
+
+- A fix in either package releases both.

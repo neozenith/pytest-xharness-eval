@@ -22,12 +22,17 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0028: The report page is built from a component workspace and shipped as one file
+# ADR-0028: The report page is built from a component workspace and shipped as one file
 
-Status: accepted, 2026-08-23.
-Refines [0020](0020-captured-report-is-a-static-microsite.md), [0021](0021-metric-names-carry-unit-and-provenance.md) and [0024](0024-context-window-metrics-injected-messages-and-design-tokens.md); keeps [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md).
+## Relates to
 
-## Context
+- Refines [0020](0020-captured-report-is-a-static-microsite.md), [0021](0021-metric-names-carry-unit-and-provenance.md) and [0024](0024-context-window-metrics-injected-messages-and-design-tokens.md); keeps [0003](superseded/0003-runresult-is-a-stdlib-dataclass.md).
+
+## Decision
+
+### The lens
+
+#### Given
 
 `assets/report.html` grew to 870 lines of hand-written HTML, CSS and vanilla JavaScript in one file:
 
@@ -61,7 +66,9 @@ None of them may become a runtime dependency of the Python package (0003).
 The page must still be one static file that `report.py` copies beside the captured JSON, fetches from there or is populated inline.
 That file is themed by `report.tokens.json` (0020, 0024).
 
-## Decision
+#### We prefer
+
+A report page built from a typed component workspace and shipped as one self-contained file, over one hand-written file of HTML, CSS and vanilla JavaScript.
 
 The page is authored in `report-ui/`, a bun workspace.
 Its stack: Vite, React, TypeScript in strict mode, Tailwind and shadcn/ui components, Vitest with Testing Library, ESLint and Prettier.
@@ -106,16 +113,25 @@ Still on the legacy template, and moved in later changes:
 Charts will use shadcn's chart components over Recharts, replacing Plotly.
 Until parity, `assets/report.html` stays the legacy page and `ui-promote` is not run.
 
-## Consequences
-
-A contributor changing the page needs bun; one changing the plugin does not.
-The built page is a ~330 kB committed artifact that changes on every UI change, which is the price of a dependency-free wheel.
-CI type-checks, lints, tests and builds the workspace on every push now.
-Once the page is promoted, the same job rebuilds it and fails on a difference from the committed asset, so the two cannot drift.
-`src/components/ui/` is shadcn's generated code and is excluded from lint and format.
-The root `.gitignore`'s Python patterns (`lib/`, `dist/`) are carved out for `report-ui/src/lib/`.
-While the move is in progress the two pages coexist; nothing a user sees changes until promotion.
-
-## Lens
+#### Because
 
 Hold a user-facing page to the tooling a page of that quality is built with, and let the build, not the runtime, carry the dependencies.
+
+#### Unless
+
+The built page has not yet reached parity with the legacy one. Until it does, `assets/report.html` stays the legacy page and `ui-promote` is not run.
+
+## Consequences
+
+### Pros
+
+- CI type-checks, lints, tests and builds the workspace on every push now.
+  Once the page is promoted, the same job rebuilds it and fails on a difference from the committed asset, so the two cannot drift.
+- While the move is in progress the two pages coexist; nothing a user sees changes until promotion.
+
+### Cons
+
+- A contributor changing the page needs bun; one changing the plugin does not.
+- The built page is a ~330 kB committed artifact that changes on every UI change, which is the price of a dependency-free wheel.
+- `src/components/ui/` is shadcn's generated code and is excluded from lint and format.
+- The root `.gitignore`'s Python patterns (`lib/`, `dist/`) are carved out for `report-ui/src/lib/`.

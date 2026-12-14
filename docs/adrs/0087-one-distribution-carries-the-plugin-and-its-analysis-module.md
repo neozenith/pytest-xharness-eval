@@ -16,14 +16,19 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0087: One distribution carries the plugin and its analysis module
+# ADR-0087: One distribution carries the plugin and its analysis module
 
-Status: accepted, 2026-12-13.
-Extends [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (its package boundary and shared version stand).
-Its rules on publishing both wheels and pinning the sibling are replaced here.
-Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release).
+## Relates to
 
-## Context
+- Extends [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) (its package boundary and shared version stand).
+  Its rules on publishing both wheels and pinning the sibling are replaced here.
+- Extends [0017](0017-distributed-through-pypi-with-trusted-publishing.md) (the release).
+
+## Decision
+
+### The lens
+
+#### Given
 
 ADR 0079 split session-log analysis into a workspace package, and had each release publish two wheels.
 The plugin pinned `xharness-analysis` at its own version.
@@ -31,7 +36,9 @@ No release has shipped that way, and `xharness-analysis` is not registered on Py
 The maintainer decided it will not be published, and that only the plugin is released.
 A plugin that pins a distribution nobody can download cannot be installed.
 
-## Decision
+#### We prefer
+
+One published wheel that carries the plugin and its analysis module, over a second published wheel that the plugin pins.
 
 The `pytest-xharness-eval` wheel carries two import packages, `pytest_xharness_eval` and `xharness_analysis`.
 Its only runtime dependency is pytest.
@@ -47,14 +54,23 @@ The source boundary of ADR 0079 stands.
 The analysis package keeps its folder, its tests, its coverage gate and the lint rule that stops it importing the plugin or pytest.
 Both packages still share one version.
 
-## Consequences
-
-Analysing a session on another machine installs pytest as well, which ADR 0079 set out to avoid.
-Code inside `xharness_analysis` still runs without importing pytest.
-Publishing the analysis package later needs a new record, and must remove the module from the plugin's wheel in the same release.
-Two distributions that both install `xharness_analysis` would overwrite each other's files.
-
-## Lens
+#### Because
 
 Publish one name until a consumer needs the second on its own.
 A boundary in the source tree does not need a boundary on PyPI.
+
+#### Unless
+
+A consumer needs the analysis package on its own. A new record then publishes it, and removes the module from the plugin's wheel in the same release.
+
+## Consequences
+
+### Pros
+
+- Code inside `xharness_analysis` still runs without importing pytest.
+
+### Cons
+
+- Analysing a session on another machine installs pytest as well, which ADR 0079 set out to avoid.
+- Publishing the analysis package later needs a new record, and must remove the module from the plugin's wheel in the same release.
+  Two distributions that both install `xharness_analysis` would overwrite each other's files.

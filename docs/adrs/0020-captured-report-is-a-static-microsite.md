@@ -13,18 +13,25 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0020: `captured/report.html` is a static microsite over the captured JSON
+# ADR-0020: `captured/report.html` is a static microsite over the captured JSON
 
-Status: accepted, 2026-08-22.
-Refines [0018](0018-fixtures-directory-and-metrics-history.md).
+## Relates to
 
-## Context
+- Refines [0018](0018-fixtures-directory-and-metrics-history.md).
+
+## Decision
+
+### The lens
+
+#### Given
 
 A sweep leaves `<skill>/evals/captured/` holding one `.result.json` and one session log per cell, plus `history.jsonl`.
 Reading them meant a terminal and `jq`, and the per-call ledger introduced by [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) is too wide for a status word.
 The first token audit was built as a one-off page by hand; the shape it needed is the shape every sweep needs.
 
-## Decision
+#### We prefer
+
+A static page that fetches the captured JSON, over reading it with `jq` in a terminal or loading it into a database.
 
 After every sweep that captured at least one cell, the plugin writes into each touched `captured/` directory:
 
@@ -52,13 +59,22 @@ It is the second and last bundled resource.
 Because the page fetches relative paths it is served over HTTP, never opened from `file://`.
 The terminal summary prints the page path and the one-line `python3 -m http.server` command that serves it.
 
-## Consequences
-
-A dry run writes nothing under `captured/`, so no report appears for it.
-A result written before 0019 lists in the index with its totals and no ledger; the page says so rather than drawing an empty chart.
-The plugin's runtime dependencies are still pytest and the standard library (ADR 0003); the chart library loads in the browser.
-
-## Lens
+#### Because
 
 Evidence that is already JSON on disk needs a reader, not a database.
 A static page over relative paths is the cheapest reader that survives the next run.
+
+#### Unless
+
+The evidence is no longer JSON on disk beside the page.
+
+## Consequences
+
+### Pros
+
+- The plugin's runtime dependencies are still pytest and the standard library (ADR 0003); the chart library loads in the browser.
+
+### Cons
+
+- A dry run writes nothing under `captured/`, so no report appears for it.
+- A result written before 0019 lists in the index with its totals and no ledger; the page says so rather than drawing an empty chart.

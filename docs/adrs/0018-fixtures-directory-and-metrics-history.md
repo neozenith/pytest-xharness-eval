@@ -19,20 +19,28 @@ relates_to:
     note: the record's status line says "superseded in part by"
 ---
 
-# 0018: Fixtures live under evals/fixtures/, and every live cell appends to a metrics history
+# ADR-0018: Fixtures live under evals/fixtures/, and every live cell appends to a metrics history
 
-Status: accepted, 2026-08-21; revised the same day: `history.jsonl` lives under `captured/` and is not version-controlled.
-Refines [0004](0004-workspace-is-a-plain-copy.md) and [0016](0016-results-travel-on-the-test-report.md).
-Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): a suite and its `fixtures/`, `goldens/` and `treatments/` live under `<evals root>/<skill>/`.
+## Relates to
 
-## Context
+- Status note: revised the same day: `history.jsonl` lives under `captured/` and is not version-controlled.
+- Refines [0004](0004-workspace-is-a-plain-copy.md) and [0016](0016-results-travel-on-the-test-report.md).
+- Superseded in part by [0083](0083-suites-live-under-an-evals-root-and-a-skill-ships-whole.md): a suite and its `fixtures/`, `goldens/` and `treatments/` live under `<evals root>/<skill>/`.
+
+## Decision
+
+### The lens
+
+#### Given
 
 A fixture was addressed by a path relative to `evals/` and conventionally placed beside a `captured/` directory named for the case.
 That tied seed trees to single cases, although several scenarios can start from one seed.
 Per-run metrics existed only inside each git-ignored `.result.json`, so there was no history of a skill's evals over time.
 The pre-run permutation summary added in 0015 was not needed and xdist's controller never printed it anyway.
 
-## Decision
+#### We prefer
+
+Shared named fixtures and an appended metrics history, over a seed tree per case and metrics kept only in each `.result.json`.
 
 The layout under `<skill>/evals/` is:
 
@@ -64,12 +72,22 @@ It also feeds the verbose status word (`PASSED  $0.1261  573,213 tok  71.0s  12 
 
 The pre-run permutation summary is removed. `--dist loadgroup` is an option, not a requirement: plain `-n N` is supported; `loadgroup` keeps one harness per worker.
 
-## Consequences
-
-A dry run touches neither `captured/` nor `history.jsonl`.
-`history.jsonl` grows by one line per paid cell and is the committed record of a skill's eval history.
-Anything richer is derived from it or from the captured results.
-
-## Lens
+#### Because
 
 Seed data is a pool, evidence is keyed by what produced it, and the metrics worth keeping are the ones small enough to commit.
+
+#### Unless
+
+The detail is richer than one metrics line holds. It is then derived from the history or from the captured results.
+
+## Consequences
+
+### Pros
+
+- A dry run touches neither `captured/` nor `history.jsonl`.
+- `history.jsonl` grows by one line per paid cell and is the committed record of a skill's eval history.
+  Anything richer is derived from it or from the captured results.
+
+### Cons
+
+- None recorded.

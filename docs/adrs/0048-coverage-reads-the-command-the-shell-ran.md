@@ -19,13 +19,18 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0048: Coverage reads the command the shell ran, and expands what only the shell knew
+# ADR-0048: Coverage reads the command the shell ran, and expands what only the shell knew
 
-Status: accepted, 2026-09-18.
-Refines [0027](0027-coverage-follows-the-shells-working-directory.md) (coverage follows the shell's working directory) with the second half of the same problem, and [0022](0022-record-kind-catalogue-and-skill-coverage.md) (its detection rule).
-Extends the per-call ledger of [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) with one field, `call.executed`: a new key of `result.json`.
+## Relates to
 
-## Context
+- Refines [0027](0027-coverage-follows-the-shells-working-directory.md) (coverage follows the shell's working directory) with the second half of the same problem, and [0022](0022-record-kind-catalogue-and-skill-coverage.md) (its detection rule).
+- Extends the per-call ledger of [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) with one field, `call.executed`: a new key of `result.json`.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0027 taught coverage to follow a persistent shell's working directory.
 That is because an agent that `cd`s into the skill and then runs `bun run scripts/gate.ts` never writes the needle `<skill>/scripts/gate.ts` down.
@@ -56,7 +61,9 @@ The path is assembled by something that runs *after* the text coverage reads.
 Modelling one wrapper language at a time is a losing game.
 The next one will be a `Makefile` variable, or a wrapper script, or a shell function.
 
-## Decision
+#### We prefer
+
+The harness's own record of the command its shell ran, over the tool input text the agent wrote.
 
 **Where the harness logs the command its shell ran, that is what coverage reads.** `Call.executed` is a list of `ExecutedCommand` (`tool`, `command`, `cwd`): the harness's own record of an executed command, after its own expansion.
 Codex emits exactly this as the `CommandExecution` item of an `item_completed` event.
@@ -83,23 +90,30 @@ A harness whose shell does keep its environment would say so the way it says `pe
 **An unknown name stays unexpanded.** `$HOME`, an unset name, anything assigned somewhere this command cannot see: the text is left exactly as written.
 So every path that never depended on an assignment attributes exactly as it did before.
 
-## Consequences
-
-`result.json` gains `call.executed`, mirrored in `report-ui/src/lib/types.ts` and documented in `docs/rollout.md` as part of the grader surface.
-The characterization goldens move by that key alone.
-No coverage figure in them changes, which is the evidence that the new path adds attribution rather than redistributing it.
-
-Coverage can now rise on a replay of a capture taken before this change: the evidence was always in the log, and `uv run -m pytest_xharness_eval.replay` reads it.
-A cell that failed `check_skill_scripts_ran` for this reason was a false negative, and re-grading it is free.
-
-The two fixes are not alternatives.
-The expansion is a best effort over text the shell already resolved perfectly.
-Where a harness reports the resolved command, that record wins, because it needed no guess at all.
-
-## Lens
+#### Because
 
 Attribution belongs at the last point the name is still written down.
 A tool call records an intention.
 An agent is free to express it through a variable, a template literal or a wrapper language.
 The shell's own record of what it ran is the one string that has survived every indirection.
 Read that where the harness offers it, and reconstruct only what it does not.
+
+#### Unless
+
+The harness logs no such record, as Claude Code does not. Coverage then reads the tool input, with the variables that command assigned substituted first.
+
+## Consequences
+
+### Pros
+
+- `result.json` gains `call.executed`, mirrored in `report-ui/src/lib/types.ts` and documented in `docs/rollout.md` as part of the grader surface.
+  The characterization goldens move by that key alone.
+  No coverage figure in them changes, which is the evidence that the new path adds attribution rather than redistributing it.
+- Coverage can now rise on a replay of a capture taken before this change: the evidence was always in the log, and `uv run -m pytest_xharness_eval.replay` reads it.
+  A cell that failed `check_skill_scripts_ran` for this reason was a false negative, and re-grading it is free.
+
+### Cons
+
+- The two fixes are not alternatives.
+  The expansion is a best effort over text the shell already resolved perfectly.
+  Where a harness reports the resolved command, that record wins, because it needed no guess at all.

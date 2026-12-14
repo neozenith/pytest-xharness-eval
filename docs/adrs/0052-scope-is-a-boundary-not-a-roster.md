@@ -19,16 +19,21 @@ relates_to:
     note: the record's status line says "leaves ... closed"
 ---
 
-# 0052: Scope is a boundary, not a roster, so a new release arrives without an edit
+# ADR-0052: Scope is a boundary, not a roster, so a new release arrives without an edit
 
-Status: accepted, 2026-09-29.
-Refines [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md) (records are curated): the watched families become a shape and a generation floor.
-A Claude tier becomes any word in the tier position.
-Keeps [0007](0007-unpriced-model-aborts-before-spend.md)'s refusal for an ID whose shape is new.
-It leaves [0049](0049-effort-is-the-third-matrix-axis.md)'s closed effort vocabulary closed.
-The rule here is for what a provider will add, not for what a CLI accepts.
+## Relates to
 
-## Context
+- Refines [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md) (records are curated): the watched families become a shape and a generation floor.
+  A Claude tier becomes any word in the tier position.
+- Keeps [0007](0007-unpriced-model-aborts-before-spend.md)'s refusal for an ID whose shape is new.
+  It leaves [0049](0049-effort-is-the-third-matrix-axis.md)'s closed effort vocabulary closed.
+  The rule here is for what a provider will add, not for what a CLI accepts.
+
+## Decision
+
+### The lens
+
+#### Given
 
 The first curator scoped OpenAI with an enumerated set, `families={"gpt-5.6", "gpt-6"}`, and matched only IDs that began with one of those names.
 The day OpenAI ships `gpt-7`, the curator would not see it.
@@ -40,7 +45,9 @@ Its tier alternation (`opus|sonnet|haiku|fable|mythos`) would make a new tier an
 Both lists described the releases that existed when they were written.
 Neither described what the scope was for: every current generation of OpenAI's `gpt-` line, and every Claude tier.
 
-## Decision
+#### We prefer
+
+A scope stated as a shape plus a generation floor, over an enumerated list of the releases that existed when it was written.
 
 **A scope is a shape plus a floor.** A watch owns every first-party ID of its provider that matches its shape and whose generation is at or above its floor.
 For OpenAI the shape is `gpt-<number>...` and the floor is `5.6`.
@@ -64,17 +71,27 @@ The test for which applies:
 - if an unknown value would be silently misused, close the list
 - if a new value would be silently ignored, name the boundary
 
-## Consequences
-
-`gpt-7` appears in the next curated record on the day LiteLLM lists it.
-A changed report names it under `added`, so a reviewer sees the scope grow rather than discovering it did not.
-Narrowing scope is now an explicit edit of a floor or a shape, not the omission of a name.
-The curator's tests pin the boundary with releases that do not exist yet (`gpt-7`, `gpt-10-sol`, `claude-nova-6`).
-So a regression to a roster fails a test.
-
-## Lens
+#### Because
 
 Name the boundary, not today's members.
 A list of what exists now is correct on the day it is written and silently wrong on the next release.
 A rule for what belongs keeps being right.
 The only thing that should stop it is a shape nobody has seen.
+
+#### Unless
+
+An unknown value would be silently misused, as with the effort vocabulary the plugin sends to a CLI. That list stays closed.
+
+## Consequences
+
+### Pros
+
+- `gpt-7` appears in the next curated record on the day LiteLLM lists it.
+  A changed report names it under `added`, so a reviewer sees the scope grow rather than discovering it did not.
+- Narrowing scope is now an explicit edit of a floor or a shape, not the omission of a name.
+- The curator's tests pin the boundary with releases that do not exist yet (`gpt-7`, `gpt-10-sol`, `claude-nova-6`).
+  So a regression to a roster fails a test.
+
+### Cons
+
+- None recorded.

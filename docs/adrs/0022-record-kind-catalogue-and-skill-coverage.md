@@ -19,13 +19,18 @@ relates_to:
     note: the record's status line says "refined by"
 ---
 
-# 0022: A catalogued record kind per log line, and skill file coverage per run
+# ADR-0022: A catalogued record kind per log line, and skill file coverage per run
 
-Status: accepted, 2026-08-22.
-Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) and [0021](0021-metric-names-carry-unit-and-provenance.md).
-The detection rule is refined by [0027](0027-coverage-follows-the-shells-working-directory.md): shell commands are read at the working directory the shell actually had.
+## Relates to
 
-## Context
+- Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) and [0021](0021-metric-names-carry-unit-and-provenance.md).
+  The detection rule is refined by [0027](0027-coverage-follows-the-shells-working-directory.md): shell commands are read at the working directory the shell actually had.
+
+## Decision
+
+### The lens
+
+#### Given
 
 The detailed view from 0021 rendered every raw session-log line as pretty JSON.
 That proved to be the part of the report worth keeping.
@@ -38,7 +43,9 @@ The order is `SKILL.md`, then the resources it points at, then the scripts it is
 Nothing measured which of those files a run actually touched.
 Whether a skill's decision paths fork the way its author intended was unobservable.
 
-## Decision
+#### We prefer
+
+A catalogued kind for every log line and measured file coverage for every run, over uniform raw JSON and decision paths that nobody can observe.
 
 **Record kinds.** `records.py` is the catalogue.
 `classify(harness, record)` maps a log line to a kind (`harness/type[/subtype]`).
@@ -66,15 +73,24 @@ After a run it walks the per-turn ledger:
 The result carries `skill_coverage` with per-file `loaded` and `run` turns and the derived `not_loaded` and `not_run` sets.
 The history line and the status word carry the counts.
 
-## Consequences
-
-Detection is textual.
-A file read through an alias the harness resolves itself, or a script run by a wrapper that never names the path, is a miss.
-The raw records are beside the coverage table so such a miss can be seen and the detector extended.
-`not_run` excludes tests by construction.
-The census and the coverage are per run, so sweeps over several models can be diffed.
-A resource that one model loads and another never does is a decision fork worth a case of its own.
-
-## Lens
+#### Because
 
 Colour the kind of information, not the information; and measure which paths were taken before arguing about which should have been.
+
+#### Unless
+
+A file is read through an alias the harness resolves itself, or a script is run by a wrapper that never names the path. The raw records are then the evidence, until the detector is extended.
+
+## Consequences
+
+### Pros
+
+- `not_run` excludes tests by construction.
+- The census and the coverage are per run, so sweeps over several models can be diffed.
+  A resource that one model loads and another never does is a decision fork worth a case of its own.
+
+### Cons
+
+- Detection is textual.
+  A file read through an alias the harness resolves itself, or a script run by a wrapper that never names the path, is a miss.
+  The raw records are beside the coverage table so such a miss can be seen and the detector extended.

@@ -25,15 +25,20 @@ relates_to:
     note: the record's status line says "superseded by"
 ---
 
-# 0039: The package listing is the architecture
+# ADR-0039: The package listing is the architecture
 
-Status: accepted, 2026-08-28.
-Refines [0014](0014-register-through-the-pytest11-entry-point.md) (register through the pytest11 entry point) and [0027](0027-coverage-follows-the-shells-working-directory.md) (coverage follows the shell's working directory).
-It also refines [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch) and [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types).
-Structural only: no serialised key, no ini key, no CLI option and no metric's value changes, and the characterization goldens are byte-identical.
-Its count of two entry-point modules is superseded by [0075](0075-an-analyzer-is-a-checker-over-every-sample.md): there are four, and `analyze/` joins the layers between `emit/` and `runtime/`.
+## Relates to
 
-## Context
+- Refines [0014](0014-register-through-the-pytest11-entry-point.md) (register through the pytest11 entry point) and [0027](0027-coverage-follows-the-shells-working-directory.md) (coverage follows the shell's working directory).
+  It also refines [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch) and [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types).
+  Structural only: no serialised key, no ini key, no CLI option and no metric's value changes, and the characterization goldens are byte-identical.
+  Its count of two entry-point modules is superseded by [0075](0075-an-analyzer-is-a-checker-over-every-sample.md): there are four, and `analyze/` joins the layers between `emit/` and `runtime/`.
+
+## Decision
+
+### The lens
+
+#### Given
 
 Twenty modules sat flat in `src/pytest_xharness_eval/`, in one alphabetical list, after 0034 pulled `harness/` out of it.
 A reader opening the package could not tell from the listing that:
@@ -60,7 +65,9 @@ Two names in the package are resolved by *importlib*, not by Python code, and th
 Verified: a package with no `__main__.py` fails `-m` outright.
 An attribute re-exported from a parent `__init__` does not satisfy importlib for either; only a real module does.
 
-## Decision
+#### We prefer
+
+Layers as folders whose listing is the dependency order, checked by a linter, over a flat alphabetical list of modules with no declared direction.
 
 **The layers are folders, and the folder listing is the dependency order.**
 
@@ -103,30 +110,7 @@ The exceptions are the per-file-ignore list in `pyproject.toml`: the two entry p
 They are `emit/index.py`, `emit/tokens.py` and `emit/page.py` beside `emit/metrics.py`, which is the same split the microsite already has on disk.
 `pytest_xharness_eval.emit` is re-exported from the root package as `report`, which is the name `report-ui/scripts/inline.py` builds a page through.
 
-## Consequences
-
-`import pytest_xharness_eval.pricing` (the dotted form) stops resolving for an outside caller.
-The from-import form `from pytest_xharness_eval import pricing` still does, and so do `normalise`, `records`, `skillcov` and `report`.
-They are re-exported from the root `__init__` in `as` form (mypy's `no_implicit_reexport` requires it).
-They are listed in `__all__` as the declared public API.
-Every internal caller and both test modules use the from-import form, and the pinned characterization test imports exactly that way, unchanged.
-
-The bundled `prices.toml` moves to `derive/prices.toml`, beside the only module that reads it.
-0014's rule is unchanged: it is still the one path derived from `__file__`, and `pricing.py` still spells it `Path(__file__).parent`.
-
-`model/` is where `layout.py` and `workspace.py` live, not `runtime/`.
-Both are value-level (one names paths under a cache, the other copies a fixture tree and hashes it).
-Both are used *by* the harness adapters.
-So putting them in the top layer would have made the adapter layer import the top layer.
-It would also have left the `runtime` ban with a hole big enough to walk through.
-
-One edge points up that the rules cannot express.
-`model/runresult.py` names `derive.pricing` and `derive.skillcov` under `TYPE_CHECKING`, to declare the two derived documents a result carries.
-It is annotations only, so there is no runtime dependency and no cycle.
-It is the reason `derive` is not in the ban list.
-A rule with a documented exception in the file it exists to constrain is worse than no rule.
-
-## Lens
+#### Because
 
 A package listing is the first documentation anyone reads and the only one that cannot go stale.
 When it is a flat alphabetical column, every module claims equal standing and the reader learns nothing.
@@ -135,3 +119,32 @@ And the answer can be checked by a linter rather than by whoever reviews the dif
 The names that resolve outside the language, though, are load-bearing in a way no layering may break.
 An entry point is a contract with a tool that does not read your architecture.
 It stays a real module at the root no matter how the rest is arranged.
+
+#### Unless
+
+importlib resolves the module by name from outside the package, as it does the entry points: those stay real modules at the root. A lookup that must reach the harness registry from beneath goes through `model/registry.py` alone.
+
+## Consequences
+
+### Pros
+
+- Every internal caller and both test modules use the from-import form, and the pinned characterization test imports exactly that way, unchanged.
+- The bundled `prices.toml` moves to `derive/prices.toml`, beside the only module that reads it.
+  0014's rule is unchanged: it is still the one path derived from `__file__`, and `pricing.py` still spells it `Path(__file__).parent`.
+- `model/` is where `layout.py` and `workspace.py` live, not `runtime/`.
+  Both are value-level (one names paths under a cache, the other copies a fixture tree and hashes it).
+  Both are used *by* the harness adapters.
+  So putting them in the top layer would have made the adapter layer import the top layer.
+  It would also have left the `runtime` ban with a hole big enough to walk through.
+
+### Cons
+
+- `import pytest_xharness_eval.pricing` (the dotted form) stops resolving for an outside caller.
+  The from-import form `from pytest_xharness_eval import pricing` still does, and so do `normalise`, `records`, `skillcov` and `report`.
+  They are re-exported from the root `__init__` in `as` form (mypy's `no_implicit_reexport` requires it).
+  They are listed in `__all__` as the declared public API.
+- One edge points up that the rules cannot express.
+  `model/runresult.py` names `derive.pricing` and `derive.skillcov` under `TYPE_CHECKING`, to declare the two derived documents a result carries.
+  It is annotations only, so there is no runtime dependency and no cycle.
+  It is the reason `derive` is not in the ban list.
+  A rule with a documented exception in the file it exists to constrain is worse than no rule.

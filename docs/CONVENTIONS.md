@@ -22,11 +22,8 @@ describes what the tree already did, except where marked *(baseline)*.
   domains are `accounting`, `architecture`, `collection`, `docs`, `evidence`, `grading`,
   `harness`, `packaging`, `pricing`, `report` and `storage`. Records up to 0087 also carry a
   `group`, the domain they sat under on the retired relation graph.
-- **ADR format:** new records follow `docs/adrs/TEMPLATE.md`: Given, We prefer, Because and
-  Unless, then Pros and Cons. Records up to 0087 keep `# NNNN: Title`, a `Status:` sentence,
-  then `## Context`, `## Decision`, `## Consequences` and a closing `## Lens`. Four early
-  records (0031, 0032, 0033, 0043) have no Lens; an absent Lens is a fact about the record,
-  not a gap to fill.
+- **ADR format:** every record follows `docs/adrs/TEMPLATE.md`: Given, We prefer, Because and
+  Unless, then Pros and Cons. An empty list says "None recorded." rather than inventing one.
 - **ADR acceptance:** a new record is `proposed`. Only the maintainer sets `accepted`, after
   reading it, and only then is the record it supersedes marked and moved.
 - **ADR gates:** `make adrs-check` (structure) and `make adrs-prose` (prose), both in CI.
@@ -84,8 +81,7 @@ misfiled.
   for all naming; add a new domain term in the same change that introduces it.
 - `README.md` → `CONTRIBUTING.md`.
 - `TICKETING.md` → `CONTRIBUTING.md`, for the pull request size limits.
-- An ADR that supersedes or refines another names it in its `Relates to` section, or in the
-  `Status:` sentence and `relates_to` field of a record up to 0087.
+- An ADR that supersedes or refines another names it in its `Relates to` section.
 
 ## Split/merge triggers
 

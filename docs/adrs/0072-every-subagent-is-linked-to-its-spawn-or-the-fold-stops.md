@@ -19,13 +19,18 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0072: Every subagent is linked to the record that spawned it, or the fold stops
+# ADR-0072: Every subagent is linked to the record that spawned it, or the fold stops
 
-Status: accepted, 2026-10-17.
-Extends [0033](0033-subagent-transcripts-are-captured-and-billed.md) (subagent transcripts are captured and billed) and [0056](0056-a-run-is-credited-with-its-subagents-work.md) (a run is credited with its subagents' work).
-Extends [0065](0065-a-subagent-is-priced-at-its-own-models-rates.md), whose per-thread estimate each subagent now shows beside its span.
+## Relates to
 
-## Context
+- Extends [0033](0033-subagent-transcripts-are-captured-and-billed.md) (subagent transcripts are captured and billed) and [0056](0056-a-run-is-credited-with-its-subagents-work.md) (a run is credited with its subagents' work).
+- Extends [0065](0065-a-subagent-is-priced-at-its-own-models-rates.md), whose per-thread estimate each subagent now shows beside its span.
+
+## Decision
+
+### The lens
+
+#### Given
 
 Subagents were found by globbing transcripts beside the session log.
 A missing transcript directory meant no subagents, and a missing or unreadable sidecar was read as empty.
@@ -37,7 +42,9 @@ Codex writes its spawns in two shapes, and a fork replays its parent's `session_
 The fold kept the later one, so those forks were recorded under the primary's id.
 Nothing recorded when a thread started or ended.
 
-## Decision
+#### We prefer
+
+Linking every subagent to the record that spawned it or stopping the fold, over globbing transcripts and keeping an unmatched thread.
 
 **A thread is linked to its spawn, one to one.** Each harness reads every spawn record from every thread's log, the primary's and each subagent's, and reads each transcript's claim of who spawned it.
 `harness/threads.py` pairs them.
@@ -70,20 +77,27 @@ It writes `unfolded.json` in place of `result.json`, holding the refusal and the
 The report skips that directory as a partial capture.
 A replay retries it after every other session is rebuilt, and fails while it still does not fold.
 
-## Consequences
-
-A run with a subagent its evidence cannot account for no longer grades.
-It stops with the mismatch named, rather than billing work it does not show or showing work it did not bill.
-What it paid for is still on disk, so a fixed reader turns it into an ordinary result by replay.
-Every link field is required, so a subagent never carries a guessed turn.
-
-The session page shows each thread's span, duration, throughput, cost, model and place in the spawn tree.
-A result written before this record says its span is not recorded, and a replay links it.
-
-A new spawn shape in either CLI surfaces as a failed fold that names the thread.
-The fix is one more shape in that harness's `spawns_in`.
-
-## Lens
+#### Because
 
 A subagent is evidence twice: the spawn its parent logged, and the transcript it wrote.
 Count a thread only when both sides agree, and stop when they do not.
+
+#### Unless
+
+The spawn's own tool result reports a failure. That spawn owes no transcript.
+
+## Consequences
+
+### Pros
+
+- A run with a subagent its evidence cannot account for no longer grades.
+  It stops with the mismatch named, rather than billing work it does not show or showing work it did not bill.
+  What it paid for is still on disk, so a fixed reader turns it into an ordinary result by replay.
+- Every link field is required, so a subagent never carries a guessed turn.
+- The session page shows each thread's span, duration, throughput, cost, model and place in the spawn tree.
+
+### Cons
+
+- A result written before this record says its span is not recorded, and a replay links it.
+- A new spawn shape in either CLI surfaces as a failed fold that names the thread.
+  The fix is one more shape in that harness's `spawns_in`.

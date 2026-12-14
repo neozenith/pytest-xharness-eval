@@ -31,17 +31,22 @@ relates_to:
     note: the record's status line says "superseded by"
 ---
 
-# 0040: The plugin is a hook manifest, and each job behind it is a module
+# ADR-0040: The plugin is a hook manifest, and each job behind it is a module
 
-Status: accepted, 2026-08-28.
-Refines [0008](0008-evals-are-eval-prefixed-modules.md) (evals are `eval_*.py` modules) and [0014](0014-register-through-the-pytest11-entry-point.md) (register through the pytest11 entry point).
-It also refines [0016](0016-results-travel-on-the-test-report.md) (results travel on the test report) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir).
-It also refines [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types) and [0039](0039-the-package-listing-is-the-architecture.md) (the package listing is the architecture).
-Its placement of `Verdict` in `plugin/verdict.py`, and the exports its manifest widened to, are superseded by [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md).
-Structural only: no serialised key, no ini key, no CLI option and no metric's value changes.
-Every hook keeps its name and its signature, and the characterization goldens are byte-identical.
+## Relates to
 
-## Context
+- Refines [0008](0008-evals-are-eval-prefixed-modules.md) (evals are `eval_*.py` modules) and [0014](0014-register-through-the-pytest11-entry-point.md) (register through the pytest11 entry point).
+  It also refines [0016](0016-results-travel-on-the-test-report.md) (results travel on the test report) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir).
+  It also refines [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types) and [0039](0039-the-package-listing-is-the-architecture.md) (the package listing is the architecture).
+  Its placement of `Verdict` in `plugin/verdict.py`, and the exports its manifest widened to, are superseded by [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md).
+  Structural only: no serialised key, no ini key, no CLI option and no metric's value changes.
+  Every hook keeps its name and its signature, and the characterization goldens are byte-identical.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0039 turned the layers into folders and left the two entry points at the root, where importlib resolves them.
 `plugin.py` was then the last module in the package doing five unrelated jobs at once, at 478 lines. It did all of these:
@@ -63,7 +68,9 @@ Three consequences, none of them stylistic:
 The last one is the drift class 0034 removed for the settings and 0037 for the cache tree.
 It is two implementations of one idea, each correct, neither aware of the other.
 
-## Decision
+#### We prefer
+
+A `plugin` package whose `__init__` is a hook manifest, with each job in its own module, over one `plugin.py` doing five unrelated jobs.
 
 **`plugin` is a package whose `__init__` is a manifest.** Pluggy discovers a hook as an attribute of the imported plugin module.
 Importlib resolves `pytest_xharness_eval.plugin` to the package.
@@ -105,23 +112,7 @@ It is transitional code with a known end, and it is now deletable in one file.
 `replay.py` keeps the rebuild and the command line that drives it.
 `main` takes its `argv` so the entry point can be exercised without touching the process.
 
-## Consequences
-
-`from pytest_xharness_eval.plugin import EvalItem` still resolves (a consuming repository's `conftest.py` uses it to inspect collected cells) as do `PROPERTY`, `RESULTS_KEY` and `RECORD_KEY`.
-What changes is that `pytest_xharness_eval.plugin` is now a package.
-`plugin.py` no longer exists as a file, and the per-file-ignore that exempts the entry points from 0039's layer rules is `plugin/*`.
-
-Coverage of the plugin's own code went from 89% to 93–100% per module.
-That is not because tests were added around the old shape but because the shape stopped hiding six free steps behind one paid one.
-
-`Verdict` is a `StrEnum`, and its `.value` (never the member) is what reaches an `Outcome`.
-The record it becomes crosses to the xdist controller through execnet, which serialises builtins only (0016).
-A test pins that the stored verdict is a plain `str`.
-
-One thing deliberately did *not* move: the `run_*` functions that spawn each CLI stay module-level in their adapters.
-Relocating uncovered paid code buys style and costs an unverifiable diff.
-
-## Lens
+#### Because
 
 A plugin's entry-point module is a manifest, not a place to work.
 Every job it accumulates is a job with no name, no test seam and no type.
@@ -132,3 +123,25 @@ And the two most expensive symptoms are always the same:
 
 Push the expensive line down until the pragma fits it exactly.
 What is left above is free, ordinary code that can be tested like any other.
+
+#### Unless
+
+The move would relocate uncovered paid code. The `run_*` functions that spawn each CLI stay module-level in their adapters.
+
+## Consequences
+
+### Pros
+
+- `from pytest_xharness_eval.plugin import EvalItem` still resolves (a consuming repository's `conftest.py` uses it to inspect collected cells) as do `PROPERTY`, `RESULTS_KEY` and `RECORD_KEY`.
+  What changes is that `pytest_xharness_eval.plugin` is now a package.
+  `plugin.py` no longer exists as a file, and the per-file-ignore that exempts the entry points from 0039's layer rules is `plugin/*`.
+- Coverage of the plugin's own code went from 89% to 93–100% per module.
+  That is not because tests were added around the old shape but because the shape stopped hiding six free steps behind one paid one.
+- `Verdict` is a `StrEnum`, and its `.value` (never the member) is what reaches an `Outcome`.
+  The record it becomes crosses to the xdist controller through execnet, which serialises builtins only (0016).
+  A test pins that the stored verdict is a plain `str`.
+
+### Cons
+
+- One thing deliberately did *not* move: the `run_*` functions that spawn each CLI stay module-level in their adapters.
+  Relocating uncovered paid code buys style and costs an unverifiable diff.

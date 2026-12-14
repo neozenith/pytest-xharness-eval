@@ -22,14 +22,19 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0071: A cell is judged by its Important Metrics, each reduced over the cell's samples by its own aggregates
+# ADR-0071: A cell is judged by its Important Metrics, each reduced over the cell's samples by its own aggregates
 
-Status: accepted, 2026-10-17.
-Supersedes part 3 of [0042](0042-the-overview-is-filtered-by-the-url.md): the summary no longer aggregates every measure by one arithmetic mean.
-Extends [0021](0021-metric-names-carry-unit-and-provenance.md) (a metric name carries its unit and its source) and [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types).
-Extends [0065](0065-a-subagent-is-priced-at-its-own-models-rates.md), whose per-subagent estimate the cost share divides.
+## Relates to
 
-## Context
+- Supersedes part 3 of [0042](0042-the-overview-is-filtered-by-the-url.md): the summary no longer aggregates every measure by one arithmetic mean.
+- Extends [0021](0021-metric-names-carry-unit-and-provenance.md) (a metric name carries its unit and its source) and [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the emitted records are types).
+- Extends [0065](0065-a-subagent-is-priced-at-its-own-models-rates.md), whose per-subagent estimate the cost share divides.
+
+## Decision
+
+### The lens
+
+#### Given
 
 The treatment-axis sweeps ran the same cell twice and got two different verdicts.
 One run per cell cannot separate a treatment's effect from noise, so a cell has to be run more than once.
@@ -40,7 +45,9 @@ The overview summary led with a pass count and averaged every other measure by o
 A mean of a heavy-tailed cost lets one runaway session drag the whole row.
 Several measures a skill is judged by were not recorded per cell at all: subagent delegation, compactions, and the share of output spent on reasoning.
 
-## Decision
+#### We prefer
+
+Judging a cell by its Important Metrics, each with its own aggregates, over leading with a pass count and averaging everything else.
 
 **The Important Metrics are declared once.** `IMPORTANT_METRICS` in `model/metrics.py` names each metric, the history field it reads, an optional denominator, its kind and its unit.
 `emit/` aggregates that list, the report renders its columns from it, and the glossary names it, so adding a metric is one edit.
@@ -70,20 +77,27 @@ Claude reports its thinking tokens, and both providers bill reasoning inside out
 **The report leads with the Important Metrics.** The overview's first table is one row per cell, each metric showing its headline aggregate and every aggregate on its title.
 The verdict is one column among them, never the first thing read.
 
-## Consequences
-
-Running a cell several times now pays off.
-Its row reports a median, a spread and a pass rate with an interval, rather than one run's word.
-A record written before these fields existed stays readable and shows as not recorded, never as a cell that never delegated or compacted.
-
-The overview table is wider than one screen at common widths, so its scroll box becomes a tab stop.
-The table that budgets its width to one screen remains the sessions table (ADR 0043).
-
-The page no longer averages anything itself, so a measure the summary shows and the number in `index.json` cannot disagree.
-A future self-evaluation loop can read the same document.
-
-## Lens
+#### Because
 
 Pass or fail is one signal among many, and one run is one sample.
 Judge a cell by everything it measured, across every time it ran.
 Reduce each measure the way its distribution deserves, and say how many samples the number stands on.
+
+#### Unless
+
+Repeated runs of the same cell return the same verdict, and no measure is heavy-tailed. One run and one arithmetic mean would then describe the cell.
+
+## Consequences
+
+### Pros
+
+- Running a cell several times now pays off.
+  Its row reports a median, a spread and a pass rate with an interval, rather than one run's word.
+- A record written before these fields existed stays readable and shows as not recorded, never as a cell that never delegated or compacted.
+- The page no longer averages anything itself, so a measure the summary shows and the number in `index.json` cannot disagree.
+  A future self-evaluation loop can read the same document.
+
+### Cons
+
+- The overview table is wider than one screen at common widths, so its scroll box becomes a tab stop.
+  The table that budgets its width to one screen remains the sessions table (ADR 0043).

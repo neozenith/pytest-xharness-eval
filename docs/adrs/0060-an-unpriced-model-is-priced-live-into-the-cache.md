@@ -19,13 +19,18 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0060: An unpriced model is priced live from LiteLLM's feed into a cached dated record, and only then refused
+# ADR-0060: An unpriced model is priced live from LiteLLM's feed into a cached dated record, and only then refused
 
-Status: accepted, 2026-10-07.
-Refines [0007](0007-unpriced-model-aborts-before-spend.md) (an unpriced model aborts before spend) with a lookup before the refusal.
-Extends [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) and [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md) with a second writer of the same records.
+## Relates to
 
-## Context
+- Refines [0007](0007-unpriced-model-aborts-before-spend.md) (an unpriced model aborts before spend) with a lookup before the refusal.
+- Extends [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) and [0051](0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md) with a second writer of the same records.
+
+## Decision
+
+### The lens
+
+#### Given
 
 A model a provider released after the last plugin release has no bundled price row.
 The sweep stopped at collection (ADR 0007), and the only remedy was an `xharness_prices` line the user had to look up and type.
@@ -34,7 +39,9 @@ The rate was already published, in the same LiteLLM feed the curator reads.
 The plugin's own development had the mirror problem.
 A model added to the catalogue needed someone to remember to run `make prices` before its price existed.
 
-## Decision
+#### We prefer
+
+Pricing a gap live from LiteLLM's feed into a cached dated record, over stopping until the user types an `xharness_prices` line.
 
 **Collection prices a gap live before it refuses one.** `Settings.ensure_priced` finds every matrix entry no row prices on the run's day.
 It looks each one up in LiteLLM's feed by exact first-party id and by its harness's `feed_provider` from the catalogue (ADR 0059).
@@ -59,16 +66,24 @@ Every published rate is modelled, and an unmodelled cost field stops the write.
 **`make test` curates a new bundled snapshot when the catalogue gets ahead of the prices.** It first runs the curator with `--when-catalogue-unpriced`.
 That exits at once, offline, while every catalogued model is priced, and curates a new dated record otherwise.
 
-## Consequences
-
-A consuming project can run a model released yesterday without editing its config, provided the catalogue knows the model.
-The plugin's own suite never runs with a catalogued model the bundled records cannot price.
-
-The cache now holds a third kind of evidence beside results and the report.
-Deleting it is safe for the sweep, which re-fetches, but loses the record a replay of a live-priced run needs.
-
-## Lens
+#### Because
 
 The bundled prices are a cache of the world, not the world.
 When the cache misses, look the answer up and write it down where every later reader will find it.
 Refuse only when the world has no answer either, and never write down a guess.
+
+#### Unless
+
+The feed does not price the model by its exact first-party id either. The sweep then stops at collection and nothing is written.
+
+## Consequences
+
+### Pros
+
+- A consuming project can run a model released yesterday without editing its config, provided the catalogue knows the model.
+- The plugin's own suite never runs with a catalogued model the bundled records cannot price.
+
+### Cons
+
+- The cache now holds a third kind of evidence beside results and the report.
+  Deleting it is safe for the sweep, which re-fetches, but loses the record a replay of a live-priced run needs.

@@ -25,12 +25,17 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0078: A credit-metered harness is priced from the credits its session log meters
+# ADR-0078: A credit-metered harness is priced from the credits its session log meters
 
-Status: accepted, 2026-11-11.
-Extends [0007](0007-unpriced-model-aborts-before-spend.md) (pricing fails loud), [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) (the per-call ledger), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class), [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) (dated price records) and [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md) (the default matrix).
+## Relates to
 
-## Context
+- Extends [0007](0007-unpriced-model-aborts-before-spend.md) (pricing fails loud), [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) (the per-call ledger), [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (the harness class), [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) (dated price records) and [0058](0058-the-default-matrix-is-the-catalogue-under-a-cost-limit.md) (the default matrix).
+
+## Decision
+
+### The lens
+
+#### Given
 
 Kiro CLI bills a subscription in credits, not tokens.
 Its V3 engine writes `$KIRO_HOME/sessions/<workspace>/<session>/messages.jsonl`, where `<workspace>` is the first 16 hex digits of the SHA-256 of the workspace path.
@@ -42,7 +47,9 @@ Kiro sells add-on credits at a published USD price per credit.
 Every price row so far states USD per million tokens, and `check_run_is_real` fails a run that billed zero tokens.
 A Kiro run would therefore fail as empty, or be priced as zero, which ADR 0007 forbids.
 
-## Decision
+#### We prefer
+
+Pricing a credit-metered run from the credits its session log meters, over deriving tokens from characters, context percentages or credits.
 
 `Usage` gains `credits`: the metered credits a call billed, zero for a token-metered harness.
 A price row may state `credit`, in USD per credit, instead of the per-million-token tiers.
@@ -58,17 +65,26 @@ A credit-only row states no output rate, so the output-rate limit of ADR 0058 ca
 A credit-metered harness's models therefore stay out of the plugin-default matrix.
 They run only when a case or the project names them.
 
-## Consequences
-
-Kiro can be added as a harness through the existing class and registry, priced from a dated record at the published per-credit rate.
-Token-derived metrics (tokens per second, cache share, context tokens) are absent for a credit-metered run rather than estimated.
-The report shows credits and cost for such a run, and leaves its token views empty.
-A per-credit rate depends on the plan.
-The bundled record states the published add-on rate.
-A project on another plan overrides it with an `xharness_prices` line.
-A future Kiro release that persists token counts makes token tiers available without revisiting this decision, because a row may state both.
-
-## Lens
+#### Because
 
 Price a run in the unit its provider bills and records, and never invent a unit it did not record.
 A run billed in credits is real when it metered credits, and costs what those credits cost.
+
+#### Unless
+
+The harness's session log persists provider token counts. Its price row may then state token tiers as well as a credit rate.
+
+## Consequences
+
+### Pros
+
+- Kiro can be added as a harness through the existing class and registry, priced from a dated record at the published per-credit rate.
+- A future Kiro release that persists token counts makes token tiers available without revisiting this decision, because a row may state both.
+
+### Cons
+
+- Token-derived metrics (tokens per second, cache share, context tokens) are absent for a credit-metered run rather than estimated.
+  The report shows credits and cost for such a run, and leaves its token views empty.
+- A per-credit rate depends on the plan.
+  The bundled record states the published add-on rate.
+  A project on another plan overrides it with an `xharness_prices` line.

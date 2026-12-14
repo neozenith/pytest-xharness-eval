@@ -19,12 +19,17 @@ relates_to:
     note: the record's status line says "supersedes"
 ---
 
-# 0044: A skill is invoked the way its user invokes it, in each harness's own syntax
+# ADR-0044: A skill is invoked the way its user invokes it, in each harness's own syntax
 
-Status: accepted, 2026-08-31.
-Refines [0011](0011-inject-skill-through-each-cli-path.md) (the skill loads through each CLI's own path) and [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch). **Supersedes the `prompt=` field of `@evalcase` established by [0008](0008-evals-are-eval-prefixed-modules.md).** Breaking: `EvalCase.prompt` becomes `EvalCase.task`, and `result.json`'s `case` record gains `task` beside `prompt`.
+## Relates to
 
-## Context
+- Refines [0011](0011-inject-skill-through-each-cli-path.md) (the skill loads through each CLI's own path) and [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch). **Supersedes the `prompt=` field of `@evalcase` established by [0008](0008-evals-are-eval-prefixed-modules.md).** Breaking: `EvalCase.prompt` becomes `EvalCase.task`, and `result.json`'s `case` record gains `task` beside `prompt`.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0011 settled that a skill reaches the agent through each CLI's own loading path.
 The two adapters implemented it: Claude got `--add-dir <skill dir>`, Codex got a copy into the private `CODEX_HOME/skills/`.
@@ -61,7 +66,9 @@ Claude's `--add-dir` was never a registration; `--plugin-dir` is.
 It is the only one that keeps 0005's isolation intact.
 A private `CLAUDE_CONFIG_DIR` would take the credentials with it, and `--setting-sources user` needs them.
 
-## Decision
+#### We prefer
+
+A case that declares a `task` the harness renders in its own syntax, over one shared `prompt` that explains loading paths to the agent.
 
 **A case declares a task, not a prompt.** `@evalcase(task=...)` is the sentence a user would type *after* naming the skill.
 For example: "Apply the palette mandate to ARCHITECTURE.md." It never names the skill, never names a loading path, and never mentions a CLI.
@@ -78,37 +85,41 @@ A skill whose frontmatter Claude rejects now fails the cell, which is the point.
 A reader of one `result.json` can see what was asked without holding the suite file.
 Two cells of one case can be compared knowing precisely how their asks differed.
 
-## Consequences
-
-Every existing suite is a breaking change, and deliberately so.
-A `prompt=` that still carries "use the X skill (its SKILL.md is in ...)" is exactly the text this record exists to delete.
-`@evalcase` raises on `prompt=` with a message naming `task=`, rather than accepting it as an alias.
-An alias would let the old sentence survive the upgrade.
-
-A cell can now fail for a reason it previously could not: the skill did not resolve.
-That is a true negative. `/nosuchskill` comes back as "Unknown command" with zero billed tokens, so the evidence gate of [0045](0045-the-verifiers-ship-with-the-plugin.md) catches it before any grader reads a workspace.
-
-Captured runs from before this record carry `case.prompt` and no `case.task`.
-A replay reads the task back as empty rather than re-deriving it, per [0038](0038-a-tolerant-reader-still-honours-its-declaration.md).
-
-Two things showed up only once the first live cell ran under a real invocation.
-Both are consequences of registering the skill properly rather than describing it:
-
-**The skill's own `evals/` tree was being handed to the agent under test.** Both loading paths copy the skill directory, and since 0046 that directory contains the goldens.
-The exclusion is now in the shared spawn contract (`harness/base.py`), not in either adapter, so a third provider cannot reintroduce it.
-
-**The dialects disagree about whether `SKILL.md` is ever *read*.** Same task, same fixture.
-`claude` resolves `/<skill>` by injecting the file, so it never appears in skill coverage.
-`codex` is instructed to read it, and so it does.
-An eval that asserts `SKILL.md` was loaded therefore passes on one arm and fails on the other.
-The reason is not about the skill.
-That is precisely the failure this record exists to end, reappearing one level down.
-`check_skill_was_loaded` has no default and refuses an empty call.
-What a case names is the `resources/` and `scripts/` material the entry point points at, which both dialects reach when they follow it.
-
-## Lens
+#### Because
 
 An eval that has to explain the harness to the agent is measuring the harness.
 The prompt is not a place to reconcile two loading mechanisms.
 The reconciliation belongs behind the interface that already exists to hold the difference.
 What the case declares is the part a user would actually say.
+
+#### Unless
+
+Every harness's CLI accepts the same documented invocation for a registered skill, so there is no difference left for `Harness.invoke` to hold. The case still declares only a `task`.
+
+## Consequences
+
+### Pros
+
+- `@evalcase` raises on `prompt=` with a message naming `task=`, rather than accepting it as an alias.
+  An alias would let the old sentence survive the upgrade.
+- A cell can now fail for a reason it previously could not: the skill did not resolve.
+  That is a true negative. `/nosuchskill` comes back as "Unknown command" with zero billed tokens, so the evidence gate of [0045](0045-the-verifiers-ship-with-the-plugin.md) catches it before any grader reads a workspace.
+
+### Cons
+
+- Every existing suite is a breaking change, and deliberately so.
+  A `prompt=` that still carries "use the X skill (its SKILL.md is in ...)" is exactly the text this record exists to delete.
+- Captured runs from before this record carry `case.prompt` and no `case.task`.
+  A replay reads the task back as empty rather than re-deriving it, per [0038](0038-a-tolerant-reader-still-honours-its-declaration.md).
+- Two things showed up only once the first live cell ran under a real invocation.
+  Both are consequences of registering the skill properly rather than describing it:
+- **The skill's own `evals/` tree was being handed to the agent under test.** Both loading paths copy the skill directory, and since 0046 that directory contains the goldens.
+  The exclusion is now in the shared spawn contract (`harness/base.py`), not in either adapter, so a third provider cannot reintroduce it.
+- **The dialects disagree about whether `SKILL.md` is ever *read*.** Same task, same fixture.
+  `claude` resolves `/<skill>` by injecting the file, so it never appears in skill coverage.
+  `codex` is instructed to read it, and so it does.
+  An eval that asserts `SKILL.md` was loaded therefore passes on one arm and fails on the other.
+  The reason is not about the skill.
+  That is precisely the failure this record exists to end, reappearing one level down.
+  `check_skill_was_loaded` has no default and refuses an empty call.
+  What a case names is the `resources/` and `scripts/` material the entry point points at, which both dialects reach when they follow it.

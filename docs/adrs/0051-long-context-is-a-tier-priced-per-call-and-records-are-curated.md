@@ -31,19 +31,24 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0051: Long context is a price tier billed per call, and price records are curated from LiteLLM
+# ADR-0051: Long context is a price tier billed per call, and price records are curated from LiteLLM
 
-Status: accepted, 2026-09-29.
-Refines [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) (prices are dated records) with a long-context tier and a reset of the bundled records.
-Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) (the per-call ledger) by making it the unit of pricing.
-Refines [0021](0021-metric-names-carry-unit-and-provenance.md) (rates travel with the estimate) and [0030](0030-price-rows-live-in-the-pytest-config.md) (project price rows) with the tier's keys.
-Delivers the upstream seed command of [0006](0006-local-price-table-is-authoritative.md).
-Extends [0007](0007-unpriced-model-aborts-before-spend.md) to pricing dimensions: an unmodelled one stops curation.
-Breaking: the bundled records were replaced, `rates_applied` gains `long_context`, and `result.json` gains `long_context_calls`.
-Refined by [0052](0052-scope-is-a-boundary-not-a-roster.md).
-The watched families shown below as an enumerated generation set and tier list are now a shape, a generation floor and a tier pattern.
+## Relates to
 
-## Context
+- Refines [0050](0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md) (prices are dated records) with a long-context tier and a reset of the bundled records.
+- Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) (the per-call ledger) by making it the unit of pricing.
+- Refines [0021](0021-metric-names-carry-unit-and-provenance.md) (rates travel with the estimate) and [0030](0030-price-rows-live-in-the-pytest-config.md) (project price rows) with the tier's keys.
+- Delivers the upstream seed command of [0006](0006-local-price-table-is-authoritative.md).
+- Extends [0007](0007-unpriced-model-aborts-before-spend.md) to pricing dimensions: an unmodelled one stops curation.
+  Breaking: the bundled records were replaced, `rates_applied` gains `long_context`, and `result.json` gains `long_context_calls`.
+- Refined by [0052](0052-scope-is-a-boundary-not-a-roster.md).
+  The watched families shown below as an enumerated generation set and tier list are now a shape, a generation floor and a tier pattern.
+
+## Decision
+
+### The lens
+
+#### Given
 
 OpenAI bills long prompts at higher rates.
 Its model page states:
@@ -68,7 +73,9 @@ Either way the estimate was wrong on exactly the calls that cost most.
 The per-call ledger already exists (ADR 0019): one `Call` per API request, from Claude's message ids and Codex's `token_count` events, with subagent ledgers beside it.
 It was not the unit of pricing.
 
-## Decision
+#### We prefer
+
+A long-context tier on the price row, billed call by call, over a tier reduced to a comment and a price on summed usage.
 
 **A long-context tier is part of a row.** A record row may carry a `long_context` sub-table: `above_prompt_tokens` (a whole number) and the five tiers, defaulted by the same rules as the base tier.
 An `xharness_prices` line states the same tier with `long_context_above=<n>` and `long_<tier>=<n>` keys; `long_input` and `long_output` are required once the threshold is stated.
@@ -108,20 +115,28 @@ The ignored set is the `_batches`, `_flex` and `_priority` service tiers the CLI
 - A record is written only on a change.
 - The staged record set must load through `pricing.load_records` and price the default matrix before anything reaches the package.
 
-## Consequences
-
-A call over 272K prompt tokens on `gpt-5.6-sol` is billed at $8 / $30 per MTok instead of $4 / $20, as OpenAI bills it.
-Captures from before 2026-09-29 no longer replay into a price; that is the cost of not carrying forward records that priced those runs wrongly.
-Code that read `rates_applied` must allow the new `long_context` key.
-A project whose `xharness_prices` line overrides an OpenAI row must state the long-context keys too, or its override bills every call at base.
-
-The grammars above were derived from a survey of every Claude and OpenAI ID in the feed.
-Hosted spellings disagree on word order, version separators, date formats and where a region or vendor sits.
-Only the first-party IDs follow one grammar per vendor.
-The watched families are a scope decision, recorded in the script's `WATCHES`; widening them is a reviewed edit there.
-
-## Lens
+#### Because
 
 Model every rate a provider publishes, at the grain the provider bills it.
 A rate that becomes a comment is a rate that is not charged.
 A threshold applied to a sum is a threshold applied to nothing the provider ever measured.
+
+#### Unless
+
+The row states no long-context tier, or the ledgers do not account for the usage. Both are billed at the base tier, and that usage is never dropped.
+
+## Consequences
+
+### Pros
+
+- A call over 272K prompt tokens on `gpt-5.6-sol` is billed at $8 / $30 per MTok instead of $4 / $20, as OpenAI bills it.
+- The grammars above were derived from a survey of every Claude and OpenAI ID in the feed.
+  Hosted spellings disagree on word order, version separators, date formats and where a region or vendor sits.
+  Only the first-party IDs follow one grammar per vendor.
+
+### Cons
+
+- Captures from before 2026-09-29 no longer replay into a price; that is the cost of not carrying forward records that priced those runs wrongly.
+- Code that read `rates_applied` must allow the new `long_context` key.
+- A project whose `xharness_prices` line overrides an OpenAI row must state the long-context keys too, or its override bills every call at base.
+- The watched families are a scope decision, recorded in the script's `WATCHES`; widening them is a reviewed edit there.

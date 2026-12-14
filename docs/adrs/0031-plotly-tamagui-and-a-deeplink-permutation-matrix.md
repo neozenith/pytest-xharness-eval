@@ -22,12 +22,17 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0031: The report draws with Plotly on a Tamagui base, every state deeplinks, and a Playwright matrix sweeps them all
+# ADR-0031: The report draws with Plotly on a Tamagui base, every state deeplinks, and a Playwright matrix sweeps them all
 
-Status: accepted, 2026-08-27.
-Refines [0020](0020-captured-report-is-a-static-microsite.md), [0024](0024-context-window-metrics-injected-messages-and-design-tokens.md), [0025](0025-results-name-their-case-and-charts-have-a-log-line-axis.md) and [0028](0028-report-is-built-from-a-component-workspace.md); supersedes 0028's shadcn/recharts component stack and 0024's fold-onto-the-last-colour series rule.
+## Relates to
 
-## Context
+- Refines [0020](0020-captured-report-is-a-static-microsite.md), [0024](0024-context-window-metrics-injected-messages-and-design-tokens.md), [0025](0025-results-name-their-case-and-charts-have-a-log-line-axis.md) and [0028](0028-report-is-built-from-a-component-workspace.md); supersedes 0028's shadcn/recharts component stack and 0024's fold-onto-the-last-colour series rule.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0028 built the report page from a Vite workspace on shadcn/ui (radix) with recharts, smoke-tested by rendering the bundle in jsdom.
 Three pressures outgrew that stack:
@@ -41,7 +46,9 @@ Three pressures outgrew that stack:
   jsdom cannot render the real page (no layout, no canvas), so the smoke proved boot, not behaviour.
 - Two component systems (radix primitives styled by Tailwind classes) meant every interactive state was styled twice and animated nowhere.
 
-## Decision
+#### We prefer
+
+Plotly on a Tamagui base with every state in the URL, over recharts on shadcn/ui with a jsdom smoke test.
 
 Three moves, one per pressure.
 
@@ -89,10 +96,23 @@ It saves screenshot, console transcript and network timings under `tmp/e2e/matri
 That is the shared, precise language for "this exact state is broken".
 The jsdom smoke is replaced by `e2e/inline.spec.ts`, which opens the inline-populated build over `file://` and checks the glossary-id parity list in a real browser.
 
+#### Because
+
+The charts are the product, and recharts needed hand-rolling for what they had to do. A quality bar for every permutation is only checkable when every state has a URL and something sweeps them all in a real browser.
+
+#### Unless
+
+recharts provides wrapping legends, unified hover, SI ticks and step-stacked areas without hand-rolling, and jsdom can render the real page with layout and canvas.
+
 ## Consequences
+
+### Pros
+
+- `window.__XH_PENDING__` (in-flight loads) and `[data-xh-loading]` markers are the page's settledness contract with the e2e suite.
+
+### Cons
 
 - `make ui-e2e CAPTURED=<dir> TIER=small|medium|large` sweeps the matrix (`SAMPLE=<n>` for an evenly spaced sample, `E2E_TARGET=dev` against the dev server); `make ui-smoke` needs a browser, not jsdom.
   Playwright's chromium must be installed once (`bunx playwright install chromium`).
 - The bundle grows to ~1.7 MB (Plotly basic inlined); still one file, still offline.
 - A new route param must be added to `lib/permutations.ts` in the same change, or the matrix silently stops covering it.
-- `window.__XH_PENDING__` (in-flight loads) and `[data-xh-loading]` markers are the page's settledness contract with the e2e suite.

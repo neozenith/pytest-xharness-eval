@@ -25,16 +25,21 @@ relates_to:
     note: the record's status line says "supersedes"
 ---
 
-# 0075: An analyzer is a checker over every sample, run after the sweep and on demand
+# ADR-0075: An analyzer is a checker over every sample, run after the sweep and on demand
 
-Status: accepted, 2026-10-18.
-Extends [0045](0045-the-verifiers-ship-with-the-plugin.md) (a verifier is a function over one rollout), so a check may also be asked of every sample at once.
-Extends [0071](0071-a-cell-is-judged-by-its-important-metrics-over-its-samples.md) (a cell is judged over its samples), whose samples an analyzer compares across cells and versions.
-Extends [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md) (a case may be a scenario), whose subject version and scenarios it reads.
-Supersedes two counts that [0039](0039-the-package-listing-is-the-architecture.md) and [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md) pinned.
-The package root now holds four entry-point modules, and the plugin manifest binds eight hooks.
+## Relates to
 
-## Context
+- Extends [0045](0045-the-verifiers-ship-with-the-plugin.md) (a verifier is a function over one rollout), so a check may also be asked of every sample at once.
+- Extends [0071](0071-a-cell-is-judged-by-its-important-metrics-over-its-samples.md) (a cell is judged over its samples), whose samples an analyzer compares across cells and versions.
+- Extends [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md) (a case may be a scenario), whose subject version and scenarios it reads.
+- Supersedes two counts that [0039](0039-the-package-listing-is-the-architecture.md) and [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md) pinned.
+  The package root now holds four entry-point modules, and the plugin manifest binds eight hooks.
+
+## Decision
+
+### The lens
+
+#### Given
 
 A verifier answers one question about one rollout: did this run do the task?
 The questions that steer a subject's next edit are asked across runs.
@@ -61,7 +66,9 @@ Braintrust diffs two experiments row by row on matched inputs.
 Bencher alerts on a regression only past a statistical threshold.
 tau-bench reports pass^k, the chance that all of k tries pass, because one lucky run is not reliability.
 
-## Decision
+#### We prefer
+
+Asking questions across runs with analyzers the suite declares, run after the sweep and again for free, over one-off scripts on `history.jsonl` that nobody reruns.
 
 **An analyzer is a checker over every sample.** A suite declares one with `@analyzer` on a function named `analyze_*`.
 It takes one `Analysis` and returns nothing.
@@ -134,18 +141,26 @@ The layer list gains `analyze/` between `emit/` and `runtime/`.
 [0041](0041-the-vocabulary-is-a-domain-noun-and-the-manifest-is-a-manifest.md) bound seven hooks in the manifest, and `pytest_sessionfinish` makes it eight.
 Every other rule of both records stands.
 
-## Consequences
-
-A question across runs is code in the suite beside the cases it asks about, and it reruns for free.
-A regression in a subject version fails the sweep that measured it.
-An analyzer that breaks reports itself without taking the session down.
-
-Most first answers are `insufficient` or `inconclusive`, because three samples per arm cannot reach significance.
-Getting a decision costs repeats, and five per cell multiplies a sweep's spend by five.
-Pooling by tier or by harness buys samples at the price of a coarser question.
-The analysis reads every stored record each time, so its cost grows with the cache, though it is never billed.
-
-## Lens
+#### Because
 
 One run is a sample, and a question about a subject is a question about all of its samples.
 Ask it after the sweep, over everything the cache holds, and let the answer say "not enough evidence".
+
+#### Unless
+
+The question is about one rollout. A verifier answers that.
+
+## Consequences
+
+### Pros
+
+- A question across runs is code in the suite beside the cases it asks about, and it reruns for free.
+- A regression in a subject version fails the sweep that measured it.
+- An analyzer that breaks reports itself without taking the session down.
+
+### Cons
+
+- Most first answers are `insufficient` or `inconclusive`, because three samples per arm cannot reach significance.
+- Getting a decision costs repeats, and five per cell multiplies a sweep's spend by five.
+- Pooling by tier or by harness buys samples at the price of a coarser question.
+- The analysis reads every stored record each time, so its cost grows with the cache, though it is never billed.

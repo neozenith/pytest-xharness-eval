@@ -19,14 +19,19 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0045: The verifiers ship with the plugin, and a rollout has one documented surface
+# ADR-0045: The verifiers ship with the plugin, and a rollout has one documented surface
 
-Status: accepted, 2026-08-31.
-Delivers the "primitives pending" of [0012](0012-grading-is-composable-not-prescribed.md) (grading is composable, not prescribed) and the "helper pending" of [0013](0013-verifiers-are-python-beside-the-case.md) (custom verifiers are Python beside the case).
-Refines [0039](0039-the-package-listing-is-the-architecture.md) (the package listing is the architecture) with a sixth layer.
-Breaking: a grader takes one `CaseOutput` in place of `(RunResult, Path)`.
+## Relates to
 
-## Context
+- Delivers the "primitives pending" of [0012](0012-grading-is-composable-not-prescribed.md) (grading is composable, not prescribed) and the "helper pending" of [0013](0013-verifiers-are-python-beside-the-case.md) (custom verifiers are Python beside the case).
+- Refines [0039](0039-the-package-listing-is-the-architecture.md) (the package listing is the architecture) with a sixth layer.
+  Breaking: a grader takes one `CaseOutput` in place of `(RunResult, Path)`.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0012 declined to prescribe a grading DSL and 0013 kept verifiers as plain Python beside the case.
 Both were right, and both left a helper library pending for two years of records.
@@ -56,7 +61,9 @@ A grader is handed `(RunResult, Path)`.
 `RunResult` has 27 fields, five of them typed records with their own fields, two of them lists of further records.
 Every author reached for `.get()` because a mapping is what an undocumented payload looks like.
 
-## Decision
+#### We prefer
+
+A shipped `verify/` layer of named checks and one documented `CaseOutput` for graders, over check blocks copied between suites and an undocumented `(RunResult, Path)` pair.
 
 **`verify/` is a layer, between `derive/` and `emit/`.** It depends on `model/` and nothing else.
 The ruff `TID251` rule of 0039 is extended to it in both directions.
@@ -84,26 +91,32 @@ That is why every suite re-opened the same file with the same four lines of `pat
 `docs/rollout.md` documents that surface field by field, against the dataclasses rather than beside them.
 It is the answer to "what can I assert", and it is what a suite author reads instead of guessing at `.get()`.
 
-## Consequences
-
-`pytest_xharness_eval.verify` is public API and versioned as such.
-A check whose assertion tightens is a breaking change for consuming suites, which is the correct pressure.
-A shared gate that can be silently loosened is worse than four copies.
-
-Every grader's signature changes.
-A two-parameter grader raises at collection with a message naming `CaseOutput`, rather than being adapted by arity sniffing.
-A suite that still expects `(run, workspace)` is a suite written against the undocumented surface this record replaces.
-The four stale checks above are what silent adaptation would have carried forward.
-
-The four stale suites fail loudly on upgrade rather than passing vacuously. `SkillCoverage` and `AppliedRates` are reached as attributes because `check_skill_scripts_ran` reaches them that way once, in typed code that `mypy --strict` checks.
-
-Verifiers are unit-tested against captured logs in `tests/test_units.py`.
-They are real `result.json` files folded by the real adapters, never a fabricated `RunResult`.
-0002 forbids that for the same reason it forbids a mocked CLI.
-
-## Lens
+#### Because
 
 "Composable, not prescribed" is a decision about the *shape* of grading, not a reason to ship nothing.
 The library that composition needs is a vocabulary of named checks with one documented noun beneath them.
 Withhold it and every consuming repository writes the vocabulary anyway, four times.
 Two of the copies rot into assertions that cannot fail.
+
+#### Unless
+
+A suite wants a check the shipped vocabulary does not have. It writes a plain function beside the case, as 0013 says.
+
+## Consequences
+
+### Pros
+
+- The four stale suites fail loudly on upgrade rather than passing vacuously. `SkillCoverage` and `AppliedRates` are reached as attributes because `check_skill_scripts_ran` reaches them that way once, in typed code that `mypy --strict` checks.
+- Verifiers are unit-tested against captured logs in `tests/test_units.py`.
+  They are real `result.json` files folded by the real adapters, never a fabricated `RunResult`.
+  0002 forbids that for the same reason it forbids a mocked CLI.
+
+### Cons
+
+- `pytest_xharness_eval.verify` is public API and versioned as such.
+  A check whose assertion tightens is a breaking change for consuming suites, which is the correct pressure.
+  A shared gate that can be silently loosened is worse than four copies.
+- Every grader's signature changes.
+  A two-parameter grader raises at collection with a message naming `CaseOutput`, rather than being adapted by arity sniffing.
+  A suite that still expects `(run, workspace)` is a suite written against the undocumented surface this record replaces.
+  The four stale checks above are what silent adaptation would have carried forward.

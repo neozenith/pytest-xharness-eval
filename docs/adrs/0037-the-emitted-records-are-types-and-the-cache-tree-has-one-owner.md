@@ -25,15 +25,20 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0037: The emitted records are types, and the cache tree has one owner
+# ADR-0037: The emitted records are types, and the cache tree has one owner
 
-Status: accepted, 2026-08-28.
-Refines [0016](0016-results-travel-on-the-test-report.md) (results travel on the test report) and [0018](0018-fixtures-directory-and-metrics-history.md) (the metrics record).
-It also refines [0020](0020-captured-report-is-a-static-microsite.md) (the report is a static microsite) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir).
-It also refines [0035](0035-the-nouns-carry-their-own-invariants.md) (the nouns carry their own invariants).
-Structural only: no serialised key and no metric's value changes, and the characterization goldens are byte-identical.
+## Relates to
 
-## Context
+- Refines [0016](0016-results-travel-on-the-test-report.md) (results travel on the test report) and [0018](0018-fixtures-directory-and-metrics-history.md) (the metrics record).
+  It also refines [0020](0020-captured-report-is-a-static-microsite.md) (the report is a static microsite) and [0032](0032-all-run-output-consolidates-under-a-cache-dir.md) (all run output consolidates under a cache dir).
+  It also refines [0035](0035-the-nouns-carry-their-own-invariants.md) (the nouns carry their own invariants).
+  Structural only: no serialised key and no metric's value changes, and the characterization goldens are byte-identical.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0035 and 0036 gave the run record and its parts real types.
 Everything the product *emits* was still a mapping assembled by hand:
@@ -64,7 +69,9 @@ The five-level layout of 0032 is a published contract (the page fetches `../resu
 | `session_dir / "log.jsonl"` | both harness adapters and `report._row` |
 | `<cache>/results` | `Settings.results_root`, a third spelling |
 
-## Decision
+#### We prefer
+
+Emitted documents as types and one owner for the cache tree, over hand-assembled dict literals and a path shape spelled in five modules.
 
 **The two emitted documents are types.** `metrics.CellMetrics` is the `history.json` record, with `status_word()` as a method on it and `cache` as a declared field.
 `report.IndexRow` is one `index.json` row, with the derivation from a stored `result.json` in its `of()` constructor.
@@ -95,18 +102,7 @@ This is the only place in this repository that could ever have caught it.
 `history.append` is deleted.
 It had no production caller after 0032 moved the metrics record beside its evidence, and its only exercise was its own test.
 
-## Consequences
-
-`pricing` no longer imports `history` for a timestamp: `now_iso` moves to `normalise`, beside `ms_between`, with the other dialect-free primitives.
-That removes the one edge from the pricing layer up into the metrics layer.
-
-Reading a `history.json` that exists but is missing keys now yields `""` and `0` where it yielded `None`.
-Only a hand-truncated or pre-0021 record reaches that path.
-A session with no record at all still indexes as `null`, which is the case the tests pin.
-
-`report.py` keeps `INDEX_NAME`, `TOKENS_NAME` and `REPORT_DIR` in its namespace (re-exported from `layout` and listed in `__all__`) because `report-ui/scripts/inline.py` builds the page through them.
-
-## Lens
+#### Because
 
 A document a program emits is part of its interface.
 An interface assembled as a dict literal has no definition anywhere: only the union of what its readers happen to ask for.
@@ -114,3 +110,21 @@ Give it a type, and put the one serialisation boundary where the transport actua
 Then pin its key set against a list a human wrote.
 Then the same rule holds for the tree those documents live in.
 A path shape that appears in five modules is not a layout, it is five layouts that currently agree.
+
+#### Unless
+
+The record is crossing to the controller on `TestReport.user_properties`, where execnet handles builtins only. There it travels as a dict, between `to_dict()` at the hook and `from_dict()` on the controller.
+
+## Consequences
+
+### Pros
+
+- `pricing` no longer imports `history` for a timestamp: `now_iso` moves to `normalise`, beside `ms_between`, with the other dialect-free primitives.
+  That removes the one edge from the pricing layer up into the metrics layer.
+- A session with no record at all still indexes as `null`, which is the case the tests pin.
+
+### Cons
+
+- Reading a `history.json` that exists but is missing keys now yields `""` and `0` where it yielded `None`.
+  Only a hand-truncated or pre-0021 record reaches that path.
+- `report.py` keeps `INDEX_NAME`, `TOKENS_NAME` and `REPORT_DIR` in its namespace (re-exported from `layout` and listed in `__all__`) because `report-ui/scripts/inline.py` builds the page through them.

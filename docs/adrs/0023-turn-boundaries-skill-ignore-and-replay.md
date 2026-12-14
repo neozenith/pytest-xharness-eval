@@ -22,14 +22,19 @@ relates_to:
     note: the record's status line says "refined by"
 ---
 
-# 0023: A turn owns its tools' results, skills declare what is not decision surface, and captures replay without spend
+# ADR-0023: A turn owns its tools' results, skills declare what is not decision surface, and captures replay without spend
 
-Status: accepted, 2026-08-22.
-Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) and [0022](0022-record-kind-catalogue-and-skill-coverage.md).
-The skill-ignore decision is refined by [0026](0026-skill-ignore-lives-in-the-pytest-config.md): `.skillignore` is no longer read.
-Replay re-annotates coverage under [0027](0027-coverage-follows-the-shells-working-directory.md), which follows the shell's working directory.
+## Relates to
 
-## Context
+- Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) and [0022](0022-record-kind-catalogue-and-skill-coverage.md).
+  The skill-ignore decision is refined by [0026](0026-skill-ignore-lives-in-the-pytest-config.md): `.skillignore` is no longer read.
+  Replay re-annotates coverage under [0027](0027-coverage-follows-the-shells-working-directory.md), which follows the shell's working directory.
+
+## Decision
+
+### The lens
+
+#### Given
 
 Three things surfaced from reading the first reports built on 0022.
 
@@ -46,7 +51,9 @@ Which files matter is the skill author's call, and there was nowhere to say it.
 Every report change so far was verified by re-running the paid matrix.
 A captured cell, though, already holds everything a result is derived from: its session log and the CLI's envelope.
 
-## Decision
+#### We prefer
+
+Evidence attributed to the turn that caused it and replay from captured logs, over attribution by file order and re-running the paid matrix.
 
 **Turn boundaries.** A record belongs to the turn that caused it:
 
@@ -78,16 +85,26 @@ Each renders through one component library built bottom-up (values, blocks, tool
 So a command is a highlighted shell block whether it came from Claude's `Bash` tool or Codex's `exec` wrapper.
 An edit is a diff, and a JSON payload is JSON.
 
-## Consequences
-
-Old results are not rewritten by a sweep; run the replay once after upgrading to bring them onto the current schema.
-Replay re-prices with *today's* table.
-So a dated override (an introductory price) changes historical estimates when it is removed.
-`rates_applied` records which table each estimate used.
-`.skillignore` semantics are a subset of gitignore: no negation, no nested braces.
-
-## Lens
+#### Because
 
 Attribute evidence by cause, not by position.
 Let the owner of a surface declare its edges.
 And never pay to recompute what is already on disk.
+
+#### Unless
+
+A result needs something that the captured session log and the stored envelope do not hold.
+
+## Consequences
+
+### Pros
+
+- None recorded.
+
+### Cons
+
+- Old results are not rewritten by a sweep; run the replay once after upgrading to bring them onto the current schema.
+- Replay re-prices with *today's* table.
+  So a dated override (an introductory price) changes historical estimates when it is removed.
+  `rates_applied` records which table each estimate used.
+- `.skillignore` semantics are a subset of gitignore: no negation, no nested braces.

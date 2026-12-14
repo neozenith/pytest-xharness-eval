@@ -16,14 +16,19 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0076: A cell is planned once at collection, and every check is classified by one rule
+# ADR-0076: A cell is planned once at collection, and every check is classified by one rule
 
-Status: accepted, 2026-10-18.
-Extends [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md) (scenario cases and generated fixtures), whose suite reference, scenario store and case reference it gives one owner each.
-Extends [0075](0075-an-analyzer-is-a-checker-over-every-sample.md) (the Analyzer), whose modules it renames and whose metric directions it moves onto the record.
-Every argument of both records stands; only where their code lives changes.
+## Relates to
 
-## Context
+- Extends [0074](0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md) (scenario cases and generated fixtures), whose suite reference, scenario store and case reference it gives one owner each.
+- Extends [0075](0075-an-analyzer-is-a-checker-over-every-sample.md) (the Analyzer), whose modules it renames and whose metric directions it moves onto the record.
+  Every argument of both records stands; only where their code lives changes.
+
+## Decision
+
+### The lens
+
+#### Given
 
 A review of the scenario and Analyzer work found the same facts computed in several places.
 A suite's path, as records name it, was spelled three times.
@@ -35,7 +40,9 @@ A grader, a precheck and an analyzer each decided for themselves which exception
 The scenario store's file names were spelled by the writer, the adversary and the promotion command separately.
 The module names `analysis.py` appeared in four layers and named four different things.
 
-## Decision
+#### We prefer
+
+Resolving each fact once and giving it one owner, over computing the same fact in several places.
 
 **A suite has one name.** `Settings.suite_ref(path)` resolves the path and names it relative to the project root, or absolute outside it.
 Collection, the replay, the analyzers and the scenario store all call it, and collection calls it once per suite.
@@ -77,17 +84,25 @@ A test fails the build on a numeric field with no role.
 `plugin/analysis.py` is `plugin/finish.py`, and `analyze/samples.py` is `analyze/sampleset.py`.
 The command line stays `python -m pytest_xharness_eval.analysis`, and `report/analysis.json` keeps its name.
 
-## Consequences
-
-A replay or an analysis run from any directory keys a suite as the sweep did.
-A new cell fact is one field on the plan, not a new argument threaded through three constructors.
-A new numeric metric cannot reach the Analyzer without saying which way is better.
-No wire key of `result.json`, `history.json` or `analysis.json` changed.
-
-A custom generator written before this record must add `may_be_empty`, or `@evalcase` refuses it.
-Code that imported the renamed modules by path must update its imports.
-
-## Lens
+#### Because
 
 A fact that two places compute is a fact that two places can get wrong.
 Resolve it once, give it one owner, and let every reader take it from there.
+
+#### Unless
+
+The owner of the fact is lost to the reader. A replay of a capture whose case is lost passes its session's skill coordinate instead.
+
+## Consequences
+
+### Pros
+
+- A replay or an analysis run from any directory keys a suite as the sweep did.
+- A new cell fact is one field on the plan, not a new argument threaded through three constructors.
+- A new numeric metric cannot reach the Analyzer without saying which way is better.
+- No wire key of `result.json`, `history.json` or `analysis.json` changed.
+
+### Cons
+
+- A custom generator written before this record must add `may_be_empty`, or `@evalcase` refuses it.
+- Code that imported the renamed modules by path must update its imports.

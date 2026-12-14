@@ -19,13 +19,18 @@ relates_to:
     note: the record's status line says "superseded by"
 ---
 
-# 0021: Metric names carry their unit and their source; the report has a named vocabulary and addressable ids
+# ADR-0021: Metric names carry their unit and their source; the report has a named vocabulary and addressable ids
 
-Status: accepted, 2026-08-22.
-Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) and [0020](0020-captured-report-is-a-static-microsite.md).
-The `total_tokens` row is superseded by [0029](0029-the-billed-sum-is-named-accumulative-billed-tokens.md): the billed sum is `accumulative_billed_tokens`.
+## Relates to
 
-## Context
+- Refines [0019](0019-per-call-ledger-and-ttl-priced-cache-writes.md) and [0020](0020-captured-report-is-a-static-microsite.md).
+  The `total_tokens` row is superseded by [0029](0029-the-billed-sum-is-named-accumulative-billed-tokens.md): the billed sum is `accumulative_billed_tokens`.
+
+## Decision
+
+### The lens
+
+#### Given
 
 The first report built on 0019 showed a `cost` and a `cli cost` column, a `baseline` and a `context` and a `billed` column.
 Read cold:
@@ -38,7 +43,9 @@ When the two cost columns disagreed, nothing recorded which price row had produc
 So a reader could not tell a stale table from a wrong formula without re-deriving both.
 Feedback on the report had no shared names for its parts, and no way to point at one turn of one session.
 
-## Decision
+#### We prefer
+
+Metric names that state their unit and their source, over short names such as `cost` and `billed` that need a definition beside them.
 
 Metric names state the unit and, where two sources exist, the source:
 
@@ -65,19 +72,27 @@ The report's parts have CamelCase names, carried as element ids and listed in a 
 A session is addressed by its harness-minted `SessionId` (a unique prefix is accepted); a turn by `SessionTurnId` = `<SessionId>/t<N>`.
 Both are shown as click-to-copy badges and both appear in the URL fragment (`#session=…&turn=…&view=…`), which the page keeps current as the reader navigates.
 
-## Consequences
-
-`history.jsonl` lines written under 0019 carry the old keys.
-Readers that merge histories treat the old keys as the new ones:
-
-- `cost_usd` as `estimated_cost_usd`
-- `reported_cost_usd` as `harness_reported_cost_usd`
-- `billed_tokens` (or `tokens`) as `total_tokens`
-
-`RunResult.cost_usd` is gone: graders assert `run.estimated_cost_usd`.
-Result files grow to roughly the size of the session log they summarise; that is the price of a view that cuts nothing.
-
-## Lens
+#### Because
 
 A metric name is read without its definition beside it, so the name must carry the unit and the source.
 And a number nobody can trace to its inputs is an opinion.
+
+#### Unless
+
+Only one source exists for the metric. The name then states the unit alone.
+
+## Consequences
+
+### Pros
+
+- None recorded.
+
+### Cons
+
+- `history.jsonl` lines written under 0019 carry the old keys.
+  Readers that merge histories treat the old keys as the new ones:
+  - `cost_usd` as `estimated_cost_usd`
+  - `reported_cost_usd` as `harness_reported_cost_usd`
+  - `billed_tokens` (or `tokens`) as `total_tokens`
+- `RunResult.cost_usd` is gone: graders assert `run.estimated_cost_usd`.
+- Result files grow to roughly the size of the session log they summarise; that is the price of a view that cuts nothing.

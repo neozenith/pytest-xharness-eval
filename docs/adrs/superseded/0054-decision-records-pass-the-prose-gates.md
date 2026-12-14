@@ -16,14 +16,20 @@ relates_to:
     note: the record's status line says "superseded by"
 ---
 
-# 0054: Decision records pass the prose gates, and their shape may change while their argument does not
+# ADR-0054: Decision records pass the prose gates, and their shape may change while their argument does not
 
-Status: superseded by [0085](../0085-decision-records-pass-remark-lint-slopstopper.md) on 2026-12-09, which keeps its shape rule and changes the gate's tool.
-Accepted 2026-09-29.
-Refines [0047](../0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) (ADRs are authored as data), whose argument still travels verbatim in substance.
-The words of an accepted record may now be reshaped to pass the prose gates, with every claim unchanged.
+## Relates to
 
-## Context
+- Superseded by [0085](../0085-decision-records-pass-remark-lint-slopstopper.md) on 2026-12-09, which keeps its shape rule and changes the gate's tool.
+  Accepted 2026-09-29.
+- Refines [0047](../0047-adrs-are-authored-as-data-and-their-markdown-is-generated.md) (ADRs are authored as data), whose argument still travels verbatim in substance.
+  The words of an accepted record may now be reshaped to pass the prose gates, with every claim unchanged.
+
+## Decision
+
+### The lens
+
+#### Given
 
 The prose gates (`@jpeakai/prose-gates`) check the mechanical subset of the repository's writing standard.
 They flag mid-sentence line wraps, sentences over 25 words, em-dashes and lists disguised as prose.
@@ -36,7 +42,9 @@ ADR 0047 said a record's argument travels verbatim from its authored `.yml` to i
 Both rules exist so a decision cannot be quietly rewritten after it was taken.
 Neither was written to protect a line break or a 40-word sentence.
 
-## Decision
+#### We prefer
+
+Reshaping an accepted record's words in its `.yml` until it passes the prose gates, with every claim unchanged, over never editing an accepted record.
 
 **Every generated record passes the prose gates.** `make adrs-prose` regenerates the markdown and runs the gate, pinned to an exact version, over `docs/adrs/*.md`.
 CI runs it beside `make adrs-check`, so a record that fails either gate fails the build.
@@ -54,17 +62,25 @@ A verbatim quotation of an outside source is split around, never inside.
 **Anything beyond shape is still a new record.** Changing what a decision says, why, or with what consequence remains a superseding ADR.
 The status-line cross-link remains the only other edit an accepted record takes.
 
-## Consequences
-
-The first pass reshaped every record.
-The pinned gate's own safe fixes handled the line wraps and most em-dashes.
-The long sentences were split by hand, shape only, and checked field by field.
-
-A record now reads the way the rest of the documentation does.
-A reviewer of a shape-only change checks one thing: that no claim moved.
-`AGENTS.md` now forbids changing an accepted record's argument, instead of forbidding any edit.
-
-## Lens
+#### Because
 
 A record is kept for its argument, not its line breaks.
 Hold the claims fixed and let the shape meet the standard every other document meets.
+
+#### Unless
+
+The edit would change what a decision says, why, or with what consequence. That takes a superseding ADR.
+
+## Consequences
+
+### Pros
+
+- A record now reads the way the rest of the documentation does.
+- A reviewer of a shape-only change checks one thing: that no claim moved.
+- `AGENTS.md` now forbids changing an accepted record's argument, instead of forbidding any edit.
+
+### Cons
+
+- The first pass reshaped every record.
+  The pinned gate's own safe fixes handled the line wraps and most em-dashes.
+  The long sentences were split by hand, shape only, and checked field by field.

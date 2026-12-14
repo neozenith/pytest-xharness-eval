@@ -32,11 +32,13 @@ One hand-authored `docs/adrs/NNNN-slug.md` per decision, over an authored data f
 
 - **The record is the source of truth.**
   Its fields sit in the Markdown Frontmatter and its argument is the body.
-- **A missing field stays missing.**
-  A record from before this layout keeps its Context, Decision, Consequences and Lens shape.
-  No Lens, lens clause or con is invented for it.
+- **Every record has the same shape:** Given, We prefer, Because and Unless, then Pros and Cons.
+  Records 0001 to 0087 were reshaped once, on the maintainer's instruction, with their original text moved and kept.
+  Only the opening preference, the Unless and any Because a record lacked are new text.
+- **A missing consequence stays missing.**
+  A record with no recorded pro or con says so.
 - **Relations are kept in both forms.**
-  The status line keeps its sentence, and `relates_to` keeps the typed edge with its note.
+  The `Relates to` section says it in words, and `relates_to` keeps the typed edge of records 0001 to 0087.
 - **The title stays in an H1**, because inbound citations resolve against it.
 - **The index is hand-maintained** at `docs/adrs/index.md`, and `make adrs-check` fails when it misses a current record.
 - **New records follow `docs/adrs/TEMPLATE.md`** and start as proposed.
@@ -47,6 +49,7 @@ One hand-authored `docs/adrs/NNNN-slug.md` per decision, over an authored data f
 
 - One file to edit means there is no generated copy to fall out of step, and no rebuild to forget.
 - A maintained validator checks the structure, so this repository no longer owns a renderer, a schema and four templates.
+- One shape lets a reader compare records clause by clause, and the Unless says when a decision has expired.
 - The index carries only the title, domain and status, so it no longer restates each record's relations.
 
 #### Unless

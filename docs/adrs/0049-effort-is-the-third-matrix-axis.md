@@ -22,25 +22,26 @@ relates_to:
     note: the record's status line says "extends"
 ---
 
-# 0049: Effort is the third matrix axis, and a bad rung stops the sweep before it spends
+# ADR-0049: Effort is the third matrix axis, and a bad rung stops the sweep before it spends
 
-Status: accepted, 2026-09-22.
-Refines:
+## Relates to
 
-- [0015](0015-harness-is-the-axis-and-the-project-owns-the-matrix.md) (harness is the axis and the project owns the matrix) with a third axis
-- [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch) with a fourth question asked of a harness
-- [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the cache tree has one owner) with a sixth coordinate that is not a sixth level
+- Refines:
+  - [0015](0015-harness-is-the-axis-and-the-project-owns-the-matrix.md) (harness is the axis and the project owns the matrix) with a third axis
+  - [0034](0034-a-harness-is-a-class-and-the-registry-is-the-only-dispatch.md) (a harness is a class and the registry is the only dispatch) with a fourth question asked of a harness
+  - [0037](0037-the-emitted-records-are-types-and-the-cache-tree-has-one-owner.md) (the cache tree has one owner) with a sixth coordinate that is not a sixth level
+- Extends [0007](0007-unpriced-model-aborts-before-spend.md)'s stop-before-spend rule to the new axis.
+  Additive:
+  - `result.json` gains `effort`
+  - `history.json` gains `effort`
+  - `report/index.json` gains `effort`
+  Every existing capture still walks, links and replays unchanged.
 
-Extends [0007](0007-unpriced-model-aborts-before-spend.md)'s stop-before-spend rule to the new axis.
-Additive:
+## Decision
 
-- `result.json` gains `effort`
-- `history.json` gains `effort`
-- `report/index.json` gains `effort`
+### The lens
 
-Every existing capture still walks, links and replays unchanged.
-
-## Context
+#### Given
 
 Both shipped CLIs now take a reasoning budget.
 It moves the two things a sweep exists to compare: how much a cell costs and how well it does.
@@ -74,7 +75,9 @@ So a ladder read off a CLI's own enum is wrong in both directions at once.
 It offers rungs the provider rejects and omits rungs the provider has.
 An author naming a native rung therefore cannot know from the CLI whether the word will survive the request.
 
-## Decision
+#### We prefer
+
+An optional effort axis resolved at expansion to a rung the harness has, over handing the typed word to a CLI that never rejects it.
 
 **A matrix entry gains an optional third component: `harness/model/effort`.** An entry with two components is unchanged in every respect.
 It leaves the CLI on whatever default its own configuration gives it.
@@ -110,36 +113,7 @@ A harness that folded the rung would be reporting its own argv back to itself. `
 It is set by `runtime/pipeline.py` from the cell that ran, and carried forward from the stored result on a replay.
 So a rebuild reports the effort the run had rather than the effort today's matrix would give it.
 
-## Consequences
-
-Three emitted documents gain one key each: `result.json`, `history.json` and `report/index.json` all carry `effort` (empty or null when the cell named none).
-It is mirrored in `report-ui/src/lib/types.ts` and the shipped glossary.
-The characterization goldens move by that key alone and no measured value in them changes.
-That is the evidence that this adds a coordinate rather than redistributing one.
-
-`--effort` narrows a sweep the way `--harness` and `--model` do, and matches the *resolved* rung.
-So `--effort mid` selects whatever `mid` meant on each harness.
-That is the only reading under which one flag narrows both arms of a two-harness sweep to the same intensity.
-A word that resolves on one harness and not another simply does not match the other's cells.
-Narrowing a sweep is not the moment to refuse a flag, because nothing is about to be billed.
-
-Two cells of one case may now differ in nothing but their rung, so the build workspace name includes it.
-Without that the pair would overwrite each other.
-
-The first paid sweep across the axis (20 cells, one case, both harnesses) paid for itself.
-It did so by falsifying the ladder this record was first written with.
-`minimal` was declared a codex rung and is not one; `max` was withheld as unverifiable and is one.
-Both `minimal` cells exited 1 having produced nothing.
-`check_run_is_real` failed them rather than grading an empty run.
-That is the evidence gate of ADR 0002 doing exactly its job, on the first axis value that needed it.
-
-That is the argument for validating at expansion rather than trusting the flag, restated as data.
-The CLI forwarded a word it listed in its own enum, and the request died at the provider.
-A ladder is a claim about the request surviving, and only a run can settle it.
-Adding or removing a rung is one tuple entry, and it moves what `mid` resolves to.
-That is why the ladder is ordered rather than a set.
-
-## Lens
+#### Because
 
 An axis is only an axis once a wrong value on it can fail.
 A knob that every consumer accepts and silently ignores is not a parameter, it is a comment.
@@ -147,3 +121,37 @@ The sweep spends full price and reports a number that names a setting it never h
 So the vocabulary closes where the plugin can still refuse.
 The word the author typed is resolved into the word the CLI received before anything downstream stores it.
 This is because a record that keeps the typed word cannot say what was measured.
+
+#### Unless
+
+The matrix entry names no effort, which leaves the CLI on its own default. Or the word only narrows a sweep through `--effort`, where nothing is about to be billed.
+
+## Consequences
+
+### Pros
+
+- Three emitted documents gain one key each: `result.json`, `history.json` and `report/index.json` all carry `effort` (empty or null when the cell named none).
+  It is mirrored in `report-ui/src/lib/types.ts` and the shipped glossary.
+  The characterization goldens move by that key alone and no measured value in them changes.
+  That is the evidence that this adds a coordinate rather than redistributing one.
+- `--effort` narrows a sweep the way `--harness` and `--model` do, and matches the *resolved* rung.
+  So `--effort mid` selects whatever `mid` meant on each harness.
+  That is the only reading under which one flag narrows both arms of a two-harness sweep to the same intensity.
+- A word that resolves on one harness and not another simply does not match the other's cells.
+  Narrowing a sweep is not the moment to refuse a flag, because nothing is about to be billed.
+- The first paid sweep across the axis (20 cells, one case, both harnesses) paid for itself.
+  It did so by falsifying the ladder this record was first written with.
+  `minimal` was declared a codex rung and is not one; `max` was withheld as unverifiable and is one.
+- Both `minimal` cells exited 1 having produced nothing.
+  `check_run_is_real` failed them rather than grading an empty run.
+  That is the evidence gate of ADR 0002 doing exactly its job, on the first axis value that needed it.
+  That is the argument for validating at expansion rather than trusting the flag, restated as data.
+
+### Cons
+
+- Two cells of one case may now differ in nothing but their rung, so the build workspace name includes it.
+  Without that the pair would overwrite each other.
+- The CLI forwarded a word it listed in its own enum, and the request died at the provider.
+  A ladder is a claim about the request surviving, and only a run can settle it.
+- Adding or removing a rung is one tuple entry, and it moves what `mid` resolves to.
+  That is why the ladder is ordered rather than a set.

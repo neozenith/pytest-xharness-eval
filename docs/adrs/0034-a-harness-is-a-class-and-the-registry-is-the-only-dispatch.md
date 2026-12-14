@@ -22,13 +22,18 @@ relates_to:
     note: the record's status line says "refines"
 ---
 
-# 0034: A harness is a class, the registry is the only dispatch, and the layers are named
+# ADR-0034: A harness is a class, the registry is the only dispatch, and the layers are named
 
-Status: accepted, 2026-08-28.
-Refines [0002](0002-every-cell-invokes-the-real-cli.md) (the real CLI), [0014](0014-register-through-the-pytest11-entry-point.md) (locations are ini keys), [0015](0015-harness-is-the-axis-and-the-project-owns-the-matrix.md) (harness is the axis) and [0023](0023-turn-boundaries-skill-ignore-and-replay.md) (replay).
-Structural only: no record's shape and no metric's value changes.
+## Relates to
 
-## Context
+- Refines [0002](0002-every-cell-invokes-the-real-cli.md) (the real CLI), [0014](0014-register-through-the-pytest11-entry-point.md) (locations are ini keys), [0015](0015-harness-is-the-axis-and-the-project-owns-the-matrix.md) (harness is the axis) and [0023](0023-turn-boundaries-skill-ignore-and-replay.md) (replay).
+  Structural only: no record's shape and no metric's value changes.
+
+## Decision
+
+### The lens
+
+#### Given
 
 0015 named *harness* as the first matrix axis, but the axis stayed a bare string.
 The behaviour behind it had accumulated across six modules in four unrelated dispatch idioms:
@@ -58,7 +63,9 @@ Separately, three layers were interleaved.
 It also reimplemented the execution sequence (price, annotate, name the case, write the metrics record).
 Nothing failed when those two copies drifted: a replay would simply produce a record a live run never would.
 
-## Decision
+#### We prefer
+
+A `Harness` class reached only through the registry, over a bare harness string that each module dispatches on in its own way.
 
 **A harness is a class.** `Harness` (in `harness/base.py`) is the extension point.
 A provider implements five members: `name`, `run`, `session_from_capture`, `classify_record`, and the `shell_tools` / `persistent_shells` its coverage attribution needs.
@@ -92,29 +99,35 @@ If the registry is ever abandoned the rule is deleted rather than left to mislea
 Its shared half (`RunError`, `spawn`, the default timeout) is `harness/base.py`; each provider's half is its own module.
 The `pragma: no cover` markers move with the code they justify: spawning a CLI is still never mocked or faked (0002).
 
-## Consequences
-
-Adding a third CLI is one new module under `harness/` and one `register()` call. `matrix.known_harnesses()` reads the registry, so a harness cannot be runnable but unmatrixable.
-The two silent Codex defaults are now `UnknownHarness`.
-
-Behaviour is unchanged, and that is checked rather than asserted.
-`tests/test_characterization.py` pins the whole serialised `RunResult` for a rich capture of each dialect against a golden.
-It also pins that a replay reproduces the live result from the captured directory alone.
-Those goldens did not move across any step of this change.
-They normalise out the tmp path and the `rates_applied` wall-clock stamp: pinning either would pin noise.
-
-Two coverage cases had been sharing one fixture that put Claude's `Bash` and Codex's `exec` on a single run.
-That only type-checked because `_SHELL_TOOLS` unioned both vocabularies.
-A result comes from exactly one harness, so that test is now two.
-
-Extraction made previously unreachable code testable.
-The evidence-capture and metrics-record steps used to sit inside `plugin.EvalItem._run_live`, behind the `pragma: no cover` that the paid CLI call requires.
-In `pipeline.py` they are ordinary functions, tested without invoking anything.
-
-`report.py` and the report UI are untouched: no key of `result.json`, `index.json` or `history.jsonl` changes, so `report-ui/src/lib/types.ts` and the glossary stay valid.
-
-## Lens
+#### Because
 
 When one axis is named but stays a string, its behaviour spreads into every module that has to ask what it is.
 And the branches that *default* are worse than the ones that fail.
 Give the axis a type, make the registry the only way to reach an implementation, and let a linter keep the boundary you just drew.
+
+#### Unless
+
+The 2027-08-28 review of the `TID251` rule finds the registry abandoned. The rule is then deleted rather than left to mislead.
+
+## Consequences
+
+### Pros
+
+- Adding a third CLI is one new module under `harness/` and one `register()` call. `matrix.known_harnesses()` reads the registry, so a harness cannot be runnable but unmatrixable.
+- The two silent Codex defaults are now `UnknownHarness`.
+- Behaviour is unchanged, and that is checked rather than asserted.
+  `tests/test_characterization.py` pins the whole serialised `RunResult` for a rich capture of each dialect against a golden.
+  It also pins that a replay reproduces the live result from the captured directory alone.
+  Those goldens did not move across any step of this change.
+  They normalise out the tmp path and the `rates_applied` wall-clock stamp: pinning either would pin noise.
+- Two coverage cases had been sharing one fixture that put Claude's `Bash` and Codex's `exec` on a single run.
+  That only type-checked because `_SHELL_TOOLS` unioned both vocabularies.
+  A result comes from exactly one harness, so that test is now two.
+- Extraction made previously unreachable code testable.
+  The evidence-capture and metrics-record steps used to sit inside `plugin.EvalItem._run_live`, behind the `pragma: no cover` that the paid CLI call requires.
+  In `pipeline.py` they are ordinary functions, tested without invoking anything.
+- `report.py` and the report UI are untouched: no key of `result.json`, `index.json` or `history.jsonl` changes, so `report-ui/src/lib/types.ts` and the glossary stay valid.
+
+### Cons
+
+- None recorded.
