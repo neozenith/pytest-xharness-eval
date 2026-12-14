@@ -34,7 +34,7 @@ package, so every hook is bound here and implemented in the module that owns tha
 * :mod:`.summary` -- the terminal table, ``report.json``, and the combine step (ADR 0032).
 * :mod:`.finish` -- the suites' analyzers, run at session end on the controller (ADR 0075).
 
-What is bound here is the eight hooks pluggy calls, and the four names a consuming
+What is bound here is the eight hooks pluggy calls, and the five names a consuming
 repository's ``conftest.py`` already reaches for -- :class:`EvalFile`, :class:`EvalItem`
 and the three keys a cell's record travels under. Everything else stays addressable where
 it is implemented (``plugin.cell.CellRun``, ``plugin.results.ResultCollector``): a

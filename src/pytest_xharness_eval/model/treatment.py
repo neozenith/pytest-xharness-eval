@@ -9,8 +9,8 @@ be compared to.
 
 A treatment lives beside the fixtures it is layered over, in two dialects:
 
-    evals/treatments/<name>/            every harness gets these files
-    evals/treatments/<name>__<harness>/ that harness also gets these, copied last
+    evals/<skill>/treatments/<name>/            every harness gets these files
+    evals/<skill>/treatments/<name>__<harness>/ that harness also gets these, copied last
 
 Instruction files are the reason for the second form: codex reads ``AGENTS.md`` and
 claude reads ``CLAUDE.md``, so a portable treatment ships an ``AGENTS.md`` and a one-line
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 #: two things.
 CONTROL = "control"
 
-#: ``evals/treatments/``: where a suite's treatments live, beside ``evals/fixtures/``.
+#: ``evals/<skill>/treatments/``: where a suite's treatments live, beside ``evals/<skill>/fixtures/``.
 TREATMENTS_DIR = "treatments"
 
 #: What joins a treatment's name to the harness its dialect directory is for.

@@ -13,8 +13,8 @@ every session and turn has an id you can copy from the page and paste into a URL
 | `SessionTurnId` | `<SessionId>/t<N>`, `N` = 1-based model call | `87c58138-7c63-4c22-8eed-337d1b7cbd12/t3` | the dashed badge in `SessionTurnRow`; click to copy |
 | `RecordCard` anchor | `L<line>` | `#L42` (element id inside the page) | each record card's `id`; the card header says `line 42` |
 
-A unique prefix of a `SessionId` is accepted everywhere a full one is (`87c58138`).
-Shorthand in conversation: `S:87c58138` for a session, `S:87c58138/t3` for a turn,
+The page matches a `SessionId` whole: a route with a shortened one opens no session.
+Shorthand in conversation only: `S:87c58138` for a session, `S:87c58138/t3` for a turn,
 `S:87c58138/t3/L42` for one record of that turn.
 
 ## URL routes (stateful deep links)
@@ -32,7 +32,7 @@ report.html?skill=discovery&harness=claude&model=claude-opus-5   several at once
 report.html?session=<SessionId>                       SessionView, summary view
 report.html?session=<SessionId>&view=detailed         every SessionTurnDetails expanded
 report.html?session=<SessionId>&turn=3                turn 3 expanded and scrolled into view
-report.html?session=87c58138&turn=3&view=detailed     prefix form, both at once
+report.html?session=<SessionId>&turn=3&view=detailed  both at once
 report.html?session=<SessionId>&axis=line             the four charts on the session-log-line axis
 report.html?session=<SessionId>&rec=raw               every RecordCard as raw JSON
 report.html?session=<SessionId>&line=17               log line 17's RecordCard, its turn opened, flashed

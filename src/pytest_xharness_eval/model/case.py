@@ -137,13 +137,13 @@ def evalcase(
             must not name the skill, a CLI, or where a ``SKILL.md`` can be found, because each
             harness renders its own invocation around it (ADR 0044). For a scenario case, the
             whole prompt, sent unchanged to every harness.
-        fixture: The seed workspace's name under ``evals/fixtures/`` (ADR 0018), or a
+        fixture: The seed workspace's name under ``evals/<skill>/fixtures/`` (ADR 0018), or a
             :class:`FixtureGenerator` whose scenarios each become a cell (ADR 0074).
         skill: The skill under test, a directory name under the skills root. Omit it for a
             scenario case.
         models: ``harness/model`` entries to sweep. Omit to inherit the project matrix
             (``xharness_matrix`` in the pytest config) or, failing that, the plugin default.
-        treatments: Names under ``evals/treatments/`` to sweep beside the untreated control
+        treatments: Names under ``evals/<skill>/treatments/`` to sweep beside the untreated control
             (ADR 0055). Omit to inherit ``xharness_treatments``.
         tracks: Paths relative to the project root whose content digest is recorded as the
             subject's version on every record, so the Analyzer can compare versions of the
