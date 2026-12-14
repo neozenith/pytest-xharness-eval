@@ -35,7 +35,7 @@ const settle = async (page: Page, target: Locator): Promise<void> => {
 };
 
 test.describe("rendering", () => {
-  test("eyebrow, glossary name, one group per facet in fixed order, unfiltered count", async ({ mount, page }) => {
+  test("eyebrow, component name, one group per facet in fixed order, unfiltered count", async ({ mount, page }) => {
     const c = await mount(<OverviewFilters cells={sweep()} />);
     // the mount root is a `display: contents` theme wrapper; the card is the component's own box
     await expect(page.locator("#OverviewFilters")).toBeVisible();

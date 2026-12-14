@@ -1,5 +1,5 @@
 /**
- * The collapsible left navigation (glossary: `NavSidebar`): the sweep's hierarchy as a tree
+ * The collapsible left navigation: the sweep's hierarchy as a tree
  * — skill → suite → harness → model (with its rung and treatment, when named) → one entry per session (its case) — plus section
  * jump-links for the open session. Every level starts collapsed; the reader opts into
  * expanding it, and the active session's ancestors open themselves so a deeplink is never

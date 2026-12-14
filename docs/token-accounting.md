@@ -204,7 +204,7 @@ Why `final_context_tokens` adds the last output: Anthropic's definition of the w
 includes "the output Claude generates for the turn". Claude Code's status line
 deliberately leaves output out ("calculated from input tokens only"). The plugin's
 per-call `context_pct` matches Claude Code's formula before 2.1.336; `final_context_pct` is the only figure that
-adds output, and the glossary says so. On the session below the difference is
+adds output. On the session below the difference is
 12.02% vs 12.06%.
 
 ## 5. `accumulative_billed_tokens` of a run
@@ -378,7 +378,7 @@ its sum, and its prices all agree with the harness. The envelope's
 `total_cost_usd` is 1.0287836; the difference, 0.001138, is exactly the
 `costUSD` of the `claude-haiku-4-5` side call Claude Code makes to title the session
 (`inputTokens: 1063, outputTokens: 15`). The report's `harness_reported_cost_usd`
-carries that larger figure on purpose, and the glossary notes the side call.
+carries that larger figure on purpose.
 
 ### The Codex counterpart
 

@@ -1,5 +1,5 @@
 /**
- * T: one renderer per tool payload (glossary level *tool payloads*): Claude's `Bash`, `Read`,
+ * T: one renderer per tool payload: Claude's `Bash`, `Read`,
  * `Edit`, `MultiEdit`, `Write`, `Skill`, `Glob`, `Grep`, and Codex's `exec` (the `cmd` inside
  * `tools.exec_command({...})` as a shell block, `apply_patch` bodies as diffs, the full
  * JavaScript collapsed). A tool with no renderer falls back to `T.fallback`.

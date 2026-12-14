@@ -13,7 +13,7 @@ interface Props {
   mode: AxisMode;
 }
 
-/** Context window consumption per turn, or as a step per session-log line (glossary: `ContextWindowChart`). */
+/** Context window consumption per turn, or as a step per session-log line. */
 export function ContextWindowChart({ result, lines, mode }: Props) {
   const theme = useChartTheme();
   const window = result.context_window;

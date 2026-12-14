@@ -1,6 +1,5 @@
 /**
- * V: the value-level renderers of the record-card library (glossary: "How a RecordCard is
- * rendered", level *values*). Each is a component whose root is `<Comp el="V.<name>">`.
+ * V: the value-level renderers of the record-card library. Each is a component whose root is `<Comp el="V.<name>">`.
  * `json`, `bash` and `diff` draw through the unlabelled `CodeBlock` so they carry one
  * label, not two, as the legacy `rawCode` did.
  */

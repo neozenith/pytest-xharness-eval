@@ -50,7 +50,7 @@ Everything the product *emits* was still a mapping assembled by hand:
 | `report.json` cells | the same records, plus a *fourth* shape for `--dry-run` | five keys where readers expected 41 |
 
 These are wire formats.
-`report-ui/src/lib/types.ts` mirrors them, the glossary names them, and nothing in this repository failed when one drifted.
+`report-ui/src/lib/types.ts` mirrors them, and nothing in this repository failed when one drifted.
 
 Three further consequences of not having the types:
 
@@ -110,7 +110,7 @@ It owns:
 
 **The key sets are pinned by a test, against literal lists.**
 `tests/test_units.py` asserts the exact keys of `history.json` and of an `index.json` row against spelled-out lists, and `tests/test_plugin.py` asserts `report.json` is `{cells, total_usd}`.
-A field added, renamed or dropped without the matching edit to `types.ts` and the glossary fails the gate here.
+A field added, renamed or dropped without the matching edit to `types.ts` fails the gate here.
 This is the only place in this repository that could ever have caught it.
 
 `history.append` is deleted.

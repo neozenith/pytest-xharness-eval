@@ -17,7 +17,7 @@ test("classifies through the claude catalogue and anchors at L<line>", async ({ 
   await expect(c.locator('[data-el="T.Grep"]')).toContainText("TODO");
 });
 
-test("the glossary chain RecordCard > R.<kind> > claudeMessage > B.tool_use > T.Bash > V.bash is in the DOM", async ({ mount }) => {
+test("the component chain RecordCard > R.<kind> > claudeMessage > B.tool_use > T.Bash > V.bash is in the DOM", async ({ mount }) => {
   const c = await mount(<RecordCardClaude lineNo={1} raw={JSON.stringify(claudeToolUse("Bash", { command: "ls -la" }))} view="nice" />);
   await expect(
     c.locator('[data-el="R.claude/assistant/tool_use"] [data-el="claudeMessage"] [data-el="B.tool_use"] [data-el="T.Bash"] [data-el="V.bash"]'),

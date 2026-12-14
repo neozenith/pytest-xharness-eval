@@ -79,7 +79,7 @@ test("TokenAccumulationChart tells a filtered-to-nothing chart apart from a ledg
   expect(ledgerless.container).not.toHaveTextContent(NO_MATCH);
 });
 
-test("TokenAccumulationChart mounts with its glossary id and one series per ledgered session", () => {
+test("TokenAccumulationChart mounts with its element id and one series per ledgered session", () => {
   const { container } = render(<TokenAccumulationChart cells={[cell, { ...cell, session_id: "other", has_ledger: false }]} results={{ s: result }} />);
   expect(document.getElementById("TokenAccumulationChart")).toHaveAttribute("data-el", "TokenAccumulationChart");
   expect(container.querySelector("[role='img']")).toBeInTheDocument();
@@ -124,7 +124,7 @@ test("ContextWindowChart carries the three note variants", () => {
   expect(screen.getByText(/The harness reported no context window/)).toBeInTheDocument();
 });
 
-test("OutputPerTurnChart and TurnTiersChart mount under their glossary ids in both axis modes", () => {
+test("OutputPerTurnChart and TurnTiersChart mount under their element ids in both axis modes", () => {
   render(<OutputPerTurnChart result={result} lines={null} mode="turn" />);
   render(<TurnTiersChart result={result} lines={null} mode="line" />);
   expect(document.getElementById("OutputPerTurnChart")).toHaveAttribute("data-el", "OutputPerTurnChart");

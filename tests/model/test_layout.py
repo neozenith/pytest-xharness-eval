@@ -74,13 +74,12 @@ def test_cache_layout_names_every_path_in_the_tree(tmp_path: Path) -> None:
         tmp_path / "cache" / "results",
         tmp_path / "cache" / "report",
     )
-    assert [p.name for p in (cache.index, cache.history, cache.summary, cache.page, cache.tokens, cache.glossary)] == [
+    assert [p.name for p in (cache.index, cache.history, cache.summary, cache.page, cache.tokens)] == [
         "index.json",
         "history.jsonl",
         "report.json",
         "report.html",
         "report.tokens.json",
-        "XHARNESS-REPORT-GLOSSARY.md",
     ]
     session = cache.session(skill="demo", harness="claude", model="opus", run="20261022T000000Z", session="sid1")
     assert session.path == cache.results / "demo" / "claude" / "opus" / "20261022T000000Z" / "sid1"

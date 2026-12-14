@@ -3,8 +3,8 @@
 Pass or fail is one signal among many. A cell is also judged by what it cost, how much of
 the window it needed, whether it delegated or compacted, how long it took, and whether it
 reached the skill files it was meant to. :data:`IMPORTANT_METRICS` is that set, declared
-once, here, so ``emit/`` aggregates it, the report renders it, and the glossary names it
-from one list rather than three copies that drift.
+once, here, so ``emit/`` aggregates it and the report renders it from one list rather
+than two copies that drift.
 
 A **sample** is one graded session of a cell: same skill, case, harness, model, effort and
 treatment. Repeated runs of a cell are repeated samples of one experiment. Each metric
@@ -264,7 +264,7 @@ def wilson(passes: float, n: int) -> tuple[float, float]:
 
 
 #: The Important Metrics, in the order the report shows them. Add one here and every reader
-#: picks it up: the aggregation, the report's columns and the glossary check (ADR 0071).
+#: picks it up: the aggregation and the report's columns (ADR 0071).
 IMPORTANT_METRICS: Final[tuple[ImportantMetric, ...]] = (
     ImportantMetric(
         id="cost",

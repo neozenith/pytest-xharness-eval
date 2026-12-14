@@ -141,8 +141,7 @@ spend with `--dry-run` before a sweep. The design rationale lives in
    cells share a file, so parallel workers never contend (ADR 0032). At session end
    the one combine step aggregates everything under `results/`, every skill, every
    run, into `report/`: `report.json`, the accumulated `history.jsonl`, and a
-   browsable `report.html` with its glossary (`XHARNESS-REPORT-GLOSSARY.md`)
-   beside it. Serve it with `python3 -m http.server --directory .xharness_eval_cache`
+   browsable `report.html`. Serve it with `python3 -m http.server --directory .xharness_eval_cache`
    and open `/report/report.html`; it fetches the JSON beside it.
 
    The page leads with each cell's **Important Metrics**: cost, tokens, peak context,

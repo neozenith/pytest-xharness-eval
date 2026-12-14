@@ -55,7 +55,6 @@ def test_report_indexes_every_captured_result_and_writes_the_page(tmp_path: Path
     html = report_page.read_text(encoding="utf-8")
     assert "index.json" in html and "window.__XH_DATA__ = " not in html and page.INLINE_MARKER not in html
     report_dir = cache / "report"
-    assert "# xharness report glossary" in (report_dir / "XHARNESS-REPORT-GLOSSARY.md").read_text(encoding="utf-8")
     # The bundled design tokens land beside the page so they can be edited in place (ADR 0024).
     tokens = json.loads((report_dir / "report.tokens.json").read_text(encoding="utf-8"))
     assert set(tokens["themes"]) == {"light", "dark"} and tokens["categories"]["prompt"] == "#1d4ed8"

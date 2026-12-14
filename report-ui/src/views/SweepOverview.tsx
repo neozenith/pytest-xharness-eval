@@ -14,7 +14,7 @@ import { NO_FACETS, useRoute } from "@/lib/route";
 import type { Index } from "@/lib/types";
 
 /**
- * Every captured session at a glance (glossary: `SweepOverview`).
+ * Every captured session at a glance.
  *
  * The view owns the filtering (ADR 0042): it derives the visible cells ONCE and hands the same
  * array to all three consumers, which stay presentational and know nothing about facets.

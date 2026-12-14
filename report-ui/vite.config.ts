@@ -26,7 +26,7 @@ const INLINE_MARKER = "<!--XHARNESS_INLINE_DATA-->";
  */
 function captured(): Plugin {
   const dir = process.env.XH_CAPTURED ? path.resolve(process.env.XH_CAPTURED) : "";
-  const SIBLINGS = ["/index.json", "/report.tokens.json", "/XHARNESS-REPORT-GLOSSARY.md"];
+  const SIBLINGS = ["/index.json", "/report.tokens.json"];
   const attach = (server: ViteDevServer | PreviewServer) => {
     if (!dir) {
       server.config.logger.warn("XH_CAPTURED is unset: the page will have no data. `make ui-dev CAPTURED=<cache dir>`.");

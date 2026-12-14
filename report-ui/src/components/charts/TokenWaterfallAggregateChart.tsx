@@ -44,8 +44,7 @@ const solidity = (n: number, runs: number): number => (runs ? 0.25 + 0.75 * (n /
 
 /**
  * The aggregate of `TokenWaterfallChart` over the filtered sweep: a mean waterfall from
- * `baseline_tokens` to `accumulative_billed_tokens`, with a min–max whisker per column
- * (glossary: `TokenWaterfallAggregateChart`).
+ * `baseline_tokens` to `accumulative_billed_tokens`, with a min–max whisker per column.
  */
 export function TokenWaterfallAggregateChart({ cells, results }: Props) {
   const theme = useChartTheme();

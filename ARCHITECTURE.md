@@ -471,7 +471,7 @@ sequenceDiagram
 | `pytest_runtest_logreport` | `ResultCollector` in `plugin/results.py` | a call report | the decoded record into `RESULTS_KEY`, by node id | none |
 | `pytest_report_teststatus` | `plugin/results.py` | a call report | `PASSED`, `FAIL`, `ERROR` or `DRY-RUN` with the metrics status word | none |
 | `pytest_sessionfinish` | `plugin/finish.py` | `RESULTS_KEY` (controller only; an xdist worker returns at once) | the `AnalysisReport` in `ANALYSIS_KEY`; `TESTS_FAILED` exit status if a finding failed and the session was otherwise OK | `report/analysis.json`, only when a graded suite declares an analyzer |
-| `pytest_terminal_summary` | `plugin/summary.py` | `RESULTS_KEY`, `ANALYSIS_KEY` | the per-cell table, total spend, and the "agent eval analysis" section | `report/report.json`; then, if evidence was written, `index.json`, `history.jsonl`, `report.html`, `report.tokens.json`, the glossary |
+| `pytest_terminal_summary` | `plugin/summary.py` | `RESULTS_KEY`, `ANALYSIS_KEY` | the per-cell table, total spend, and the "agent eval analysis" section | `report/report.json`; then, if evidence was written, `index.json`, `history.jsonl`, `report.html`, `report.tokens.json` |
 
 ## One live cell
 
@@ -1472,14 +1472,13 @@ flowchart LR
     HJL["history.jsonl"]
     PAGE["report.html"]
     TOK["report.tokens.json"]
-    GLO["XHARNESS-REPORT-GLOSSARY.md"]
     ANJ["analysis.json<br/>AnalysisReport"]
 
     ROOT --> BUILD & PRICING & SCN & RES & REP
     SCN --> SID & SPROV
     RES --> SK --> HA --> MO --> RUN --> SES
     SES --> LOG & RESULT & UNF & HIST & SUBS
-    REP --> SUMJ & IDX & HJL & PAGE & TOK & GLO & ANJ
+    REP --> SUMJ & IDX & HJL & PAGE & TOK & ANJ
 
     classDef store fill:#99f6e4,stroke:#0f766e,color:#1e293b,stroke-width:1px
     classDef adapter fill:#7c3aed,stroke:#ddd6fe,color:#fff,stroke-width:2px
@@ -1488,7 +1487,7 @@ flowchart LR
     classDef danger fill:#dc2626,stroke:#fecaca,color:#fff,stroke-width:2px
     class ROOT,BUILD,PRICING,SCN,SID,SPROV,RES,SK,HA,MO,RUN,SES,REP store
     class LOG,RESULT,SUBS adapter
-    class HIST,SUMJ,IDX,HJL,PAGE,TOK,GLO emit
+    class HIST,SUMJ,IDX,HJL,PAGE,TOK emit
     class UNF danger
     class ANJ analyze
 ```
@@ -1877,7 +1876,7 @@ sequenceDiagram
     SUM->>FS: report.json
     SUM->>PG: cache, design tokens, inline
     PG->>FS: index.json with important_metrics, history.jsonl
-    PG->>FS: report.html, report.tokens.json, glossary
+    PG->>FS: report.html, report.tokens.json
     SUM->>SUM: print finding_lines
 ```
 

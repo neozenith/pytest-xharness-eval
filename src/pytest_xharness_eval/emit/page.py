@@ -12,7 +12,6 @@ tree -- every skill, every run -- and produces the microsite (ADR 0020, ADR 0032
 * ``report.html``: the self-contained page that fetches ``index.json`` and drills into
   each session's ledger.
 * ``report.tokens.json``: the design tokens the page is themed with. Edit it and refresh.
-* ``XHARNESS-REPORT-GLOSSARY.md``: the names of every element on that page.
 
 The page fetches relative paths, so the *cache root* is served over HTTP and the page
 opened at ``/report/report.html`` -- unless it is written ``inline``: then the index, every
@@ -30,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_xharness_eval.emit.index import aggregate_history, cells
 from pytest_xharness_eval.emit.samples import ImportantMetrics
 from pytest_xharness_eval.emit.tokens import load_tokens
-from pytest_xharness_eval.model.layout import GLOSSARY_NAME, PAGE_NAME, REPORT_DIR
+from pytest_xharness_eval.model.layout import PAGE_NAME, REPORT_DIR
 from xharness_analysis.clock import now_iso
 
 if TYPE_CHECKING:
@@ -72,8 +71,8 @@ def inline_page(template: str, report_dir: Path, index: dict[str, Any], tokens: 
 def write(cache: CacheLayout, design_tokens: Path | None = None, inline: bool = False) -> Path:
     """The combine step (ADR 0032): aggregate ``results/`` into ``<cache>/report/``.
 
-    Writes ``index.json``, ``history.jsonl``, ``report.tokens.json``, ``report.html``
-    and the glossary. ``design_tokens`` themes the page (copied beside it as
+    Writes ``index.json``, ``history.jsonl``, ``report.tokens.json`` and
+    ``report.html``. ``design_tokens`` themes the page (copied beside it as
     ``report.tokens.json`` so it can still be edited in place). ``inline`` embeds the
     index, every result and log, and the tokens into ``report.html`` so the one file
     opens over ``file://``.
@@ -94,7 +93,6 @@ def write(cache: CacheLayout, design_tokens: Path | None = None, inline: bool = 
     tokens = load_tokens(design_tokens)
     cache.tokens.write_text(json.dumps(tokens, indent=1), encoding="utf-8")
     assets = resources.files("pytest_xharness_eval").joinpath("assets")
-    cache.glossary.write_text(assets.joinpath(GLOSSARY_NAME).read_text(encoding="utf-8"), encoding="utf-8")
     page = inline_page(assets.joinpath(PAGE_NAME).read_text(encoding="utf-8"), report_dir, index, tokens, inline)
     cache.page.write_text(page, encoding="utf-8")
     return cache.page

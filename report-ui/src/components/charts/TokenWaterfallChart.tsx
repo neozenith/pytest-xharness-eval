@@ -79,8 +79,7 @@ const costTrace = (theme: ChartTheme, x: (string | number)[], y: (number | null)
 /**
  * Per turn: a waterfall of stacked bars from `baseline_tokens` to `accumulative_billed_tokens`,
  * with the running estimated USD overlaid as a line on a second y axis; per session-log line:
- * the same categories as a stacked step area of cumulative tokens, turn starts marked
- * (glossary: `TokenWaterfallChart`).
+ * the same categories as a stacked step area of cumulative tokens, turn starts marked.
  */
 export function TokenWaterfallChart({ result, lines, mode }: Props) {
   const theme = useChartTheme();

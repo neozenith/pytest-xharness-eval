@@ -52,7 +52,6 @@ misfiled.
 | `docs/rollout.md` | The grader surface: what a `CaseOutput` offers, the bundled verifiers, the goldens convention | Eval authors | A `RunResult` field, a verifier or a tolerance changes |
 | `docs/token-accounting.md` | How the token and cost figures are derived, with provider sources | Both | A provider's reporting or the derivation changes |
 | `report-ui/README.md` | The report SPA's own build, test and component conventions | Contributors to the page | The page's toolchain changes |
-| `src/pytest_xharness_eval/assets/XHARNESS-REPORT-GLOSSARY.md` | Shipped asset: the report page's own element ids and metric definitions, distributed in the wheel beside the page | Report readers | A page id or metric name changes |
 
 ## Naming
 

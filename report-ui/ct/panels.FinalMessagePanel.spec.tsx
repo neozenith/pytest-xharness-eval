@@ -8,7 +8,7 @@ import { PHONE, pageOverflowX, resolveColour } from "./panels.data";
 
 const pre = (c: Locator) => c.locator("#FinalMessage");
 
-test("the final text, under the panel's heading and glossary name", async ({ mount }) => {
+test("the final text, under the panel's heading and component name", async ({ mount }) => {
   const c = await mount(<FinalMessagePanel text="Both gates pass clean." />);
   await expect(pre(c)).toHaveText("Both gates pass clean.");
   await expect(c.getByText(/^Final message/)).toBeVisible();

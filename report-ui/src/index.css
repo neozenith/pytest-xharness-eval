@@ -977,7 +977,7 @@ button.filter-chip[data-on="true"] > .muted {
 }
 
 /*
- * The glossary name of the renderer that drew this subtree, in its corner (ADR 0021). Every
+ * The name of the renderer that drew this subtree, in its corner (ADR 0021). Every
  * level of the library wraps its output in a `.comp`, so on a rendered card three or four of
  * these anchor to the *same* corner — `R.claude/attachment/…`, `V.xmlish` and `V.text` all at
  * `top: 0`, painting one illegible pile of overlapping glyphs over the record's first line of
@@ -1127,7 +1127,7 @@ button.filter-chip[data-on="true"] > .muted {
 
 /*
  * Permalink and flip are one cluster at the end of the head — 4px apart from each other, a
- * clear step away from the glossary name they used to sit evenly between. The `auto` margin is
+ * clear step away from the component name they used to sit evenly between. The `auto` margin is
  * what pushes the cluster right; a `flex: 1` spacer used to do it as well, and it ate the free
  * space the head needs to give the pill. It is also the one thing in the head that never
  * yields: the controls stay put and full size at every width.
@@ -1182,7 +1182,7 @@ button.filter-chip[data-on="true"] > .muted {
  * A card is not always 1,000px wide: in a detail panel beside an open sidebar it is nearer
  * 500, and a head that keeps every datum there has nothing left to show of the kind. So below
  * the width where the run stops fitting, the head sheds in priority order: the size (a number
- * the body carries anyway) and the glossary name (a hover chip everywhere else in the record
+ * the body carries anyway) and the component name (a hover chip everywhere else in the record
  * library) go first, leaving the record's identity, its address, its clock, its context share
  * and its controls.
  */

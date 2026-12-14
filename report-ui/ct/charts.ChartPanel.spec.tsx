@@ -1,9 +1,9 @@
-/** The frame every chart sits in: glossary id on the root, the name beside the heading, an optional note. */
+/** The frame every chart sits in: element id on the root, the name beside the heading, an optional note. */
 import { expect, test } from "./test";
 import { ChartPanel } from "../src/components/charts/common";
 
 test.describe("ChartPanel", () => {
-  test("a section carrying the glossary id, its title and the El name", async ({ mount }) => {
+  test("a section carrying the element id, its title and the El name", async ({ mount }) => {
     const c = await mount(
       <ChartPanel id="SomeChart" title="Some title" note="Some note.">
         <div id="body">chart body</div>

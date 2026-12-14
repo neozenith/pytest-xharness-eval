@@ -68,7 +68,7 @@ The ledger keeps everything:
 
 The report's detailed view renders all of it, including the raw records.
 
-The report's parts have CamelCase names, carried as element ids and listed in a glossary shipped beside the page (`XHARNESS-REPORT-GLOSSARY.md`).
+The report's parts have CamelCase names, carried as element ids.
 A session is addressed by its harness-minted `SessionId` (a unique prefix is accepted); a turn by `SessionTurnId` = `<SessionId>/t<N>`.
 Both are shown as click-to-copy badges and both appear in the URL fragment (`#session=…&turn=…&view=…`), which the page keeps current as the reader navigates.
 

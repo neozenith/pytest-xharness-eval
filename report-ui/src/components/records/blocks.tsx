@@ -1,5 +1,5 @@
 /**
- * B: one renderer per content block type (glossary level *blocks*): `text`, `input_text`,
+ * B: one renderer per content block type: `text`, `input_text`,
  * `output_text`, `Text`, `thinking`, `redacted_thinking`, `tool_use`, `tool_result`; and the
  * two message renderers, `claudeMessage` and `codexItem`.
  */

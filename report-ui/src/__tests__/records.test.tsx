@@ -104,7 +104,7 @@ const chain = (el: HTMLElement, stopAt: HTMLElement): string[] => {
   return out;
 };
 
-test("a RecordCard's HTML reads in the glossary's vocabulary: RecordCard > R.<kind> > claudeMessage > B.tool_use > T.Bash > V.bash", () => {
+test("a RecordCard's HTML names its components: RecordCard > R.<kind> > claudeMessage > B.tool_use > T.Bash > V.bash", () => {
   const { container } = render(<RecordCard harness="claude" lineNo={12} raw={JSON.stringify(toolUse)} ctx={{ text: "ctx 3.6%", title: "t" }} view="nice" />);
   const card = container.querySelector("#L12") as HTMLElement;
   expect(card.dataset.el).toBe("RecordCard");

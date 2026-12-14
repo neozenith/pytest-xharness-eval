@@ -305,8 +305,7 @@ export interface AggregateWaterfall {
 }
 
 /**
- * The `TokenWaterfallChart`'s decomposition, averaged across many runs (glossary:
- * `TokenWaterfallAggregateChart`).
+ * The `TokenWaterfallChart`'s decomposition, averaged across many runs.
  *
  * Runs are aligned by turn index — turn 3 of one run against turn 3 of another — and each
  * column is the arithmetic mean over the runs that *reached* that turn, never over all of them:

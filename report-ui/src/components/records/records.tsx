@@ -1,5 +1,5 @@
 /**
- * R: one renderer per record kind in the catalogue (glossary level *records*), plus
+ * R: one renderer per record kind in the catalogue, plus
  * `R.fallback` (the raw JSON) for a kind no renderer claims. `RecordBody` picks the renderer
  * by the record's classified kind and appends the envelope.
  */
