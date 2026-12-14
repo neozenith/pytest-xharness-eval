@@ -123,7 +123,7 @@ nodes are configuration rather than code.
 ```mermaid
 %%{init: {"themeVariables": {"lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9"}}}%%
 flowchart TB
-    subgraph declared["Declared in the consuming repository"]
+    subgraph declared["Inputs: the consuming repository, plus bundled prices and models"]
         ROOT["skills root<br/>ini: xharness_skills_dir"]:::cfg
         EROOT["evals root<br/>ini: xharness_evals_dir"]:::cfg
         SKILL["subject<br/>the skill or tool under test"]:::declare
@@ -140,7 +140,7 @@ flowchart TB
         SCEN["scenario<br/>generated tree, id and fingerprint"]:::plan
         MATRIX["matrix<br/>case over project over plugin"]:::plan
         CELL["cell<br/>one (harness, model, effort, treatment) of a case"]:::plan
-        HARNESS["harness<br/>claude or codex"]:::plan
+        HARNESS["harness<br/>claude, codex or kiro"]:::plan
         MODEL["model and effort<br/>effort is a rung of the harness ladder"]:::plan
         PLAN["cell plan"]:::plan
     end
