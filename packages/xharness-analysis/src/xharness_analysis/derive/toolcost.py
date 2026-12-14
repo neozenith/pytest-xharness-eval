@@ -16,8 +16,8 @@ at the call that read it, net of the previous call's own output.
 
 A harness that bills credits (ADR 0078) has an issuing cost, from the credits the issuing call
 metered, and no context cost: its log records no prompt tokens to take a share of. Such a cost
-is None, never zero, and so is the issuing cost of a call that metered nothing, such as a Kiro
-subagent's, whose credits are inside the turn that spawned it.
+is None, never zero, and so is the issuing cost of a call that metered nothing, such as that of
+a Kiro subagent that ran beside another, whose shares of the credits the log does not tell apart.
 
 A skill's use is built from the tool calls that touched its catalogued files: its span runs
 from the first trigger to the last touch, and its costs sum each such tool call once.

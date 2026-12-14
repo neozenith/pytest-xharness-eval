@@ -1,6 +1,6 @@
 """``harness.kiro``: folding a Kiro V3 session log into a credit-metered run (ADR 0034, ADR 0072, ADR 0078).
 
-The records below have the shapes kiro-cli 3.1.0 writes to ``messages.jsonl`` and
+The records below have the shapes kiro-cli 3.1.0 and 3.10.2 write to ``messages.jsonl`` and
 ``sub-executions/<id>.jsonl``: a ``{id, timestamp, payload}`` envelope whose ``payload.type``
 is the record's kind. They are built here rather than copied from a captured session, which
 would carry a person's own prompts; nothing spawns or stands in for the CLI (ADR 0002).
@@ -18,7 +18,7 @@ import pytest
 from tests.support import DAY, _jsonl
 from xharness_analysis import dialect as harnesses
 from xharness_analysis.capture import CapturedSession as SessionDir
-from xharness_analysis.derive import pricing, skillcov
+from xharness_analysis.derive import pricing, skillcov, toolcost
 from xharness_analysis.dialect import kiro as kiro_harness
 from xharness_analysis.dialect.base import RunError
 from xharness_analysis.dialect.threads import SubagentMismatch
@@ -50,6 +50,23 @@ def summary(at: str, credits: float, requests: int, status: str = "success", uni
 
 def start(at: str, sub: str, name: str = "introspect") -> dict[str, Any]:
     return rec(at, type="sub_agent_start", subSessionId=sub, subAgentName=name, explanation="checks the docs")
+
+
+def split(at: str, main: float, delegated: float = 0.0, auxiliary: float = 0.0) -> dict[str, Any]:
+    """The running totals kiro-cli 3.10.2 logs after each model request."""
+    value = {"main": main, "delegated": delegated, "auxiliary": auxiliary}
+    return rec(at, type="session_metadata", key="creditSplit", value=value, executionId="")
+
+
+def spawn(at: str, sub: str) -> dict[str, Any]:
+    """A spawn as 3.10.2 logs it: the tool call itself, which has no ``tool_call`` record."""
+    out = start(at, sub)
+    out["payload"] |= {"toolName": "invoke_sub_agent", "toolArgs": {"prompt": "go"}, "modelToolUseId": f"toolu_{sub}"}
+    return out
+
+
+def complete(at: str, sub: str) -> dict[str, Any]:
+    return rec(at, type="sub_agent_complete", subSessionId=sub, status="success", response="done")
 
 
 def two_turns() -> list[dict[str, Any]]:
@@ -111,8 +128,120 @@ def test_a_subagent_is_linked_to_its_start_and_meters_nothing_of_its_own(tmp_pat
     assert priced.estimated_cost_usd == pytest.approx(0.06) and s.estimated_cost_usd == 0.0
 
 
+def test_each_credit_split_step_is_one_call_across_turns(tmp_path: Path) -> None:
+    """Each step bills the request before it; a result logged before its own step entered the next one (ADR 0090)."""
+    call, answer = tool("02", "c1", "read_file", {"path": "a"}, "# A")
+    records = [
+        split("01", 0.0, auxiliary=0.5),
+        call,
+        answer,
+        split("03", 0.25, auxiliary=0.5),
+        split("04", 0.375, auxiliary=0.5),
+        say("05", "It is A."),
+        summary("06", 0.375, requests=2),
+        split("07", 0.5, auxiliary=0.5),
+        say("08", "Bye."),
+        summary("09", 0.125, requests=1),
+        split("10", 0.0625),  # totals that start again, as a resumed process's would
+        summary("11", 0.0625, requests=1, status="aborted"),
+    ]
+    log = _jsonl(tmp_path / "messages.jsonl", records)
+    r = kiro_harness.KiroSessionLog(log, 0, "s", "auto", []).to_result(tmp_path, [])
+    assert [c.usage.credits for c in r.calls] == [0.25, 0.125, 0.125, 0.0625]
+    assert [c.stop_reason for c in r.calls] == ["tool_use", "end_turn", "end_turn", "aborted"]
+    assert [[t.name for t in c.tools] for c in r.calls] == [["read_file"], [], [], []]
+    assert [[o.content for o in c.results_in] for c in r.calls] == [[], ["# A"], [], []]
+    assert [c.text for c in r.calls] == ["", "It is A.", "Bye.", ""]
+    assert sorted(n for c in r.calls for n in c.records) == list(range(1, len(records) + 1))
+    assert (r.reported_turns, r.reported_usage, r.usage) == (3, {"requests": 4}, Usage(credits=0.5625))
+
+
+def test_a_turn_whose_steps_do_not_sum_to_its_bill_stops_the_fold(tmp_path: Path) -> None:
+    log = _jsonl(tmp_path / "messages.jsonl", [split("01", 0.25), summary("02", 0.5, 1)])
+    with pytest.raises(RunError, match=r"billed 0.5 credits, but its creditSplit steps sum to 0.25"):
+        kiro_harness.KiroSessionLog(log, 0, "s", "auto", []).to_result(tmp_path, [])
+
+
+def test_a_request_cut_short_before_it_was_metered_is_a_call_of_unknown_cost(tmp_path: Path) -> None:
+    cut = [split("01", 0.25), tool("02", "c1", "read_file", {}, "")[0], summary("03", 0.25, 1, status="aborted")]
+    log = _jsonl(tmp_path / "messages.jsonl", cut)
+    r = kiro_harness.KiroSessionLog(log, 0, "s", "auto", []).to_result(tmp_path, [])
+    assert [(c.usage.credits, len(c.tools), c.stop_reason) for c in r.calls] == [
+        (0.25, 0, "end_turn"),
+        (0.0, 1, "aborted"),
+    ]
+
+
+def _delegating(tmp_path: Path, *body: dict[str, Any], credits: float, **subs: list[dict[str, Any]]) -> Any:
+    """A run whose first request bills 0.25 credits and spawns, folded with its subagents' transcripts."""
+    log = _jsonl(tmp_path / "messages.jsonl", [*body, say("30", "Done."), summary("31", credits, 9)])
+    paths = [_jsonl(tmp_path / "sub-executions" / f"{name}.jsonl", records) for name, records in subs.items()]
+    return kiro_harness.KiroSessionLog(log, 0, "s", "auto", paths).to_result(tmp_path, [])
+
+
+def test_a_subagents_requests_are_billed_the_delegated_steps_logged_while_it_ran(tmp_path: Path) -> None:
+    """Two tools of one request share its ``responseMessageId``, though the first was answered between them."""
+    one, two = tool("02", "f1", "read_file", {}, "x"), tool("03", "f2", "read_file", {}, "y")
+    for call in (one[0], two[0]):
+        call["payload"]["responseMessageId"] = "m1"
+    r = _delegating(
+        tmp_path,
+        *(spawn("01", "a"), split("01", 0.25), split("04", 0.25, 0.5), split("06", 0.25, 0.75)),
+        *(complete("07", "a"), split("08", 0.375, 0.75)),
+        credits=1.125,
+        a=[*one, *two, say("05", "Read.")],
+    )
+    (s,) = r.subagents
+    assert [(c.usage.credits, [t.id for t in c.tools]) for c in s.calls] == [(0.5, ["f1", "f2"]), (0.25, [])]
+    assert (s.spawned_by, s.parent_turn, s.calls[1].records) == ("toolu_a", 1, [5])
+    assert [(t.name, t.id, t.ended_at) for t in r.calls[0].tools] == [
+        ("invoke_sub_agent", "toolu_a", "2026-11-11T00:00:07Z")
+    ]
+    assert [c.usage.credits for c in r.calls] == [0.25, 0.125] and r.usage.credits == 1.125
+
+
+def test_subagents_that_ran_together_leave_their_credits_on_calls_that_claim_no_tool(tmp_path: Path) -> None:
+    """The log does not say whose step is whose, so the bill stays whole and no tool is given a guess."""
+    r = _delegating(
+        tmp_path,
+        *(spawn("01", "a"), spawn("01", "b"), split("01", 0.25), split("02", 0.25, 0.5), complete("03", "b")),
+        *(split("04", 0.25, 0.75), complete("05", "a"), split("06", 0.375, 0.75)),
+        credits=1.125,
+        a=tool("02", "f1", "read_file", {}, "x"),
+        b=tool("02", "f2", "read_file", {}, "y"),
+    )
+    assert [(c.usage.credits, c.stop_reason, len(c.tools)) for c in r.calls] == [
+        (0.25, "tool_use", 2),
+        (0.5, "delegated", 0),
+        (0.25, "delegated", 0),
+        (0.125, "end_turn", 0),
+    ]
+    assert [s.usage for s in r.subagents] == [Usage(), Usage()] and r.usage.credits == 1.125
+    assert r.final_text == "Done."
+    costs = toolcost.run_tool_costs(
+        r, pricing.PriceTable(tuple(pricing.parse_price_lines(["kiro/auto: credit=1"]))), DAY
+    )
+    assert [(c.thread, c.issuing_cost_usd) for c in costs] == [("", 0.125), ("", 0.125), ("a", None), ("b", None)]
+
+
+def test_a_subagent_whose_steps_do_not_match_its_requests_is_billed_whole_and_claims_no_tool_cost(
+    tmp_path: Path,
+) -> None:
+    r = _delegating(
+        tmp_path,
+        *(spawn("01", "a"), split("01", 0.25), split("02", 0.25, 0.5), split("03", 0.25, 0.75), complete("04", "a")),
+        credits=1.0,
+        a=tool("02", "f1", "read_file", {}, "x"),
+    )
+    (s,) = r.subagents
+    assert [(c.n, c.usage.credits, len(c.tools)) for c in s.calls] == [(1, 0.0, 1), (2, 0.5, 0), (3, 0.25, 0)]
+    assert s.usage.credits == 0.75 and r.usage.credits == 1.0
+
+
 def test_a_nested_spawn_names_the_subagent_that_logged_it_as_parent(tmp_path: Path) -> None:
-    log = _jsonl(tmp_path / "messages.jsonl", [start("01", "sub-a"), summary("02", 1.0, 1)])
+    """The outer subagent's step may be the inner one's, so it is billed to neither's tools (ADR 0090)."""
+    body = [start("01", "sub-a"), split("01", 0.5), split("02", 0.5, 0.5), complete("02", "sub-a")]
+    log = _jsonl(tmp_path / "messages.jsonl", [*body, summary("03", 1.0, 2)])
     a = tmp_path / "subagents" / "sub-a.jsonl"
     _jsonl(a, [say("01", "delegating"), start("01", "sub-b", name="worker")])
     _jsonl(tmp_path / "subagents" / "sub-b.jsonl", [say("01", "working")])
@@ -120,6 +249,10 @@ def test_a_nested_spawn_names_the_subagent_that_logged_it_as_parent(tmp_path: Pa
     assert {s.id: (s.agent, s.parent, s.depth) for s in r.subagents} == {
         "sub-a": ("introspect", "", 1),
         "sub-b": ("worker", "sub-a", 2),
+    }
+    assert {s.id: [(c.usage.credits, c.stop_reason) for c in s.calls] for s in r.subagents} == {
+        "sub-a": [(0.0, "end_turn"), (0.5, "delegated")],
+        "sub-b": [(0.0, "end_turn")],
     }
 
 
@@ -182,6 +315,7 @@ def test_the_one_session_under_a_private_home_and_its_metadata(tmp_path: Path) -
         ({"payload": {"type": "assistant", "operationType": "Say"}}, "kiro/assistant/say"),
         ({"payload": {"type": "assistant", "operationType": "Reasoning"}}, "kiro/assistant/reasoning"),
         ({"payload": {"type": "session_event", "category": "session_pause"}}, "kiro/session_event/session_pause"),
+        ({"payload": {"type": "session_metadata", "key": "creditSplit"}}, "kiro/session_metadata/creditSplit"),
         ({"payload": {"type": "tombstone", "kind": "summarization"}}, "kiro/tombstone/summarization"),
         ({"payload": {"type": "usage_summary"}}, "kiro/usage_summary"),
         ({"payload": "not a mapping"}, "kiro/unknown"),
@@ -201,14 +335,19 @@ def test_a_shell_command_is_read_with_its_cwd() -> None:
     assert KIRO.shell_commands({"command": "cat README.md", "cwd": "/w"}) == [("cat README.md", "/w")]
 
 
-def test_a_skill_disclosed_by_name_counts_as_loading_its_skill_md(tmp_path: Path) -> None:
-    """Kiro loads a skill through ``disclose_context``, never a file read (paid kiro-cli 3.1.0 run)."""
+@pytest.mark.parametrize(
+    ("loader", "args"), [("disclose_context", {"name": "stamp"}), ("load_resource", {"id": "skill::stamp"})]
+)
+def test_a_skill_loaded_by_name_counts_as_loading_its_skill_md(
+    tmp_path: Path, loader: str, args: dict[str, Any]
+) -> None:
+    """Kiro never reads the file: 3.1.0 calls ``disclose_context``, 3.10.2 ``load_resource`` (paid runs)."""
     skill = tmp_path / "skills" / "stamp"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: stamp\n---\n", encoding="utf-8")
     log = _jsonl(
         tmp_path / "messages.jsonl",
-        [*tool("01", "d1", "disclose_context", {"name": "stamp"}, f"Skill directory: {skill}"), summary("02", 0.04, 1)],
+        [*tool("01", "d1", loader, args, f"Skill directory: {skill}"), summary("02", 0.04, 1)],
     )
     r = kiro_harness.KiroSessionLog(log, 0, "s", "claude-haiku-5.5", []).to_result(tmp_path, [])
     coverage = skillcov.annotate("stamp", skillcov.catalog(skill), r)

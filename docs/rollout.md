@@ -410,10 +410,11 @@ call of every thread (`.thread` empty for the primary): `.issuing_cost_usd` is t
 call's cost split across its tools, and `.context_cost_usd` is its result's share of every
 later prompt that carried it, with `.trace` per turn, `.cache_rereads` and the estimated
 `.result_tokens`. Both are attributions, never part of `run.estimated_cost_usd`. On Kiro,
-which bills credits and logs no tokens, the issuing cost is the turn's credits split across
-its tools, and the context cost is `None`. A Kiro subagent's tool calls have no issuing cost
-either, because their credits are inside the turn that spawned it. A check that needs an
-unknown cost raises `Unmeasurable`, so the cell errors instead of passing.
+which bills credits and logs no tokens, the issuing cost is the credits of the request that
+issued the tool (ADR 0090) and the context cost is `None`. The issuing cost is `None` too for
+the tools of Kiro subagents that ran at the same time, because the log does not say which one
+spent what. An older Kiro log (3.2.1) meters whole turns, so a turn's credits are split across
+its tools and no subagent's tool has a cost. A check that needs an unknown cost raises `Unmeasurable`, so the cell errors instead of passing.
 `run.skill_use` is the skill under test's `SkillUse` (`None` when nothing triggered it):
 `.trigger`, `.triggered_turn`, `.last_turn`, `.duration_ms`, `.tool_calls`, both costs,
 and `.events`, one per skill file access.

@@ -132,7 +132,7 @@ def test_a_credit_metered_call_splits_its_credits_and_leaves_the_context_cost_un
 
 
 def test_a_call_that_metered_nothing_has_an_unknown_issuing_cost() -> None:
-    """A Kiro subagent's credits are inside the turn that spawned it, so its own calls meter none."""
+    """Where only turns are metered, a subagent's credits are in the turn that spawned it (ADR 0090)."""
     (a,) = tool_costs([Call(n=1, at="t1", usage=Usage(), tools=[_tool("a")])], CREDIT_RATES, "sub")
     assert (a.issuing_cost_usd, a.context_cost_usd) == (None, None)
 

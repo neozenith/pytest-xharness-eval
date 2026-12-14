@@ -103,6 +103,12 @@ KINDS: dict[str, str] = {
     "kiro/tool_revert": "file_change",
     # Kiro meters each prompt turn in credits here, never tokens (ADR 0078).
     "kiro/usage_summary": "usage",
+    # Running credit totals after each model request, on 3.10.2 (ADR 0090).
+    "kiro/session_metadata/creditSplit": "usage",
+    "kiro/session_metadata/contextUsage": "usage",
+    "kiro/pending_interaction": "lifecycle",
+    "kiro/interaction_resolved": "lifecycle",
+    "kiro/session_event/session_pause": "lifecycle",
     "kiro/session_start": "session_meta",
     "kiro/turn_start": "lifecycle",
     "kiro/turn_end": "lifecycle",

@@ -641,8 +641,8 @@ its log is established in two different ways: derivation for Claude, isolation f
 | Subagent transcripts | `<session-id>/subagents/agent-*.jsonl` beside the log | one more rollout per spawned thread, under the same `CODEX_HOME`; an automatic reviewer's rollout sits there too and is recorded as a `Reviewer`, not a subagent (ADR 0086) | `sub-executions/<subSessionId>.jsonl` beside the log, named by `sub_agent_start` |
 | Caller-chosen id | `--session-id <uuid>` | none | none |
 | Correlation contract | derive the path from the UUID the harness minted | point `CODEX_HOME` at a private directory so exactly one primary rollout can exist | point `KIRO_HOME` at a private directory so exactly one session can exist; auth lives outside it |
-| Cost in output | `total_cost_usd` on stdout, absent from the log | absent everywhere | credits per turn in `usage_summary` (ADR 0078) |
-| Token accounting | per assistant message `usage` block, repeated on every content-block record of that message | one `token_count` event per model call: `last_token_usage` for the call, `total_token_usage` cumulative | none: credits only, one `usage_summary` per prompt turn (ADR 0078) |
+| Cost in output | `total_cost_usd` on stdout, absent from the log | absent everywhere | credits per turn in `usage_summary` (ADR 0078), and per request in `creditSplit` on 3.10.2 (ADR 0090) |
+| Token accounting | per assistant message `usage` block, repeated on every content-block record of that message | one `token_count` event per model call: `last_token_usage` for the call, `total_token_usage` cumulative | none: credits only, one `creditSplit` step per model call, or one `usage_summary` per prompt turn on a log without it (ADR 0090) |
 | Cache-write TTL | `usage.cache_creation.ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens` | no lifetime split: `cache_write_input_tokens` is one total, priced at `cache_write` | not reported |
 
 Two facts were learned from live runs and are encoded in the analysis package's
@@ -1924,7 +1924,7 @@ flowchart LR
 ```
 
 No session log carries a cost in USD. Claude reports `total_cost_usd` on its stdout
-envelope, Codex reports nothing, and Kiro's log meters credits per turn (ADR 0078). The
+envelope, Codex reports nothing, and Kiro's log meters credits (ADR 0078, ADR 0090). The
 plugin therefore prices every run itself
 (`xharness_analysis/derive/pricing.py`), and an unpriced model stops the sweep at collection, before any
 money is spent (ADR 0007). The `--dry-run` option exercises the same check without a CLI.
