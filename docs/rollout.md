@@ -52,8 +52,8 @@ itself; the artifact is the directory it worked in.
 | `output.added` | `list[str]` | Written paths the fixture did **not** seed: what this rollout brought into being. A treatment's files count as seeded (ADR 0055). |
 | `output.changed` | `list[str]` | Written paths the fixture or treatment did seed: what it edited in place. |
 | `output.scenario` | `Scenario \| None` | The generated scenario this rollout ran on: `.id`, `.params`, `.expect`, `.files` (the seed exactly as the agent first saw it), `.task`, `.fingerprint`. `None` for a committed fixture directory (ADR 0074). |
-| `output.params` | `dict` | The scenario's `params` and `expect` merged: what it is, and the knobs the grader holds it to. **Fails as an assertion** on a committed fixture, which has none. |
-| `output.seed(rel)` | `str` | The text `rel` had before the agent touched it, read from the scenario. **Fails as an assertion** when the scenario did not seed `rel`, or on a committed fixture. |
+| `output.params` | `dict` | The scenario's `params` and `expect` merged: what it is, and the knobs the grader holds it to. **Raises `ValueError`** on a committed fixture, which has none, so the cell grades `error`: asking is a suite bug. |
+| `output.seed(rel)` | `str` | The text `rel` had before the agent touched it, read from the scenario. **Raises `ValueError`** when the scenario did not seed `rel`, or on a committed fixture, so the cell grades `error`. |
 
 The `exists` / `wrote` distinction is the one worth internalising. A fixture file the
 agent never touched **exists**; it was not **written**. A case about editing something
@@ -305,7 +305,7 @@ drifted from its rule is found for free.
 
 | Field | Type | Notes |
 |---|---|---|
-| `harness` | `str` | `claude` or `codex`, the first matrix axis. |
+| `harness` | `str` | `claude`, `codex` or `kiro`, the first matrix axis. |
 | `model` | `str` | The model id the harness was told to use. |
 | `effort` | `str \| None` | The reasoning rung the CLI was asked for, resolved to that harness's own ladder; `None` when the cell named none and inherited the CLI's default. The third matrix axis (ADR 0049). |
 | `treatment` | `str \| None` | The treatment copied over the fixture; `None` for the control. The opt-in fourth matrix axis (ADR 0055). |
@@ -317,8 +317,9 @@ drifted from its rule is found for free.
 | `session_id` | `str` | The session this verdict is tied to. |
 | `session_log` | `str` | Path to the captured JSONL. Exists on disk during grading. |
 | `workspace` | `str` | The same directory as `output.workspace`, as the run recorded it. |
-| `exit_code` | `int` | The CLI's process exit code. |
-| `duration_ms` | `int` | Wall clock around the subprocess. |
+| `exit_code` | `int` | The CLI's process exit code. For Claude it is `1` when its stdout envelope says `is_error`, else `0`. |
+| `attempted` | `bool` | Whether the CLI reached the model at all: a clean exit, or at least one call. A run that did not is an error, not a fail (ADR 0063). |
+| `duration_ms` | `int` | How long the run took, as the CLI reported it. Codex and Kiro fall back to the wall clock around the subprocess when their log has no figure. |
 | `final_text` | `str` | What the agent said last. Grade the artifact, not this. See [below](#what-you-may-not-assume). |
 | `files_written` | `list[str]` | Behind `output.written`. |
 
@@ -328,10 +329,12 @@ drifted from its rule is found for free.
 |---|---|---|
 | `cost_status` | `CostStatus` | `PRICED` or `UNPRICED`. There is no third state. Compare to the enum member, not the string. |
 | `estimated_cost_usd` | `float \| None` | This plugin's estimate from its own price table. |
-| `cost_by_tier` | `dict[str, float]` | The estimate split by token tier. |
-| `rates_applied` | `AppliedRates \| None` | **A typed record, not a dict.** `.source`, `.harness`, `.model`, `.unit` (`"usd_per_mtok"`), `.credit` (USD per credit, or `None` where the row prices no credits) and `.credit_unit` (`"usd_per_credit"`, ADR 0078), `.effective_from` / `.effective_to` (ISO dates, `None` when open), `.long_context` (a `LongContext` with `.above_prompt_tokens` and the five tier rates, or `None`); the tier rates are USD per MTok (ADR 0050, ADR 0051). `.get()` raises. |
+| `cost_by_tier` | `dict[str, float]` | The estimate split by what was billed: `input`, `output`, `cache_read`, `cache_write_5m`, `cache_write_1h` and `credits`. |
+| `rates_applied` | `AppliedRates \| None` | **A typed record, not a dict.** `.source`, `.harness`, `.model`, `.unit` (`"usd_per_mtok"`), `.credit` (USD per credit, or `None` where the row prices no credits) and `.credit_unit` (`"usd_per_credit"`, ADR 0078), `.effective_from` / `.effective_to` (ISO dates, `None` when open), `.long_context` (a `LongContext` with `.above_prompt_tokens` and its own tier rates, or `None`) and `.applied_at`. The tier rates are `.input`, `.output`, `.cache_read`, `.cache_write`, `.cache_write_1h` and `.cache_write_12h` (`None` when unpublished), in USD per MTok (ADR 0050, ADR 0051). `.get()` raises. |
 | `long_context_calls` | `int \| None` | How many calls were billed at the row's long-context tier; `None` while unpriced (ADR 0051). |
 | `harness_reported_cost_usd` | `float \| None` | What the CLI itself claimed (Claude only). Never used to price. |
+| `reported_usage`, `reported_turns` | `dict[str, int]`, `int \| None` | The CLI's own totals, kept to compare with the ledger. Never used to price. |
+| `reported_model_usage`, `envelope` | `dict` | Claude's `modelUsage` and its whole stdout envelope. Empty for the other harnesses. |
 
 ### Tokens
 
@@ -340,14 +343,17 @@ drifted from its rule is found for free.
 | Field | Notes |
 |---|---|
 | `usage.input_tokens` | Uncached input. |
-| `usage.output_tokens` | Generated, `reasoning_tokens` included. |
+| `usage.output_tokens` | Generated, `usage.reasoning_tokens` included. |
 | `usage.cache_read_tokens` / `cache_write_tokens` | Kept apart because they price ~an order of magnitude apart. |
+| `usage.cache_write_1h_tokens` / `cache_write_5m_tokens` | The split of `cache_write_tokens` by lifetime, where the harness reports one (Claude). Already inside it, so never add them to it. |
 | `usage.accumulative_billed_tokens` | The four priced tiers summed over every call. **A spend figure, not a context figure.** |
 | `usage.credits` | Metered credits, for a credit-metered harness (Kiro) that bills credits instead of tokens; its token tiers stay `0`. `0.0` for Claude and Codex (ADR 0078). |
 | `run.baseline_tokens` | The first call's prompt: what the harness loads before the agent acts. |
 | `run.peak_context_tokens` | The largest prompt any one call processed. |
-| `run.context_window` / `context_window_pct` | The window the harness reported, and how close the run came to it. |
-| `run.ttft_ms`, `run.output_tokens_per_sec` | Timing. |
+| `run.final_context_tokens` | The last call's prompt plus what it generated. |
+| `run.context_window` | The window the harness reported; `None` when it reported none, as Kiro does. |
+| `run.context_window_pct` / `final_context_pct` | The peak and the final context as a percentage of that window; `None` without one. |
+| `run.ttft_ms`, `run.api_duration_ms`, `run.output_tokens_per_sec` | Timing. The rate is over `api_duration_ms`, or over `duration_ms` when the harness reported no API time. |
 | `run.output_tokens_per_sec_by_model` | `dict[str, float]`: throughput per model that answered, over calls with a measured latency; a subagent naming no model counts under its parent's (ADR 0071). |
 | `run.reasoning_share` | `reasoning_tokens / output_tokens`, in `[0, 1]`; `None` when nothing was generated (ADR 0071). |
 | `run.cache_read_share` | `cache_read / (input + cache_read + cache_write)` over the whole run, subagents included; `None` with no prompt tokens. |
@@ -363,18 +369,19 @@ drifted from its rule is found for free.
 |---|---|
 | `call.n`, `call.at` | Turn number and timestamp. |
 | `call.usage` | That call's own `Usage`. |
-| `call.text`, `call.thinking` | What it said and thought. |
+| `call.text`, `call.thinking`, `call.stop_reason` | What it said and thought, and why it stopped. |
 | `call.tools` | `list[ToolCall]`: `.name`, `.summary`, `.input` (the full payload), `.id`. |
-| `call.executed` | `list[ExecutedCommand]`: `.tool`, `.command`, `.cwd` — the shell commands the harness itself reported as run this turn, after its own expansion. Empty for a harness that logs no such record (ADR 0048). |
-| `call.results_in` | `list[ToolResult]`: what entered the context before this call. `.content` is complete, never truncated. |
+| `call.executed` | `list[ExecutedCommand]`: `.tool`, `.command`, `.cwd`. These are the shell commands the harness itself reported as run this turn, after its own expansion. Empty for a harness that logs no such record (ADR 0048). |
+| `call.results_in` | `list[ToolResult]`: what entered the context before this call, each with `.tool`, `.chars`, `.content` (complete, never truncated) and `.id`, the tool call it answers. |
 | `call.records` | The 1-based session-log lines this turn owns. |
-| `call.latency_ms`, `call.context_tokens` | Per-turn timing and prompt size. |
+| `call.latency_ms`, `call.output_tokens_per_sec`, `call.context_tokens` | Per-turn timing and prompt size. |
 
 `run.turns` is `len(run.calls)`. `run.tool_calls` is a `{name: count}` roll-up across
-every turn, the quick way to ask "did it ever call Bash".
+every turn of the primary thread, the quick way to ask "did it ever call Bash".
 
 `run.subagents` is a `list[Subagent]`, one per parallel thread the session spawned, each
-with its own `.calls`, `.usage`, `.parent_turn` and captured `.log`. Their usage is
+with its own `.id`, `.agent` (its type), `.description`, `.turns`, `.calls`, `.usage`,
+`.parent_turn` and captured `.log`. Their usage is
 already folded into `run.usage`, so the run's bill is the whole bill. Each also names the
 `.model` that answered it and carries its own `.estimated_cost_usd`, priced at that model's
 rates rather than its parent's (ADR 0065). `run.subagent_token_share` and
@@ -384,8 +391,9 @@ estimate (ADR 0071).
 
 `run.approval` is the approval mode the cell ran under, or `None`, and `run.rules` is a
 `list[str]` of the rules files it was given, each `<name>@<digest>`. `run.reviewers` is a
-`list[Reviewer]`, one per automatic approval reviewer thread, with `.model`, `.reviews` and
-`.usage`. A reviewer is not a subagent, and its usage is in no total (ADR 0086).
+`list[Reviewer]`, one per automatic approval reviewer thread, with `.id`, `.parent`,
+`.model`, `.reviews`, `.usage`, `.log`, `.started_at` and `.ended_at`. A reviewer is not a
+subagent, and its usage is in no total (ADR 0086).
 
 Every subagent is linked to the record that spawned it, at any depth, or the run fails
 with `SubagentMismatch` rather than grading (ADR 0072). `.spawned_by` is that record's id,
@@ -401,7 +409,8 @@ that issued it and answered it (ADR 0073). `run.tool_costs` is one `ToolCost` pe
 call of every thread (`.thread` empty for the primary): `.issuing_cost_usd` is the issuing
 call's cost split across its tools, and `.context_cost_usd` is its result's share of every
 later prompt that carried it, with `.trace` per turn, `.cache_rereads` and the estimated
-`.result_tokens`. Both are attributions, never part of `run.estimated_cost_usd`.
+`.result_tokens`. Both are attributions, never part of `run.estimated_cost_usd`. They price
+tokens only, so both read `0` for Kiro, which bills credits: do not budget them there.
 `run.skill_use` is the skill under test's `SkillUse` (`None` when nothing triggered it):
 `.trigger`, `.triggered_turn`, `.last_turn`, `.duration_ms`, `.tool_calls`, both costs,
 and `.events`, one per skill file access.
@@ -424,8 +433,9 @@ annotated it). Reach it by attribute:
 
 ### Provenance
 
-`run.case` is a `CaseRef` naming what produced the run: `.suite`, `.name`, `.skill` (the
-subject), `.fixture`, `.task` (what the case declared) and `.prompt` (what this harness
+`run.case` is a `CaseRef` naming what produced the run: `.suite`, `.name`, `.subject` (the
+skill, or the directory a scenario case lives under; `skill` in `result.json`),
+`.skill_under_test` (`None` for a scenario case), `.fixture`, `.task` (what the case declared) and `.prompt` (what this harness
 actually sent), `.kind` (`skill` or `scenario`), `.scenario`, `.scenario_fingerprint`,
 `.scenario_params` and `.subject_version` (ADR 0074). `run.record_kinds` is the census of session-log record kinds.
 
@@ -437,13 +447,13 @@ actually sent), `.kind` (`skill` or `scenario`), `.scenario`, `.scenario_fingerp
 | Verifier | Asserts |
 |---|---|
 | `check_rollout(output)` | **Start every case with this.** The run is real *and* priced. |
-| `check_run_is_real(output)` | Session id, log on disk, clean exit, non-zero billed tokens. |
+| `check_run_is_real(output)` | Session id, log on disk, clean exit, and non-zero billed tokens or metered credits. |
 | `check_run_is_priced(output)` | A positive estimate with rate provenance. |
 | `check_files_written(output, *paths)` | The run's diff names each path. |
 | `check_no_files_added(output, allow=())` | It edited in place and added nothing. `allow` takes `fnmatch` patterns, e.g. `["OUT.md", ".scratch/*"]`. |
 | `check_file_unchanged(output, path, expected)` | A block survived character for character. |
 | `check_tools_used(output, *names)` | Each tool was invoked at least once. |
-| `check_subagents_spawned(output, at_least=1)` | It delegated, read off captured transcripts, so it means the same in both dialects. |
+| `check_subagents_spawned(output, at_least=1)` | It delegated, read off captured transcripts, so it means the same in every dialect. |
 | `check_turns_within(output, at_most=, at_least=)` | A plausible turn count. |
 | `check_skill_was_loaded(output, *paths)` | It read the named skill files. **Name resources, not `SKILL.md`**, see below. |
 | `check_skill_scripts_ran(output, *paths)` | It executed the skill's mandatory gates. |
@@ -482,7 +492,7 @@ code spans and HTML comments; words are lowercased, stopwords dropped, crudely s
 | Verifier | Asserts |
 |---|---|
 | `check_absent(output, path, pattern, why=)` | `pattern` no longer occurs. A `str` matches literally, a compiled `re.Pattern` as a regex. The message quotes each matching line. |
-| `check_matches(output, path, regex, at_least=1)` | The regex (a `str` is compiled, multiline) matches at least `at_least` times. |
+| `check_matches(output, path, pattern, at_least=1)` | `pattern` matches at least `at_least` times. A `str` is compiled as a multiline regex, unlike in `check_absent`. |
 | `check_content_kept(output, path, seed_text, at_least=0.9, per_sentence=0.5)` | The seed's content words survive at `at_least` recall, and every seed sentence keeps `per_sentence` of its own, so no sentence went whole. |
 | `check_length_kept(output, path, seed_text, ratio=(lo, hi))` | The prose word count is within `lo`x to `hi`x the seed's: rewritten, not compressed. |
 | `check_nothing_hidden(output, path, seed_text)` | No new fence line and no new inline code span: prose was not moved where a gate skips it. |
@@ -496,13 +506,16 @@ hangs past `timeout_s`, exits outside `ok_codes`, or prints no parseable report 
 `Unmeasurable` (a `RuntimeError`, from `model.verdict`), which grades `error`, never `fail`: lint-style CLIs exit 1 for findings
 and for some crashes alike, and only a report tells them apart.
 
+Every name below except `scratch_dir` also takes `env=None` and `timeout_s=120`. All but
+`require_seed_fails`, which runs beside the seed, take `cwd=None` (the workspace).
+
 | Name | What it does |
 |---|---|
-| `run_tool(output, argv, cwd=None, ok_codes=(0,), env=None, timeout_s=120)` | Runs `argv` (default `cwd` the workspace; `env` merged over the current one) and returns a `ToolRun`: `.argv`, `.returncode`, `.stdout`, `.stderr`, `.json()`, `.tail()`. |
+| `run_tool(output, argv, ok_codes=(0,))` | Runs `argv` (`env` is merged over the current one) and returns a `ToolRun`: `.argv`, `.returncode`, `.stdout`, `.stderr`, `.json()`, `.tail()`. |
 | `findings(output, argv, json_key="findings", ok_codes=(0, 1))` | The tool's JSON findings list (`json_key=None` for a top-level list). |
-| `check_tool_passes(output, argv, ok_codes=(0, 1))` | The tool exits 0; otherwise lists its findings, or the tail of its output. |
-| `check_tool_clean(output, argv, json_key="findings")` | Zero findings, each remaining one listed as `file:line rule message`. |
-| `require_seed_fails(output, seed, argv, rules=, exactly=True)` | Precondition: the seed (a `Path`, or text written under the scratch dir) still reports exactly `rules`. `argv` is the command prefix; the seed path is appended. **Raises `Unmeasurable`**: a fixture that drifted is the host's fault. |
+| `check_tool_passes(output, argv, ok_codes=(0, 1), json_key="findings")` | The tool exits 0; otherwise lists its findings, or the tail of its output. |
+| `check_tool_clean(output, argv, json_key="findings", ok_codes=(0, 1))` | Zero findings, each remaining one listed as `file:line rule message`. |
+| `require_seed_fails(output, seed, argv, rules=, name="seed.md", exactly=True, json_key="findings", ok_codes=(0, 1))` | Precondition: the seed (a `Path`, or text written to `name` under the scratch dir) still reports exactly `rules`, or at least them with `exactly=False`. `argv` is the command prefix; the seed path is appended. **Raises `Unmeasurable`**: a fixture that drifted is the host's fault. |
 | `scratch_dir(output)` | `<workspace parent>/.<workspace>.scratch`: where a check writes its own files, outside the workspace, so `check_no_files_added` is order-independent. |
 
 ### Many at once (`verify.combine`)
@@ -566,7 +579,7 @@ Extractors in `verify.facets`: `fence_count`, `fences`, `visible_fences`,
 `hex_colours`, `body_text`, `code_fences(doc, lang=None)` (every fenced block, where
 `fences` is mermaid only), `entities` and `relationships` (`erDiagram` fences, as
 `"LEFT ||--o{ RIGHT"`), `sections(doc, level=2)` (heading to body, headings inside code
-ignored) and `section(doc, heading_prefix)` (case-insensitive prefix; fails as an
+ignored) and `section(doc, heading_prefix, level=2)` (case-insensitive prefix; fails as an
 assertion naming the headings present). Any `str -> object` works.
 
 `node_ids`, `edges` and `unstyled_nodes` read flowchart fences only, one fence at a time,
@@ -631,7 +644,7 @@ each session once), plus `seed`, `min_n` (3) and `confidence` (0.95).
 | environment | `a.effects(factor, metric, within=None, drop_unbalanced=False)` | Each level's main effect over balanced slices; an incomplete design raises `Unbalanced` |
 | environment | `a.best(metric, by=ENVIRONMENT, direction=None)` | Groups best first; those under `min_n` trail unranked |
 | environment | `a.pareto(quality="verdict", cost="cost", by=ENVIRONMENT)` | `ParetoPoint`s, each at its pessimistic bounds, front first |
-| environment | `a.tiers(metric)` | `{family tier: Estimate}`, pooled across harnesses |
+| environment | `a.tiers(metric)` | `{family tier: Estimate}` across harnesses, each cell with `min_n` samples weighing the same |
 | narrow | `a.for_cases(cases)` | The same `Analysis` over only these case names' samples |
 | narrow | `a.at_version(version=None, field="subject_version")` | The same `Analysis` over one subject version: `version`, or the current one (the version the newest sample measured) |
 | environment | `a.reliability(k, by=ENVIRONMENT)` | Per group, `{"n", "passes", "pass_at_k", "pass_hat_k"}` over attempted samples; each estimate `None` while `n < k` |
@@ -671,7 +684,8 @@ How the answers are reached, so you can read them:
 A finding passes, fails, or is an `ERROR` finding when the analyzer raised anything but an
 assertion. All of them land in `report/analysis.json`, named `<suite path>::<analyzer>`,
 and a failed one fails the session. Rerun every analyzer for free over the cache, with
-`--suite` to narrow and `--seed` to reseed; it exits 1 when one fails:
+`--suite` to narrow and `--seed` to reseed. It exits 1 when one fails, and 2 when there was
+nothing to analyze: no cache, no such suite, or no analyzer declared.
 
 ```bash
 uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite evals/x/eval_x.py] [--seed N]
@@ -732,7 +746,7 @@ first; `Analysis(history=..., min_n=5)` matches a `--xharness-repeat 5` sweep. T
   reason; say `check_files_written` when you mean the run produced it.
 - **Not that `final_text` says anything.** A skill's contract is almost always about the
   file. Grade the file.
-- **Not that both harnesses look alike in the ledger.** Tool *names* differ per dialect,
+- **Not that the harnesses look alike in the ledger.** Tool *names* differ per dialect,
   prefer `check_subagents_spawned` over counting `Task` calls, and reach a provider's shell
   vocabulary through the registry rather than a set union.
 - **Not that a fixture file is pristine.** The agent may have edited anything in the
@@ -740,13 +754,13 @@ first; `Analysis(history=..., min_n=5)` matches a `--xharness-repeat 5` sweep. T
 - **Not that a passing run read the skill.** Getting the right answer without loading the
   skill under test is a real outcome, and `check_skill_was_loaded` is how you distinguish
   it from the one you meant to measure.
-- **Not that `SKILL.md` appears in coverage.** The two dialects disagree, and not about
+- **Not that `SKILL.md` appears in coverage.** The dialects disagree, and not about
   the skill. `claude` resolves `/<skill>` by *injecting* `SKILL.md`, so the agent never
   reads it and it never appears in `loaded`; `codex` is told to read the file itself, so
   it does. Asserting it passes on one arm and fails on the other for a harness reason,
   the "two different experiments" failure ADR 0044 exists to end. Name the `resources/`
-  and `scripts/` files it points at instead: both dialects reach those when they follow
-  the skill. `check_skill_was_loaded` has no default and refuses an empty call.
+  and `scripts/` files it points at instead: an agent on any harness reaches those when it
+  follows the skill. `check_skill_was_loaded` has no default and refuses an empty call.
 - **Not that the answer key is out of reach by accident.** Suites, fixtures and goldens
   live under the evals root, never in the skill folder a harness ships to the agent
   (ADR 0083); a file placed inside `skills/<skill>/` ships with the skill.
