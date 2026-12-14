@@ -8,7 +8,7 @@ one as ``@evalcase(fixture=...)`` and every scenario it yields becomes a cell:
 * :class:`Generated` -- ``count`` scenarios, each built from a seeded :class:`Draw`, for a
   parameter space too wide to enumerate.
 * :class:`Promoted` -- every failure a sweep found and ``python -m
-  pytest_xharness_eval.promote`` froze into ``evals/fixtures/``: the regression suite.
+  pytest_xharness_eval.promote`` froze into ``evals/<skill>/fixtures/``: the regression suite.
 * :class:`Adversarial` -- mutants of a seed generator's scenarios, spent where the subject
   already breaks, screened by a free oracle before any of them costs a run.
 
@@ -113,7 +113,7 @@ class Generated:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Promoted:
-    """Every fixture under ``evals/fixtures/`` that was promoted from a generator named ``source``.
+    """Every fixture under ``evals/<skill>/fixtures/`` that was promoted from a generator named ``source``.
 
     A promoted fixture is a directory of frozen bytes with a ``<dir>.provenance.json`` beside
     it naming the generator, the parameters and the fingerprint. ``source=None`` takes every

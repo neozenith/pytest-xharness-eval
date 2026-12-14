@@ -185,7 +185,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         type="linelist",
         default=[],
         help=(
-            "project treatments: names under each suite's evals/treatments/, one per line, swept beside "
+            "project treatments: names under evals/<skill>/treatments/, one per line, swept beside "
             "the untreated control; a case's treatments= overrides it (ADR 0055)"
         ),
     )
@@ -194,19 +194,26 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         dest="xharness_report_design_tokens",
         default=None,
         metavar="FILE",
-        help="design tokens JSON that themes captured/report.html (overrides the ini key)",
+        help="design tokens JSON that themes .xharness_eval_cache/report/report.html (overrides the ini key)",
     )
     g.addoption(
         "--xharness-report-inline",
         dest="xharness_report_inline",
         action="store_true",
         default=False,
-        help="write captured/report.html with every result, log and the tokens embedded (opens over file://)",
+        help="write .xharness_eval_cache/report/report.html with every result, log and the tokens embedded (opens over file://)",
     )
     parser.addini(
-        INI_REPORT_TOKENS, default="", help="design tokens JSON for captured/report.html, relative to rootdir"
+        INI_REPORT_TOKENS,
+        default="",
+        help="design tokens JSON for .xharness_eval_cache/report/report.html, relative to rootdir",
     )
-    parser.addini(INI_REPORT_INLINE, type="bool", default=False, help="embed all data into captured/report.html")
+    parser.addini(
+        INI_REPORT_INLINE,
+        type="bool",
+        default=False,
+        help="embed all data into .xharness_eval_cache/report/report.html",
+    )
     parser.addini(
         INI_TIMEOUT,
         default="",

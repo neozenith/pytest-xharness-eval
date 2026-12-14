@@ -1183,8 +1183,10 @@ erDiagram
     class AnalysisReport,Finding,Comparison,Estimate analyze
 ```
 
-Every emitted format is a type in `emit/` with `to_dict` and `write` on it, so a reader
-(and `report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037, ADR 0040).
+Every emitted format is a type in `emit/` with `to_dict` on it, so a reader (and
+`report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037, ADR 0040).
+A type that is a whole file also has `write`; `IndexRow`, `CellSamples` and
+`ImportantMetrics` are parts of `index.json`, so they have none.
 `CellMetrics` is the per-session record (`history.json`); `history.jsonl` is every one of
 them sorted by `at`; `index.json` carries one `IndexRow` per captured session and, under
 `important_metrics`, the per-cell samples (ADR 0071); `analysis.json` is one
@@ -2146,7 +2148,7 @@ the module listed; the package root re-exports the case decorator and the record
 | `python -m pytest_xharness_eval.promote <source> <suite dir> [--name]` | `promote.py` | freeze a scenario into `evals/<skill>/fixtures/` with provenance |
 | `python -m pytest_xharness_eval.analysis <cache> [--suite] [--seed]` | `analysis.py` | re-run every suite's analyzers over the cache, free; writes `report/analysis.json`, exits 1 on a failed finding and 2 when there was nothing to analyze |
 | Options (`--xharness-repeat`, `--dry-run`, narrowing) and `xharness_*` ini keys | `plugin/options.py` | the option tables in [README.md](README.md) |
-| The emitted documents | `emit/` | one type per file, `to_dict` and `write`; `report-ui/src/lib/types.ts` mirrors them |
+| The emitted documents | `emit/` | one type per format, each with `to_dict`, and `write` when it is a whole file; `report-ui/src/lib/types.ts` mirrors them |
 
 ## Paths come from the rootdir, not from the package
 

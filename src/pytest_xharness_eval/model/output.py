@@ -146,7 +146,7 @@ class CaseOutput:
             content = self.scenario.files[rel]
             return content.decode("utf-8") if isinstance(content, bytes) else content
         raise ValueError(
-            "the seed text of a committed fixture is read from evals/fixtures/ by the suite itself; "
+            "the seed text of a committed fixture is read from evals/<skill>/fixtures/ by the suite itself; "
             "output.seed() answers only for a generated scenario"
         )
 

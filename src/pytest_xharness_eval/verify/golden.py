@@ -2,7 +2,7 @@
 
 Between "the output contains the word" and "the output equals this file" there is one
 honest position, and this module is it. A golden is a real, complete, correct artifact
-committed at ``evals/goldens/<name>/<path>`` -- mirroring ``evals/fixtures/<name>/<path>``,
+committed at ``evals/<skill>/goldens/<name>/<path>`` -- mirroring ``evals/<skill>/fixtures/<name>/<path>``,
 so the pairing between a seed and its known-good answer is the directory layout and not a
 convention anyone has to remember. A :class:`GoldenCase` is that artifact plus the list of
 facets to compare and, per facet, how much variation is still correct.
@@ -137,7 +137,7 @@ class GoldenCase:
     images of each other.
     """
 
-    #: The golden artifact on disk: ``evals/goldens/<name>/<path>``.
+    #: The golden artifact on disk: ``evals/<skill>/goldens/<name>/<path>``.
     golden: Path
     #: The candidate's path, relative to the rollout's workspace.
     path: str

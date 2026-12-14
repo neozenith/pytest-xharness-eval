@@ -158,14 +158,14 @@ in `emit/metrics.py`.
   it, push the paid call down into its own method until the pragma fits it exactly, and
   test the rest (ADR 0040) -- `plugin/cell.py` is the worked example.
 - Never author a serialised document as a literal inside a pytest hook or a CLI entry
-  point. Every emitted format is a type in `emit/` with `to_dict`/`write` on it, so a
-  reader (and `report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037,
-  ADR 0040).
+  point. Every emitted format is a type in `emit/` with `to_dict` on it, and `write` too
+  when it is a whole file rather than a part of one (`IndexRow`), so a reader (and
+  `report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037, ADR 0040).
 - Never spell a word from a shared vocabulary as a literal. A vocabulary two layers use
   is a `StrEnum` in `model/`, where every layer above may import it; its `.value` is what
   reaches a record that crosses execnet (ADR 0041).
 - Never re-export an internal from `plugin/__init__.py`. It binds the eight hooks pluggy
-  discovers plus the four compatibility names, and a test pins that set; everything else
+  discovers plus the five compatibility names, and a test pins that set; everything else
   stays addressable at `plugin.<module>.<name>` (ADR 0041).
 - Never make a cell pass without a real session log. A missing log, a mismatched
   session id, or zero tokens is a failure, not a skip.
