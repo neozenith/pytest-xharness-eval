@@ -66,8 +66,17 @@ Design questions are usually already answered. Check
 [docs/adrs/index.md](docs/adrs/index.md) before opening one, and record a new binding
 decision as a new record rather than editing an accepted one.
 
-Records are authored as `docs/adrs/NNNN-slug.yml`; every `.md` beside them is generated
-by `make adrs` (ADR 0047). Edit the YAML.
+Each record is one markdown file, `docs/adrs/NNNN-slug.md`, copied from
+[docs/adrs/TEMPLATE.md](docs/adrs/TEMPLATE.md) with a row added to the index (ADR 0088).
+A new record starts as proposed, and only the maintainer accepts it.
+Run `make adrs-check` and `make adrs-prose` after a change; CI runs both.
+
+## Keep each pull request reviewable
+
+- Aim for under 1000 changed lines and under 20 changed files per pull request.
+- When planned work would exceed either limit, split it into a parent issue with sub-issues.
+- When a branch grows past either limit, ask whether to split or continue; continuing is the maintainer's call.
+- Deliver the sub-issues one pull request at a time, each passing the full gate on its own.
 
 ## Naming
 

@@ -92,30 +92,23 @@ prices-check: .venv/deps
 	uv run .github/scripts/curate_prices.py --check $(ARGS)
 
 ######################################################################
-# DECISION RECORDS (ADR 0047)
-# Records are authored as docs/adrs/NNNN-slug.yml; every .md, index.md,
-# graph.md and graph.json beside them is generated. Edit the YAML.
+# DECISION RECORDS (ADR 0088, ADR 0089)
+# Records are authored as docs/adrs/NNNN-slug.md, one file per decision.
 ######################################################################
-adrs:
-	uv run --no-project --with PyYAML --with Jinja2 --with jsonschema \
-		docs/adrs/okf_render.py docs/adrs --author "human:neozenith"
 
-# CI gate: a hand-edited generated file, or a record that was changed without a
-# rebuild, shows up as a dirty tree here rather than as drift nobody noticed.
-adrs-check: adrs
-	@git diff --quiet -- docs/adrs || { \
-		echo "docs/adrs is stale or hand-edited; run 'make adrs' and commit the result"; \
-		git --no-pager diff --stat -- docs/adrs; exit 1; }
-	@echo "docs/adrs: generated files match their records"
+# CI gate (ADR 0088): the adr skill's structural validator, pinned to the commit of
+# jpeakai/skills release essentials/v0.33.1. It exits non-zero on an error; a warning asks
+# the maintainer to decide.
+ADR_VALIDATE := https://raw.githubusercontent.com/jpeakai/skills/a03f73222c6a601b58f72cf9010d9253e1a15194/plugins/jpai-essentials/skills/adr/scripts/adr_validate.py
+adrs-check:
+	uv run --no-project $(ADR_VALIDATE) . --surface docs/adrs --fields code,where,finding
 
-# CI gate (ADR 0085): every generated record passes remark-lint-slopstopper. The tool is
-# pinned to an exact version, and the markdown is regenerated first, so the check always
-# reads what the .yml records produce: a finding is fixed in the record's .yml, never in
-# the .md. The four disabled rules failed on adoption; issue #33 fixes them and drops the flags.
+# CI gate (ADR 0089): every record passes remark-lint-slopstopper, pinned to an exact version.
+# The four disabled rules failed on adoption; issue #33 fixes them and drops the flags.
 SLOPSTOPPER := @jpeakai/remark-lint-slopstopper@0.4.0
 ADRS_DEFERRED_RULES := sentence-one-per-line paragraph-sentence-budget-exceeded list-comma-code-run list-comma-plain-run
-adrs-prose: adrs
-	bunx $(SLOPSTOPPER) $(foreach r,$(ADRS_DEFERRED_RULES),--disable-rule $(r)) docs/adrs/*.md
+adrs-prose:
+	bunx $(SLOPSTOPPER) $(foreach r,$(ADRS_DEFERRED_RULES),--disable-rule $(r)) docs/adrs/*.md docs/adrs/superseded/*.md
 
 ######################################################################
 # BUILD AND PUBLISHING
@@ -149,4 +142,4 @@ clean:
 	$(MAKE) -C packages/xharness-analysis clean
 	$(MAKE) -C report-ui clean
 
-.PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs adrs-check adrs-prose
+.PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs-check adrs-prose

@@ -36,6 +36,19 @@ Write the problem and acceptance criteria in a body file. Create the issue with 
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue create --repo neozenith/pytest-xharness-eval --title "[feat] {title}" --label enhancement --assignee neozenith --body-file {body-file}
 ```
 
+### Phases
+
+GitHub milestones group issues into phases. Give every new issue a milestone; ask when the phase is unclear.
+
+| Milestone | Holds |
+|-----------|-------|
+| `Phase 1: Major refactor` | The report UI rewrite, the ADR migration, prose gates, documentation and examples |
+| `Phase 2: Advanced enhancements` | Larger new capabilities, started after phase 1 closes |
+
+```sh
+GH_TOKEN="$(gh auth token --user neozenith)" gh issue edit {issue} --repo neozenith/pytest-xharness-eval --milestone "{milestone}"
+```
+
 ## Deduplication
 
 Search open and closed issues before creating one. Broaden the search if the first keywords miss related work.
@@ -64,11 +77,40 @@ Check transitive blockers before adding a link. Ask about dependencies when crea
 
 ```sh
 GH_TOKEN="$(gh auth token --user neozenith)" gh issue edit {issue} --repo neozenith/pytest-xharness-eval --add-blocked-by {blocker}
-GH_TOKEN="$(gh auth token --user neozenith)" gh issue list --repo neozenith/pytest-xharness-eval --state all --json number,title,state,labels,blockedBy,blocking,reactionGroups,comments --limit 200
+GH_TOKEN="$(gh auth token --user neozenith)" gh issue list --repo neozenith/pytest-xharness-eval --state all --json number,title,state,labels,milestone,parent,blockedBy,blocking,reactionGroups,comments --limit 200
 ```
 
-An issue is ready when every blocker is closed. Retrieve missing linked issues and increase the limit if the listing reaches it.
+An issue is ready when every blocker is closed and it belongs to the earliest open phase.
+Retrieve missing linked issues and increase the limit if the listing reaches it.
 Choose ready issues in dependency order. Break ties by most open issues unblocked, bug before feature, highest demand, then lowest issue number.
+
+### Pull request size
+
+The limits are in [CONTRIBUTING.md](CONTRIBUTING.md#keep-each-pull-request-reviewable).
+When a plan exceeds one, propose sub-issues under the issue, each small enough for one pull request, and ask once before filing them.
+When a branch grows past one, ask once whether to split or continue. Continuing is the maintainer's call for that branch.
+
+File each sub-issue as [Backlog](#backlog) describes, adding its parent and blockers:
+
+```sh
+GH_TOKEN="$(gh auth token --user neozenith)" gh issue create --repo neozenith/pytest-xharness-eval --title "[feat] {title}" --label enhancement --assignee neozenith --body-file {body-file} --parent {parent} --blocked-by {blocker}
+```
+
+A parent closes when its last sub-issue closes.
+
+## Where the Work Happens
+
+The maintainer chooses. An agent never picks worktrees on its own.
+
+| The maintainer's request | Work happens |
+|--------------------------|--------------|
+| Says nothing about where | One issue at a time, in the current working directory |
+| Says "one by one" or "one at a time" | One issue at a time, in the current working directory |
+| Says "working dir" | In the current working directory |
+| Says "worktree" or "worktrees" | In a git worktree per issue, beside the main checkout |
+
+- **Worktrees suit small, well-scoped tasks:** several can run in parallel when each is easy to review.
+- **The working directory suits complex or critical work:** one issue at a time keeps the maintainer steering.
 
 ## Works In Progress (WIP)
 
@@ -88,11 +130,17 @@ Use `XHE` as the issue key prefix and four descriptive words, kebab-cased in pat
 |------|-----|---------|
 | Branch | `fix/XHE-{number}-{description}` | `feat/XHE-{number}-{description}` |
 | PR title | `[bug] XHE-{number} {description}` | `[feat] XHE-{number} {description}` |
-| Worktree | `../XHE-{number}-{description}` | `../XHE-{number}-{description}` |
+| Worktree, when asked for | `../XHE-{number}-{description}` | `../XHE-{number}-{description}` |
 
-The PR body contains `Closes #{number}`. Prefer a sibling worktree based on fresh `origin/main`.
+The PR body contains `Closes #{number}`. Base every branch on fresh `origin/main`.
 Match older work through PR closing references, body links, and branch names without renaming it.
 When no open PR or active development branch remains, report ready backlog issues in dependency order and what each unblocks.
+
+### Decisions in a pull request
+
+A pull request that makes a binding decision adds its record to [docs/adrs/](docs/adrs/index.md) as `proposed`.
+Name each proposed record in the PR body, and ask the maintainer to read and accept or amend it before merge.
+Once the maintainer accepts it, set its status and date, then mark and move any record it supersedes in the same pull request.
 
 ## Completed Work
 

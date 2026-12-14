@@ -1,9 +1,9 @@
 # AGENTS.md: operating instructions for pytest-xharness-eval
 
-This repository is a pytest plugin that drives paid agent CLIs. Read this file, then
-check [docs/adrs/index.md](docs/adrs/index.md) before asking a design question:
-most of them are already decided, and a new binding decision is recorded there as a
-new ADR, never as a rewrite of an old one.
+This repository is a pytest plugin that drives paid agent CLIs. Read this file first.
+Check existing decisions before asking a design question: most are already settled in [docs/adrs/index.md](docs/adrs/index.md).
+A new binding decision is recorded there as a new ADR, never as a rewrite of an old one.
+Write it as `proposed`; only the maintainer accepts a record.
 
 How this repository organises its documentation, where a doc belongs, how an ADR is
 authored, what each file's charter is, is [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
@@ -21,7 +21,7 @@ Run everything from the repository root.
 | Lint and type-check (`ruff`, `isort`, `mypy --strict`) | `make check` | free |
 | Run the plugin's and the analysis package's tests, each with its own coverage gate (first runs `make prices-sync`, which curates a price snapshot only when `models.toml` lists an unpriced model, and otherwise exits offline) | `make test` | free |
 | Build a wheel | `make build` | free |
-| Check the decision records: generated markdown matches its `.yml`, and every record passes the pinned `remark-lint-slopstopper` (fix findings in the `.yml`, ADR 0085) | `make adrs-check`, `make adrs-prose` | free |
+| Check the decision records: the surface passes the pinned ADR Validate, and every record passes the pinned `remark-lint-slopstopper` (ADR 0088, ADR 0089) | `make adrs-check`, `make adrs-prose` | free |
 | Curate a new dated price record from LiteLLM's feed (first-party rows of the watched families; writes only on a change; `ARGS="--dry-run"` stages under `tmp/curate-prices/`; stops on a release `models.toml` has not decided, naming it, ADR 0067) | `make prices` | free |
 | Detect whether a pricing PR is needed, without staging or writing records; an undecided release asks for a catalogue decision (ADR 0070) | `make prices-check` | free |
 | Work on the report page (`report-ui/`, ADR 0028, ADR 0031) | `make ui-dev CAPTURED=<project>/.xharness_eval_cache`, then `make ui-check`, `make ui-test`, `make ui-ct` (Playwright Component Testing: each component mounted alone in Chromium from `report-ui/ct/fixtures.ts`, no capture needed), `make ui-e2e CAPTURED=… TIER=small|medium|large` (Playwright permutation sweep; `small` is the inner loop, `large` the full matrix), `make ui-smoke CAPTURED=…`, and `make ui-promote` to ship the build (CI fails if the asset is stale) | free |
@@ -222,8 +222,7 @@ in `emit/metrics.py`.
   ruff `TID251` rule fails the build on the rest (ADR 0039).
 - Never change an accepted ADR's argument. Write a new one that supersedes it and update the
   index. Its shape may change to pass `make adrs-prose` (reflow, split a sentence, replace an
-  em-dash, promote a disguised list), with every claim unchanged, and always in the `.yml`,
-  never the generated `.md` (ADR 0054, ADR 0085).
+  em-dash, promote a disguised list), with every claim unchanged (ADR 0089).
 
 ## Vocabulary
 
@@ -247,8 +246,8 @@ the code, add it to the glossary in the same change.
 | A `RunResult` field, a `CaseOutput` accessor, or a bundled verifier | `docs/rollout.md` -- it is the published grader surface, so a field a suite may assert on and cannot find there does not exist |
 | The default matrix, or `xharness_analysis/derive/prices/models.toml` | `README.md`'s catalogue table (never a quickstart output listing: the header test in `tests/test_plugin.py` pins the counts, and a README copy only drifts), `GLOSSARY.md`'s family tier row, `tests/test_plugin.py`'s `DEFAULT_CELLS`, and a price row for every catalogued model (`make test` curates one; `tests/model/test_catalogue.py` fails the build without one) |
 | A harness's `efforts` ladder, or a word in `model/effort.py` | `README.md`'s alias table, `GLOSSARY.md`, `ARCHITECTURE.md`'s isolation-levers table, and `tests/model/test_effort.py` -- the ladder is ordered, so adding a rung moves what `mid` resolves to |
-| A decision recorded in an ADR | Write a new ADR that supersedes it; do not change the old one's argument (shape-only prose fixes to its `.yml` are allowed, ADR 0054) |
-| Any ADR `.yml`, or `docs/adrs/templates/` | `make adrs`, then `make adrs-check` and `make adrs-prose` (both run in CI) |
+| A decision recorded in an ADR | Write a new ADR that supersedes it; do not change the old one's argument (shape-only prose fixes are allowed, ADR 0089) |
+| Any ADR in `docs/adrs/` | Its row in `docs/adrs/index.md`, then `make adrs-check` and `make adrs-prose` (both run in CI) |
 | `IMPORTANT_METRICS` in `model/metrics.py` | `XHARNESS_UPDATE_GOLDEN=1 uv run pytest tests/model/test_metrics.py` (rewrites the page's fixture `report-ui/src/__tests__/important-metrics.json`; then `report-ui/node_modules/.bin/prettier --write` it, or the `report-ui` CI job's format check fails), the aggregation tables in `assets/XHARNESS-REPORT-GLOSSARY.md`, and `GLOSSARY.md`'s Important Metrics row |
 | A key `emit/index.py` or `emit/metrics.py` writes | `report-ui/src/lib/types.ts`, the glossary's metric table, the frozen key lists in `tests/emit/test_metrics.py` and `tests/emit/test_index.py`, and the `SessionTable` column definitions if it is shown |
 | `report-ui/src/` | `make ui-check`, `make ui-test`, `make ui-ct` (and the component's `report-ui/ct/<Component>.spec.tsx`); a `TIER=small` sweep while iterating, `TIER=medium` before shipping, `large` when the change ripples wide |
