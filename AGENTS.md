@@ -1,15 +1,27 @@
 # AGENTS.md: operating instructions for pytest-xharness-eval
 
-This repository is a pytest plugin that drives paid agent CLIs. Read this file first.
+This repository is a pytest plugin that drives paid agent CLIs.
+Read this file first.
 Check existing decisions before asking a design question: most are already settled in [docs/adrs/README.md](docs/adrs/README.md).
 A new binding decision is recorded there as a new ADR, never as a rewrite of an old one.
 Write it as `proposed`; only the maintainer accepts a record.
 
-How this repository organises its documentation, where a doc belongs, how an ADR is
-authored, what each file's charter is, is [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
+[docs/CONVENTIONS.md](docs/CONVENTIONS.md) says how this repository organises its documentation:
+
+- where a doc belongs
+- how an ADR is authored
+- what each file's charter is
+
 Consult it before creating, moving or renaming any document.
 
-Follow [TICKETING.md](TICKETING.md) for GitHub identity, issues, branches, PRs, worktrees and cleanup.
+Follow [TICKETING.md](TICKETING.md) for:
+
+- GitHub identity
+- issues
+- branches
+- PRs
+- worktrees
+- cleanup
 
 ## Commands
 
@@ -22,7 +34,7 @@ Run everything from the repository root.
 | Run the plugin's and the analysis package's tests, each with its own coverage gate (first runs `make prices-sync`, which curates a price snapshot only when `models.toml` lists an unpriced model, and otherwise exits offline) | `make test` | free |
 | Build a wheel | `make build` | free |
 | Check the decision records: the surface passes the pinned ADR Validate, and every record passes the pinned `remark-lint-slopstopper` (ADR 0088, ADR 0089) | `make adrs-check`, `make adrs-prose` | free |
-| Check `TICKETING.md` with the same pinned `remark-lint-slopstopper` | `make ticketing-prose` | free |
+| Check `AGENTS.md` and `TICKETING.md` with the same pinned `remark-lint-slopstopper` | `make guides-prose` | free |
 | Check the glossary's Mermaid term map for contrast in both themes and for complexity | `make glossary-diagram` | free |
 | Curate a new dated price record from LiteLLM's feed (first-party rows of the watched families; writes only on a change; `ARGS="--dry-run"` stages under `tmp/curate-prices/`; stops on a release `models.toml` has not decided, naming it, ADR 0067) | `make prices` | free |
 | Detect whether a pricing PR is needed, without staging or writing records; an undecided release asks for a catalogue decision (ADR 0070) | `make prices-check` | free |
@@ -43,31 +55,48 @@ In a consuming repository with the plugin installed:
 | Read the last report | `cat .xharness_eval_cache/report/report.json` | free |
 | Rebuild results, history and `report.html` from captured logs after a plugin change | `uv run -m pytest_xharness_eval.replay .xharness_eval_cache` | free |
 
-Suites live under `evals/<skill>/`, never inside a skill folder (ADR 0083). Never `pytest skills`
-from the root: it collects every skill's `scripts/` unit tests instead of any eval.
+Suites live under `evals/<skill>/`, never inside a skill folder (ADR 0083).
+Never `pytest skills` from the root: it collects every skill's `scripts/` unit tests instead of any eval.
 
 Never use `pip install` or invoke `python` directly; use `uv`.
 
 ## Layout by purpose
 
-The source is two packages in one uv workspace, at one version (ADR 0079), released as the
-plugin's one wheel, which bundles both (ADR 0087).
-`packages/xharness-analysis/src/xharness_analysis/` is everything computed from a session log
-without spending: the run record (`runresult.py`, `clock.py`, `catalogue.py`), each CLI's
-`dialect/` (the folds, `normalise.py`, the spawn linker `threads.py`, the record-kind catalogue
-`records.py`, and `base.py` with the `Dialect` contract, its registry and `Shells`), the
-captured-session shape `capture.py`, and `derive/` (pricing, the catalogue reader, the feed,
-tool cost, skill coverage, ignore rules and the bundled `prices/` records). It imports
-nothing but the standard library and itself; a ruff `TID251` rule in its own `pyproject.toml`
-fails the build on a plugin or pytest import. Its tests mirror it under
-`packages/xharness-analysis/tests/`.
+The source is two packages in one uv workspace, at one version (ADR 0079), released as the plugin's one wheel, which bundles both (ADR 0087).
+`packages/xharness-analysis/src/xharness_analysis/` is everything computed from a session log without spending:
 
-The plugin lives under `src/pytest_xharness_eval/`, and the listing is the architecture
-(ADR 0039, ADR 0075). The entry-point modules sit at the root because importlib resolves
-them by name -- `plugin/` (the `pytest11` entry point, a package whose `__init__` is the
-hook manifest, ADR 0040), and the `python -m` modules `replay.py`, `promote.py` (ADR 0074)
-and `analysis.py` (ADR 0075) -- and the layers each run is pushed through are folders
-beneath them, each depending only on the ones above it in this list:
+- **The run record:**
+  - `runresult.py`
+  - `clock.py`
+  - `catalogue.py`
+- **Each CLI's `dialect/`:**
+  - the folds
+  - `normalise.py`
+  - the spawn linker `threads.py`
+  - the record-kind catalogue `records.py`
+  - `base.py`, with the `Dialect` contract, its registry and `Shells`
+- **The captured-session shape:** `capture.py`.
+- **`derive/`:**
+  - pricing
+  - the catalogue reader
+  - the feed
+  - tool cost
+  - skill coverage
+  - ignore rules
+  - the bundled `prices/` records
+
+It imports nothing but the standard library and itself.
+A ruff `TID251` rule in its own `pyproject.toml` fails the build on a plugin or pytest import.
+Its tests mirror it under `packages/xharness-analysis/tests/`.
+
+The plugin lives under `src/pytest_xharness_eval/`, and the listing is the architecture (ADR 0039, ADR 0075).
+The entry-point modules sit at the root because importlib resolves them by name:
+
+- **`plugin/`:** the `pytest11` entry point, a package whose `__init__` is the hook manifest (ADR 0040).
+- **The `python -m` modules:** `replay.py`, `promote.py` (ADR 0074) and `analysis.py` (ADR 0075).
+
+The layers each run is pushed through are folders beneath them.
+Each depends only on the ones above it in this list:
 
 | Layer | What lives there |
 |-------|------------------|
@@ -78,8 +107,7 @@ beneath them, each depending only on the ones above it in this list:
 | `analyze/` | questions asked across every sample after the sweep (ADR 0075): `sampleset.py` (`Samples`, metric resolution from the roles `CellMetrics` fields declare), `stats.py` (Wilson, bootstrap, Fisher, permutation, Benjamini-Hochberg, pass@k), `estimate.py`, `compare.py` (matched-cell comparison), `questions.py` (`Analysis`, `AnalysisFailure`), and `run_one` in `__init__.py`, which turns every outcome into a finding. Its nouns (`Change`, `Estimate`, `Comparison`, `Finding`, `AnalyzerSpec`, `@analyzer`) are `model/findings.py`, its document `emit/findings.py` |
 | `runtime/` | how a sweep is wired: `settings.py` (`Settings.suite_ref` names a suite for every record), `pipeline.py`, `plan.py` (`CellPlan`, what collection resolves per cell), and `analyzers.py` (`analyze_suites`, shared by the hook and the CLI) |
 
-A ruff `TID251` rule fails the build when a layer names one above it; the exceptions are
-the per-file-ignore list in `pyproject.toml` and nowhere else.
+A ruff `TID251` rule fails the build when a layer names one above it; the exceptions are the per-file-ignore list in `pyproject.toml` and nowhere else.
 
 | Change you want | Edit |
 |-----------------|------|
@@ -137,105 +165,135 @@ the per-file-ignore list in `pyproject.toml` and nowhere else.
 | A golden tolerance, or a markdown/mermaid facet extractor | `verify/tolerance.py` or `verify/facets.py`, then `docs/rollout.md` (ADR 0046) |
 | A behaviour of the plugin | `tests/<layer>/test_<module>.py`, mirroring `src/pytest_xharness_eval/<layer>/<module>.py` (shared builders in `tests/support.py`); whole-plugin sessions in `tests/test_plugin.py` (pytester). `tests/test_suite_shape.py` fails the build on a module that mirrors nothing or outgrows its budget (ADR 0053) |
 
-Evals themselves do not live here. They live in a tree beside the skills they grade, in the
-consuming repository: `evals/<skill>/eval_<suite>.py`, seed trees under
-`evals/<skill>/fixtures/<name>/`, and known-good outputs under `evals/<skill>/goldens/<name>/` mirroring
-them (ADR 0046, ADR 0083). The skill folder `skills/<skill>/` holds the skill alone and is copied whole.
-Run output never lands in either tree (ADR 0032): each
-session's evidence is `.xharness_eval_cache/results/{skill}/{harness}/{model}[--{effort}]/{run}/{session}/`
-(`log.jsonl`, `result.json`, `history.json`, all git-ignored by the `.*_cache` convention),
-and the aggregated report is `.xharness_eval_cache/report/`. Per-cell metrics are built
-in `emit/metrics.py`.
+Evals themselves do not live here.
+They live in a tree beside the skills they grade, in the consuming repository (ADR 0046, ADR 0083):
+
+- **Suites:** `evals/<skill>/eval_<suite>.py`.
+- **Seed trees:** `evals/<skill>/fixtures/<name>/`.
+- **Known-good outputs:** `evals/<skill>/goldens/<name>/`, mirroring the seed trees.
+
+The skill folder `skills/<skill>/` holds the skill alone and is copied whole.
+Run output never lands in either tree (ADR 0032).
+Each session's evidence is in `.xharness_eval_cache/results/{skill}/{harness}/{model}[--{effort}]/{run}/{session}/`:
+
+- `log.jsonl`
+- `result.json`
+- `history.json`
+
+All three are git-ignored by the `.*_cache` convention.
+The aggregated report is `.xharness_eval_cache/report/`.
+Per-cell metrics are built in `emit/metrics.py`.
 
 ## Hard boundaries
 
-- Never import inside a function or class. Put imports in the top import section,
-  with type-only imports in its `TYPE_CHECKING` block. Ruff `PLC0415` and `E402`
-  enforce import placement across the repository in `make check` (ADR 0068).
-- Never mock, patch, or fake a CLI, its subprocess, or its session log. Not in evals,
-  not in unit tests. The functions that spawn a CLI carry `pragma: no cover` with a
-  stated reason instead (ADR 0002).
-- Never widen a `pragma: no cover` past the call that spends. If free steps sit inside
-  it, push the paid call down into its own method until the pragma fits it exactly, and
-  test the rest (ADR 0040) -- `plugin/cell.py` is the worked example.
-- Never author a serialised document as a literal inside a pytest hook or a CLI entry
-  point. Every emitted format is a type in `emit/` with `to_dict` on it, and `write` too
-  when it is a whole file rather than a part of one (`IndexRow`), so a reader (and
-  `report-ui/src/lib/types.ts`) has one definition to look at (ADR 0037, ADR 0040).
-- Never spell a word from a shared vocabulary as a literal. A vocabulary two layers use
-  is a `StrEnum` in `model/`, where every layer above may import it; its `.value` is what
-  reaches a record that crosses execnet (ADR 0041).
-- Never re-export an internal from `plugin/__init__.py`. It binds the eight hooks pluggy
-  discovers plus the five compatibility names, and a test pins that set; everything else
-  stays addressable at `plugin.<module>.<name>` (ADR 0041).
-- Never make a cell pass without a real session log. A missing log, a mismatched
-  session id, or zero tokens is a failure, not a skip.
-- Never price an unknown model as zero or `None` and continue. Add the bundled row or
-  an `xharness_prices` ini line, price it live from the feed into `<cache>/pricing/`, or let
-  the sweep stop at collection (ADR 0007, ADR 0030, ADR 0060). Live pricing matches an exact
-  first-party id only; it never guesses from a host's spelling or a neighbouring model.
-  The same holds for a *day* no record covers: never borrow a neighbouring record's rates
-  (ADR 0050).
-- Never edit the rates in a closed price record, or re-price a run at a rate other than
-  the one in effect on its `{run}` day. A price change is a new
-  `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, and history stays reproducible (ADR 0050).
-- Never reduce a published rate to a comment, and never price a threshold against a run's
-  summed usage. A provider's long-context tier is data on the row, applied call by call
-  from the per-call ledgers; a cost field the curator does not model stops curation
-  rather than being dropped (ADR 0051).
-- Never write a prompt that explains the harness to the agent. A case declares a `task`;
-  the invocation (`/<skill> ...`, `$<skill> ...`) is `Harness.invoke`'s to render, and a
-  `prompt=` reaching `@evalcase` is a `TypeError`, never an alias (ADR 0044).
-- Never copy a `check_*` block between suites. If two cases want it, it belongs in
-  `verify/checks.py` -- four drifted copies, two of them asserting nothing, is what that
-  layer exists to end (ADR 0045).
-- Never give a golden facet no tolerance, and never call `GoldenCase.record` from a
-  grader: a run that laundered its own output into the reference makes every later
-  comparison vacuous (ADR 0046).
-- Never write run output under `evals/<skill>/fixtures/`. A fixture is copied into every
-  workspace, so anything placed there leaks into the next agent's working directory.
-- Never add a third-party runtime dependency. The plugin depends on pytest alone and bundles `xharness_analysis`, which depends on the standard library alone (ADR 0079, ADR 0087).
-- Never derive a path from `__file__` except for the bundled `xharness_analysis/derive/prices/` records and
-  the model catalogue beside them (`models.toml`, ADR 0059).
+- Never import inside a function or class.
+  Put imports in the top import section, with type-only imports in its `TYPE_CHECKING` block.
+  Ruff `PLC0415` and `E402` enforce import placement across the repository in `make check` (ADR 0068).
+- Never mock, patch, or fake a CLI, its subprocess, or its session log.
+  Not in evals, not in unit tests.
+  The functions that spawn a CLI carry `pragma: no cover` with a stated reason instead (ADR 0002).
+- Never widen a `pragma: no cover` past the call that spends.
+  If free steps sit inside it, push the paid call down into its own method until the pragma fits it exactly.
+  Test the rest (ADR 0040).
+  `plugin/cell.py` is the worked example.
+- Never author a serialised document as a literal inside a pytest hook or a CLI entry point.
+  Every emitted format is a type in `emit/` with `to_dict` on it.
+  It has `write` too when it is a whole file rather than a part of one (`IndexRow`).
+  A reader (and `report-ui/src/lib/types.ts`) then has one definition to look at (ADR 0037, ADR 0040).
+- Never spell a word from a shared vocabulary as a literal.
+  A vocabulary two layers use is a `StrEnum` in `model/`, where every layer above may import it.
+  Its `.value` is what reaches a record that crosses execnet (ADR 0041).
+- Never re-export an internal from `plugin/__init__.py`.
+  It binds the eight hooks pluggy discovers plus the five compatibility names, and a test pins that set.
+  Everything else stays addressable at `plugin.<module>.<name>` (ADR 0041).
+- Never make a cell pass without a real session log.
+  A missing log, a mismatched session id, or zero tokens is a failure, not a skip.
+- Never price an unknown model as zero or `None` and continue.
+  Do one of these instead (ADR 0007, ADR 0030, ADR 0060):
+  - Add the bundled row or an `xharness_prices` ini line.
+  - Price it live from the feed into `<cache>/pricing/`.
+  - Let the sweep stop at collection.
+
+  Live pricing matches an exact first-party id only; it never guesses from a host's spelling or a neighbouring model.
+  The same holds for a *day* no record covers: never borrow a neighbouring record's rates (ADR 0050).
+- Never edit the rates in a closed price record.
+  Never re-price a run at a rate other than the one in effect on its `{run}` day.
+  A price change is a new `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, and history stays reproducible (ADR 0050).
+- Never reduce a published rate to a comment, and never price a threshold against a run's summed usage.
+  A provider's long-context tier is data on the row, applied call by call from the per-call ledgers.
+  A cost field the curator does not model stops curation rather than being dropped (ADR 0051).
+- Never write a prompt that explains the harness to the agent.
+  A case declares a `task`.
+  The invocation (`/<skill> ...`, `$<skill> ...`) is `Harness.invoke`'s to render.
+  A `prompt=` reaching `@evalcase` is a `TypeError`, never an alias (ADR 0044).
+- Never copy a `check_*` block between suites.
+  If two cases want it, it belongs in `verify/checks.py`.
+  That layer exists to end what came before it: four drifted copies, two of them asserting nothing (ADR 0045).
+- Never give a golden facet no tolerance, and never call `GoldenCase.record` from a grader.
+  A run that laundered its own output into the reference makes every later comparison vacuous (ADR 0046).
+- Never write run output under `evals/<skill>/fixtures/`.
+  A fixture is copied into every workspace, so anything placed there leaks into the next agent's working directory.
+- Never add a third-party runtime dependency.
+  The plugin depends on pytest alone and bundles `xharness_analysis`, which depends on the standard library alone (ADR 0079, ADR 0087).
+- Never derive a path from `__file__` except for the bundled `xharness_analysis/derive/prices/` records and the model catalogue beside them (`models.toml`, ADR 0059).
   Every other location is an ini key resolved against `config.rootpath` (ADR 0014, ADR 0050).
-- Never register the plugin through a `conftest.py` or `-p` flag. The `pytest11`
-  entry point in `pyproject.toml` is the one registration (ADR 0014).
-- Never let an effort rung reach a CLI unvalidated, and never round one to the nearest
-  rung a harness does have. Both CLIs accept an unknown rung, warn at most, and bill a
-  full run at their default, so the vocabulary closes in `model/effort.py` and resolves at
-  matrix expansion -- and what a `Cell` carries is the resolved native rung, never the word
-  the author typed (ADR 0049).
-- Never branch on a harness name (`if harness == "claude"`, a dict keyed by it, a set
-  unioning both providers' vocabularies). Reach a provider through `harness.get(name)`
-  and put the difference on the class. A ruff `TID251` rule fails the build if anything
-  outside `harness/` imports `harness.claude` or `harness.codex` by name (ADR 0034).
-- Never put a dataclass on `TestReport.user_properties`. execnet serialises builtins
-  only: the metrics record is `to_dict()`-ed at the `pytest_runtest_makereport` hook and
-  `from_dict()`-ed on the controller, and is a type everywhere else (ADR 0016, ADR 0037).
-- Never spell a cache path by hand (`cache / "results"`, `session_dir / "log.jsonl"`, a
-  `*/*/*/*/*` glob). Go through `CacheLayout` / `SessionDir` (ADR 0037). A report link or
-  a session key needs a `LocatedSession`, which only `CacheLayout` builds (ADR 0038).
-- Never give a field a default that exists only because one constructor cannot fill it,
-  and never let a boundary reader (`from_dict`) return a value its own declaration does
-  not describe: drop the value, keep the type honest (ADR 0038).
-- Never import a layer from beneath it. `model/` -> `harness/` -> `derive/` -> `emit/`
-  -> `runtime/` -> the two entry points, one direction only; a lookup the domain genuinely
-  needs from the registry goes through `model/registry.py`, the one declared exception. A
-  ruff `TID251` rule fails the build on the rest (ADR 0039).
-- Never change an accepted ADR's argument. Write a new one that supersedes it and update the
-  index. Its shape may change to pass `make adrs-prose` (reflow, split a sentence, replace an
-  em-dash, promote a disguised list), with every claim unchanged (ADR 0089).
+- Never register the plugin through a `conftest.py` or `-p` flag.
+  The `pytest11` entry point in `pyproject.toml` is the one registration (ADR 0014).
+- Never let an effort rung reach a CLI unvalidated, and never round one to the nearest rung a harness does have.
+  Both CLIs accept an unknown rung, warn at most, and bill a full run at their default.
+  So the vocabulary closes in `model/effort.py` and resolves at matrix expansion.
+  What a `Cell` carries is the resolved native rung, never the word the author typed (ADR 0049).
+- Never branch on a harness name (`if harness == "claude"`, a dict keyed by it, a set unioning both providers' vocabularies).
+  Reach a provider through `harness.get(name)` and put the difference on the class.
+  A ruff `TID251` rule fails the build if anything outside `harness/` imports `harness.claude` or `harness.codex` by name (ADR 0034).
+- Never put a dataclass on `TestReport.user_properties`.
+  execnet serialises builtins only.
+  The metrics record is `to_dict()`-ed at the `pytest_runtest_makereport` hook and `from_dict()`-ed on the controller.
+  It is a type everywhere else (ADR 0016, ADR 0037).
+- Never spell a cache path by hand (`cache / "results"`, `session_dir / "log.jsonl"`, a `*/*/*/*/*` glob).
+  Go through `CacheLayout` / `SessionDir` (ADR 0037).
+  A report link or a session key needs a `LocatedSession`, which only `CacheLayout` builds (ADR 0038).
+- Never give a field a default that exists only because one constructor cannot fill it.
+  Never let a boundary reader (`from_dict`) return a value its own declaration does not describe.
+  Drop the value and keep the type honest (ADR 0038).
+- Never import a layer from beneath it.
+  The order is `model/` -> `harness/` -> `derive/` -> `emit/` -> `runtime/` -> the two entry points, one direction only.
+  A lookup the domain genuinely needs from the registry goes through `model/registry.py`, the one declared exception.
+  A ruff `TID251` rule fails the build on the rest (ADR 0039).
+- Never change an accepted ADR's argument.
+  Write a new one that supersedes it and update the index.
+  Its shape may change to pass `make adrs-prose` (reflow, split a sentence, replace an em-dash, promote a disguised list), with every claim unchanged (ADR 0089).
 
 ## Vocabulary
 
 Use the terms in [GLOSSARY.md](GLOSSARY.md) for identifiers, docs, and conversation:
-*case*, *cell*, *harness*, *matrix*, *effort*, *rung*, *alias*, *fixture*, *treatment*,
-*control*, *workspace*, *session log*, *RunResult*, *captured*, *skills root*, *evals root*. The first
-matrix axis is *harness*, never *cli* (ADR 0015); the third is *effort*, and one level of a
-harness's ladder is a *rung*, never a "level" or a "thinking budget" (ADR 0049); the fourth
-is *treatment*, and the untreated cell is the *control*, never a "baseline" or a "null
-treatment" (ADR 0055). When a new domain term enters
-the code, add it to the glossary in the same change.
+
+- *case*
+- *cell*
+- *harness*
+- *matrix*
+- *effort*
+- *rung*
+- *alias*
+- *fixture*
+- *treatment*
+- *control*
+- *workspace*
+- *session log*
+- *RunResult*
+- *captured*
+- *skills root*
+- *evals root*
+
+Three matrix axes have words to avoid:
+
+- **The first axis is *harness*,** never *cli* (ADR 0015).
+- **The third is *effort*.**
+  One level of a harness's ladder is a *rung*, never a "level" or a "thinking budget" (ADR 0049).
+- **The fourth is *treatment*.**
+  The untreated cell is the *control*, never a "baseline" or a "null treatment" (ADR 0055).
+
+When a new domain term enters the code, add it to the glossary in the same change.
 
 ## When you change one thing, update the other
 
@@ -257,5 +315,5 @@ the code, add it to the glossary in the same change.
 
 ## Out of scope this iteration
 
-Skills that need git history or a diff (ADR 0004). A case for such a skill must fail
-loudly rather than run in a git-less workspace and report a score.
+Skills that need git history or a diff (ADR 0004).
+A case for such a skill must fail loudly rather than run in a git-less workspace and report a score.
