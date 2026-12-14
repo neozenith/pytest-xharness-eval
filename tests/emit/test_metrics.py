@@ -286,7 +286,7 @@ def test_history_json_has_exactly_the_frozen_key_set() -> None:
     assert dry.verdict == Verdict.DRY_RUN and type(dry.verdict) is str
 
 
-def _tool_cost(name: str, issuing: float, context: float, rereads: int) -> ToolCost:
+def _tool_cost(name: str, issuing: float | None, context: float | None, rereads: int) -> ToolCost:
     return ToolCost(
         thread="",
         turn=1,
@@ -441,3 +441,19 @@ def test_a_subagent_span_the_log_cannot_measure_leaves_both_spans_unknown_not_ze
     r.subagents = [_subagent(), _subagent(id="a2", depth=2, parent="a1", ended_at="")]
     rec = _metrics(r).to_dict()
     assert (rec["subagent_ms"], rec["subagent_max_ms"], rec["subagent_max_depth"]) == (None, None, 2)
+
+
+def test_a_credit_metered_runs_unknown_tool_costs_are_none_not_zero() -> None:
+    """A zero would enter the analyzers as the cheapest run of all (ADR 0078)."""
+    r = _result("claude-haiku-5.5", Usage(credits=3.0), harness="kiro")
+    r.estimated_cost_usd, r.cost_status = 0.12, CostStatus.PRICED
+    r.tool_costs = [_tool_cost("shell", 0.04, None, 0), _tool_cost("read", 0.02, None, 0)]
+    rec = _metrics(r).to_dict()
+    assert (rec["tool_issuing_cost_usd"], rec["tool_context_cost_usd"], rec["cache_rereads"]) == (0.06, None, None)
+    assert (rec["tool_issuing_cost_usd_by_name"], rec["tool_context_cost_usd_by_name"]) == (
+        {"read": 0.02, "shell": 0.04},
+        {},
+    )
+    r.tool_costs.append(_tool_cost("shell", None, None, 0))  # a subagent's, billed in its parent's turn
+    rec = _metrics(r).to_dict()
+    assert (rec["tool_issuing_cost_usd"], rec["tool_issuing_cost_usd_by_name"]) == (None, {"read": 0.02})

@@ -21,6 +21,8 @@ A budget is a case's claim about a behaviour, not a pricing control: a run over 
 cost what it cost. Every message names the figure measured and, where several things
 contribute, the worst offenders. A figure the pipeline never attached (an unpriced run,
 no tool costs) fails the check rather than passing it, as :func:`check_run_is_priced` does.
+A tool cost the harness's log cannot support (a context cost on Kiro, which records no
+tokens) raises :class:`Unmeasurable`, so the cell errors rather than blaming the agent.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ from typing import TYPE_CHECKING
 # Our Libraries
 from pytest_xharness_eval.model.registry import Shells
 from pytest_xharness_eval.model.verdict import Unmeasurable
+from xharness_analysis.derive.toolcost import ToolCost
 
 if TYPE_CHECKING:
     # Standard Library
@@ -41,7 +44,7 @@ if TYPE_CHECKING:
 
     # Our Libraries
     from pytest_xharness_eval.model.output import CaseOutput
-    from xharness_analysis.derive.toolcost import SkillUse, ToolCost
+    from xharness_analysis.derive.toolcost import SkillUse
     from xharness_analysis.runresult import Call, RunResult, ToolCall
 
 
@@ -230,8 +233,13 @@ def _costs(output: CaseOutput) -> list[ToolCost]:
     return costs
 
 
-def _usd(cost: ToolCost | SkillUse, kind: CostKind) -> float:
-    return cost.issuing_cost_usd if kind is CostKind.ISSUING else cost.context_cost_usd
+def _usd(cost: ToolCost | SkillUse, kind: CostKind, harness: str) -> float:
+    """The cost by ``kind``; an unknown one is :class:`Unmeasurable`, never a budget met at zero."""
+    usd = cost.issuing_cost_usd if kind is CostKind.ISSUING else cost.context_cost_usd
+    if usd is None:
+        what = cost.name if isinstance(cost, ToolCost) else f"the skill {cost.skill!r}"
+        raise Unmeasurable(f"the {harness} log does not record what the {kind} cost of {what} is made of")
+    return usd
 
 
 def check_tool_cost_within(
@@ -244,10 +252,10 @@ def check_tool_cost_within(
     Both are attributions, never part of the run's estimate.
     """
     kind = CostKind(kind)
-    matching = [c for c in _costs(output) if name is None or c.name == name]
-    total = round(sum(_usd(c, kind) for c in matching), 6)
-    worst = sorted(matching, key=lambda c: -_usd(c, kind))[:_WORST]
-    listed = "\n".join(f"  ${_usd(c, kind):.4f} {c.name} turn {c.turn} {c.summary!r}" for c in worst)
+    priced = [(_usd(c, kind, output.run.harness), c) for c in _costs(output) if name is None or c.name == name]
+    total = round(sum(spent for spent, _ in priced), 6)
+    worst = sorted(priced, key=lambda row: -row[0])[:_WORST]
+    listed = "\n".join(f"  ${spent:.4f} {c.name} turn {c.turn} {c.summary!r}" for spent, c in worst)
     what = f"{name} calls" if name is not None else "tool calls"
     assert total <= usd, (
         f"the run's {what} cost ${total:.4f} ({kind}), over the ${usd:.4f} allowed; costliest:\n{listed}"
@@ -313,7 +321,7 @@ def check_skill_cost_within(output: CaseOutput, usd: float, *, kind: CostKind | 
     """The tool calls that touched the skill under test cost at most ``usd``, attributed by ``kind``."""
     kind = CostKind(kind)
     use = _skill_use(output)
-    spent = _usd(use, kind)
+    spent = _usd(use, kind, output.run.harness)
     assert spent <= usd, (
         f"the skill's {use.tool_calls} tool call(s) cost ${spent:.4f} ({kind}) over turns "
         f"{use.triggered_turn}-{use.last_turn}, over the ${usd:.4f} allowed"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 # Standard Library
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 # Third Party
@@ -247,3 +248,24 @@ def test_subagent_count_depth_and_duration(output: CaseOutput) -> None:
     verify.check_subagent_durations_within(output, 5000, agent="Explore")
     with pytest.raises(AssertionError, match=r"40000ms general-purpose a1 \(1 turn\(s\), 30.0 tok/s\)"):
         verify.check_subagent_durations_within(output, 30_000)
+
+
+def test_a_cost_the_log_cannot_support_is_unmeasurable_not_zero(output: CaseOutput) -> None:
+    """A credit-metered run has issuing costs to budget and no context cost (ADR 0078)."""
+    run = output.run
+    assert run.skill_use is not None
+    run.harness = "kiro"
+    run.tool_costs = [replace(c, context_cost_usd=None) for c in run.tool_costs]
+    run.skill_use = replace(run.skill_use, context_cost_usd=None)
+    verify.check_tool_cost_within(output, 0.33)
+    verify.check_skill_cost_within(output, 0.3)
+    with pytest.raises(AssertionError, match=r"cost \$0.3300 \(issuing\)"):
+        verify.check_tool_cost_within(output, 0.1)
+    with pytest.raises(Unmeasurable, match="kiro log does not record what the context cost of Bash"):
+        verify.check_tool_cost_within(output, 100, kind="context")
+    with pytest.raises(Unmeasurable, match="context cost of the skill 'demo'"):
+        verify.check_skill_cost_within(output, 100, kind="context")
+    run.tool_costs[2] = replace(run.tool_costs[2], issuing_cost_usd=None)  # the subagent's own call
+    with pytest.raises(Unmeasurable, match="issuing cost of Bash"):
+        verify.check_tool_cost_within(output, 100)
+    verify.check_tool_cost_within(output, 0.1, name="Read")  # every Read call is still measured

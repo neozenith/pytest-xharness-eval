@@ -110,3 +110,40 @@ def test_a_command_no_tool_call_owns_is_an_event_without_figures(tool_id: str) -
     assert use is not None and use.tool_calls == 0
     (event,) = use.events
     assert (event.issuing_cost_usd, event.context_cost_usd, event.duration_ms) == (None, None, None)
+
+
+#: $0.04 per credit and no token tiers, as a Kiro row states it (ADR 0078).
+(CREDIT_RATES,) = pricing.parse_price_lines(["kiro/m: credit=0.04"])
+
+
+def _credit_ledger() -> list[Call]:
+    """Turn 1 meters 2 credits for two tools; turn 2 reads their results for 1 credit."""
+    results = [ToolResult("Read", 400, "x" * 400, "a"), ToolResult("Read", 1200, "y" * 1200, "b")]
+    return [
+        Call(n=1, at="t1", usage=Usage(credits=2.0), tools=[_tool("a"), _tool("b")]),
+        Call(n=2, at="t2", usage=Usage(credits=1.0), results_in=results),
+    ]
+
+
+def test_a_credit_metered_call_splits_its_credits_and_leaves_the_context_cost_unknown() -> None:
+    a, b = tool_costs(_credit_ledger(), CREDIT_RATES)
+    assert a.issuing_cost_usd == b.issuing_cost_usd == pytest.approx(2.0 * 0.04 / 2)
+    assert (a.context_cost_usd, b.context_cost_usd) == (None, None)  # no prompt tokens to take a share of
+
+
+def test_a_call_that_metered_nothing_has_an_unknown_issuing_cost() -> None:
+    """A Kiro subagent's credits are inside the turn that spawned it, so its own calls meter none."""
+    (a,) = tool_costs([Call(n=1, at="t1", usage=Usage(), tools=[_tool("a")])], CREDIT_RATES, "sub")
+    assert (a.issuing_cost_usd, a.context_cost_usd) == (None, None)
+
+
+def test_a_credit_metered_skill_use_costs_its_credits_and_no_known_context() -> None:
+    costs = tool_costs(_credit_ledger(), CREDIT_RATES)
+    use = SkillUse.of("demo", [_hit("a", "SKILL.md", 1), _hit("b", "guide.md", 1)], costs)
+    assert use is not None
+    assert (use.issuing_cost_usd, use.context_cost_usd) == (pytest.approx(0.08), None)
+
+
+def test_a_call_in_a_unit_its_row_does_not_price_is_refused() -> None:
+    with pytest.raises(pricing.PricingError, match="states no credit rate"):
+        tool_costs(_credit_ledger(), RATES)

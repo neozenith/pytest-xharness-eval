@@ -36,6 +36,7 @@ from pytest_xharness_eval.model.documents import read_json_object
 from pytest_xharness_eval.model.metrics import Direction, MetricKind, fact, measured
 from pytest_xharness_eval.model.verdict import Verdict
 from xharness_analysis.clock import covered_ms
+from xharness_analysis.derive.toolcost import total_usd
 from xharness_analysis.runresult import CaseKind, CostStatus
 
 if TYPE_CHECKING:
@@ -560,8 +561,10 @@ def _subagent_figures(result: RunResult) -> dict[str, Any]:
 def _tool_figures(result: RunResult) -> dict[str, Any]:
     """The run's tool calls counted, summed and split by name: calls, milliseconds, issuing and context cost (ADR 0073).
 
-    Every map covers every thread. The cost totals are None only while the run is unpriced
-    (and on records from before ADR 0073); a priced run that called no tool is 0.0.
+    Every map covers every thread. A cost total is None while the run is unpriced, on records
+    from before ADR 0073, and when any tool call's own cost is unknown, as every context cost
+    of a credit-metered run is (ADR 0078); a name with an unknown cost is left out of its map.
+    A priced run that called no tool is 0.0.
     """
     ms: dict[str, int] = defaultdict(int)
     made: dict[str, int] = defaultdict(int)
@@ -570,21 +573,28 @@ def _tool_figures(result: RunResult) -> dict[str, Any]:
             made[tool.name] += 1
             if tool.duration_ms is not None:
                 ms[tool.name] += tool.duration_ms
-    issuing: dict[str, float] = defaultdict(float)
-    context: dict[str, float] = defaultdict(float)
+    issuing: dict[str, list[float | None]] = defaultdict(list)
+    context: dict[str, list[float | None]] = defaultdict(list)
     for cost in result.tool_costs:
-        issuing[cost.name] += cost.issuing_cost_usd
-        context[cost.name] += cost.context_cost_usd
+        issuing[cost.name].append(cost.issuing_cost_usd)
+        context[cost.name].append(cost.context_cost_usd)
     costed = result.cost_status is CostStatus.PRICED
+    carried = total_usd(c.context_cost_usd for c in result.tool_costs) if costed else None
     return {
         "tool_calls_by_name_all": dict(sorted(made.items())),
         "tool_ms_by_name": dict(sorted(ms.items())),
-        "tool_issuing_cost_usd_by_name": {k: round(v, 6) for k, v in sorted(issuing.items())},
-        "tool_context_cost_usd_by_name": {k: round(v, 6) for k, v in sorted(context.items())},
-        "tool_issuing_cost_usd": round(sum(issuing.values()), 6) if costed else None,
-        "tool_context_cost_usd": round(sum(context.values()), 6) if costed else None,
-        "cache_rereads": sum(c.cache_rereads for c in result.tool_costs) if costed else None,
+        "tool_issuing_cost_usd_by_name": _known_totals(issuing),
+        "tool_context_cost_usd_by_name": _known_totals(context),
+        "tool_issuing_cost_usd": total_usd(c.issuing_cost_usd for c in result.tool_costs) if costed else None,
+        "tool_context_cost_usd": carried,
+        "cache_rereads": sum(c.cache_rereads for c in result.tool_costs) if carried is not None else None,
     }
+
+
+def _known_totals(by_name: dict[str, list[float | None]]) -> dict[str, float]:
+    """Each tool name's summed cost, leaving out a name any of whose calls has an unknown one."""
+    totals = {name: total_usd(costs) for name, costs in sorted(by_name.items())}
+    return {name: total for name, total in totals.items() if total is not None}
 
 
 # What each field admits when a stored mapping is read back, resolved once from the

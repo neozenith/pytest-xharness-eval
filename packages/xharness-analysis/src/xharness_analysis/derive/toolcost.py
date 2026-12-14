@@ -14,6 +14,11 @@ A result's tokens are not reported per result by either provider. They are estim
 its characters (:data:`CHARS_PER_TOKEN`) and bounded by what was measured: the prompt growth
 at the call that read it, net of the previous call's own output.
 
+A harness that bills credits (ADR 0078) has an issuing cost, from the credits the issuing call
+metered, and no context cost: its log records no prompt tokens to take a share of. Such a cost
+is None, never zero, and so is the issuing cost of a call that metered nothing, such as a Kiro
+subagent's, whose credits are inside the turn that spawned it.
+
 A skill's use is built from the tool calls that touched its catalogued files: its span runs
 from the first trigger to the last touch, and its costs sum each such tool call once.
 """
@@ -65,24 +70,25 @@ class ToolCost:
     started_at: str
     ended_at: str
     duration_ms: int | None
-    #: The issuing call's billed cost over the number of tools it issued.
-    issuing_cost_usd: float
+    #: The issuing call's billed cost over the number of tools it issued; None when that call metered nothing.
+    issuing_cost_usd: float | None
     #: The estimated tokens its result added to the context; 0 when no later call read it.
     result_tokens: int
-    #: The sum of :attr:`trace`.
-    context_cost_usd: float
+    #: The sum of :attr:`trace`; None when the thread's log records no prompt tokens.
+    context_cost_usd: float | None
     #: How many later calls re-read the result from the prompt cache.
     cache_rereads: int
     trace: list[ToolCharge] = field(default_factory=list)
 
 
-def _call_costs(calls: list[Call], rates: Rates) -> tuple[list[float], list[float]]:
-    """Each call's billed USD, and the part of it that paid for the prompt (everything but output)."""
-    whole: list[float] = []
+def _call_costs(calls: list[Call], rates: Rates) -> tuple[list[float | None], list[float]]:
+    """Each call's billed USD (None when it metered nothing), and the part that paid for its prompt tokens."""
+    whole: list[float | None] = []
     prompt: list[float] = []
     for call in calls:
         tiers = tier_costs(call.usage, rates.for_request(call.usage))
-        whole.append(sum(tiers.values()))
+        metered = call.usage.accumulative_billed_tokens or call.usage.credits
+        whole.append(sum(tiers.values()) + rates.credit_cost(call.usage) if metered else None)
         prompt.append(sum(tiers.values()) - tiers["output"])
     return whole, prompt
 
@@ -126,12 +132,16 @@ def tool_costs(calls: list[Call], rates: Rates, thread: str = "") -> list[ToolCo
     """Every tool call one thread's ledger issued, timed and priced at ``rates`` (that thread's model)."""
     whole, prompt = _call_costs(calls, rates)
     entered = _entered(calls)
+    sized = any(call.context_tokens for call in calls)
     out: list[ToolCost] = []
     for i, call in enumerate(calls):
         for tool in call.tools:
             start, tokens = entered.get(tool.id, (-1, 0))
             trace = _trace(calls, prompt, start, tokens) if start >= 0 and tokens else []
-            out.append(_cost(tool, thread, call.n, whole[i] / len(call.tools), tokens, trace))
+            billed = whole[i]
+            issuing = None if billed is None else round(billed / len(call.tools), 6)
+            context = round(sum(c.usd for c in trace), 6) if sized else None
+            out.append(_cost(tool, thread, call.n, issuing, context, tokens, trace))
     return out
 
 
@@ -145,7 +155,15 @@ def run_tool_costs(result: RunResult, table: PriceTable, day: date | None) -> li
     return costs
 
 
-def _cost(tool: ToolCall, thread: str, turn: int, issuing: float, tokens: int, trace: list[ToolCharge]) -> ToolCost:
+def _cost(
+    tool: ToolCall,
+    thread: str,
+    turn: int,
+    issuing: float | None,
+    context: float | None,
+    tokens: int,
+    trace: list[ToolCharge],
+) -> ToolCost:
     return ToolCost(
         thread=thread,
         turn=turn,
@@ -155,12 +173,22 @@ def _cost(tool: ToolCall, thread: str, turn: int, issuing: float, tokens: int, t
         started_at=tool.started_at,
         ended_at=tool.ended_at,
         duration_ms=tool.duration_ms,
-        issuing_cost_usd=round(issuing, 6),
+        issuing_cost_usd=issuing,
         result_tokens=tokens,
-        context_cost_usd=round(sum(c.usd for c in trace), 6),
+        context_cost_usd=context,
         cache_rereads=sum(c.cached for c in trace),
         trace=trace,
     )
+
+
+def total_usd(costs: Iterable[float | None]) -> float | None:
+    """The costs summed, 0.0 for none of them; None when any is unknown, never a total that drops it."""
+    total = 0.0
+    for cost in costs:
+        if cost is None:
+            return None
+        total += cost
+    return round(total, 6)
 
 
 # -- the skill under test -------------------------------------------------------------------
@@ -201,8 +229,9 @@ class SkillUse:
     duration_ms: int | None
     #: The distinct tool calls that touched a skill file.
     tool_calls: int
-    issuing_cost_usd: float
-    context_cost_usd: float
+    #: Each None when any of those tool calls' own cost is unknown.
+    issuing_cost_usd: float | None
+    context_cost_usd: float | None
     cache_rereads: int
     events: list[SkillEvent] = field(default_factory=list)
 
@@ -234,8 +263,8 @@ class SkillUse:
             last_at=last_at,
             duration_ms=ms_between(triggered_at, last_at),
             tool_calls=len(used),
-            issuing_cost_usd=round(sum(c.issuing_cost_usd for c in used.values()), 6),
-            context_cost_usd=round(sum(c.context_cost_usd for c in used.values()), 6),
+            issuing_cost_usd=total_usd(c.issuing_cost_usd for c in used.values()),
+            context_cost_usd=total_usd(c.context_cost_usd for c in used.values()),
             cache_rereads=sum(c.cache_rereads for c in used.values()),
             events=events,
         )

@@ -409,8 +409,11 @@ that issued it and answered it (ADR 0073). `run.tool_costs` is one `ToolCost` pe
 call of every thread (`.thread` empty for the primary): `.issuing_cost_usd` is the issuing
 call's cost split across its tools, and `.context_cost_usd` is its result's share of every
 later prompt that carried it, with `.trace` per turn, `.cache_rereads` and the estimated
-`.result_tokens`. Both are attributions, never part of `run.estimated_cost_usd`. They price
-tokens only, so both read `0` for Kiro, which bills credits: do not budget them there.
+`.result_tokens`. Both are attributions, never part of `run.estimated_cost_usd`. On Kiro,
+which bills credits and logs no tokens, the issuing cost is the turn's credits split across
+its tools, and the context cost is `None`. A Kiro subagent's tool calls have no issuing cost
+either, because their credits are inside the turn that spawned it. A check that needs an
+unknown cost raises `Unmeasurable`, so the cell errors instead of passing.
 `run.skill_use` is the skill under test's `SkillUse` (`None` when nothing triggered it):
 `.trigger`, `.triggered_turn`, `.last_turn`, `.duration_ms`, `.tool_calls`, both costs,
 and `.events`, one per skill file access.
