@@ -200,10 +200,11 @@ in `emit/metrics.py`.
 - Never register the plugin through a `conftest.py` or `-p` flag. The `pytest11`
   entry point in `pyproject.toml` is the one registration (ADR 0014).
 - Never let an effort rung reach a CLI unvalidated, and never round one to the nearest
-  rung a harness does have. Both CLIs accept an unknown rung, warn at most, and bill a
-  full run at their default, so the vocabulary closes in `model/effort.py` and resolves at
-  matrix expansion -- and what a `Cell` carries is the resolved native rung, never the word
-  the author typed (ADR 0049).
+  rung a harness does have. Claude warns at most and bills a full run at its default;
+  Codex forwards the word and the provider rejects it, so the cell exits 1 with nothing to
+  grade. So the vocabulary closes in `model/effort.py` and resolves at matrix expansion --
+  and what a `Cell` carries is the resolved native rung, never the word the author typed
+  (ADR 0049).
 - Never branch on a harness name (`if harness == "claude"`, a dict keyed by it, a set
   unioning both providers' vocabularies). Reach a provider through `harness.get(name)`
   and put the difference on the class. A ruff `TID251` rule fails the build if anything

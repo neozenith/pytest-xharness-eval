@@ -94,7 +94,9 @@ def _seed_home(run_dir: Path) -> Path:  # pragma: no cover - reads real credenti
 #: which is the opposite of what codex-cli 0.155.1's local ``model_reasoning_effort`` enum
 #: suggests -- it also lists ``ultra`` and ``persistent``, neither of which the API offers
 #: here. The CLI validates none of this: it forwards the value and the request fails at the
-#: provider, which is why the ladder is pinned to the provider's answer.
+#: provider, which is why the ladder is pinned to the provider's answer. A made-up word ends
+#: the same way: on codex-cli 0.174.0 with gpt-6-luna, ``bananas`` and ``minimal`` each
+#: exited 1 on a 400 from the provider, with no tokens billed.
 #:
 #: ``none`` is supported and deliberately omitted: it disables reasoning rather than
 #: setting a budget, so including it would put a no-reasoning cell in every default sweep.
@@ -112,8 +114,8 @@ def effort_argv(effort: str | None) -> list[str]:
     """``-c model_reasoning_effort=<rung>``, or nothing when no rung was asked for (ADR 0049).
 
     codex has no first-class flag for this, so the rung rides the same ``-c`` mechanism a
-    config file would use. The value is not checked here: an unrecognised override is
-    accepted and ignored by the CLI, so the check happens at matrix expansion, before spend.
+    config file would use. The value is not checked here: the CLI forwards an unrecognised
+    one and the provider rejects it, so the check happens at matrix expansion, before the run.
     """
     return ["-c", f"{EFFORT_CONFIG_KEY}={effort}"] if effort else []
 

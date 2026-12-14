@@ -744,7 +744,7 @@ flowchart LR
 | Ambient settings off | `--setting-sources ""` | `--ignore-user-config` | a private `KIRO_HOME` (no user settings, agents or steering) |
 | Working directory | process cwd, plus `--add-dir` | `-C <workspace>`, with `--skip-git-repo-check` (the workspace is no repository) | process cwd |
 | Skill under test in | `--plugin-dir <wrapper of skill dir>` | copied to `$CODEX_HOME/skills/<skill>` | copied to `$KIRO_HOME/skills/<skill>`, invoked as `/<skill>` |
-| Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | `-c project_root_markers=[]`: the cwd is the project root, so it reads the workspace's `AGENTS.md` alone (ADR 0084) | reads the workspace's `AGENTS.md` and `.kiro/steering/`; `--trust-workspace` for this launch only |
+| Workspace instructions in, ancestors out | `--add-dir <workspace>` with `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`: reads the workspace's `CLAUDE.md` alone | `-c project_root_markers=[]`: the cwd is the project root, so it reads the workspace's `AGENTS.md` alone (ADR 0084) | reads the workspace's `AGENTS.md` and `.kiro/steering/`, and no ancestor's `AGENTS.md` (verified on kiro-cli 3.2.1); `--trust-workspace` for this launch only |
 | Enclosing repository out | `GIT_CEILING_DIRECTORIES=<workspace parent>`, plus `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1` and `CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1`: no git snapshot, no project memory (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>`: no commit, branch or remote in `session_meta` (ADR 0084) | `GIT_CEILING_DIRECTORIES=<workspace parent>` (ADR 0084) |
 | Host skills out | `--setting-sources ""` | each `SKILL.md` under `~/.agents/skills` and `/etc/codex/skills` disabled by path through `-c skills.config` (ADR 0084) | a private `KIRO_HOME` |
 | Permissions | `--permission-mode bypassPermissions` | `--sandbox workspace-write`, or `--approve-for-me` under `xharness_approval`; `xharness_rules` files are copied to `$CODEX_HOME/rules/`, which `--ignore-user-config` does not skip (ADR 0086) | `--trust-all-tools` |
@@ -752,8 +752,9 @@ flowchart LR
 
 The reasoning-budget lever is the one that is *not* purely isolation: it is the third
 matrix axis, so a cell either names a rung or deliberately names none and inherits the
-CLI's own default. Claude and Codex accept a rung they do not recognise and run at that default
-anyway, so the rung is validated at collection rather than trusted at the flag (ADR 0049).
+CLI's own default. Claude accepts a rung it does not recognise and runs at that default
+anyway; Codex forwards it and the provider rejects the request. So the rung is validated at
+collection rather than trusted at the flag (ADR 0049).
 
 The workspace itself is a plain copy of the fixture tree (or a generated scenario's
 stored tree) under `<cache>/build/`, rebuilt for every cell and removed, with the run

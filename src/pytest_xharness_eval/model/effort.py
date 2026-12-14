@@ -3,11 +3,11 @@
 *Effort* is the reasoning budget a CLI is asked to spend on a cell. Both shipped
 harnesses expose it -- ``claude --effort <level>`` and ``codex -c
 model_reasoning_effort=<level>`` -- but they do not agree on the rungs, and neither of
-them *fails* on a word it does not know: claude prints a warning and silently runs at its
-default, codex accepts the override and ignores it. A misspelled level therefore buys a
-full-priced run of the wrong experiment, which is the same failure ADR 0007 refuses for
-an unpriced model. So the vocabulary is closed here and checked at collection, before
-spend.
+them checks a word it does not know: claude prints a warning and silently runs at its
+default, codex forwards it and the provider rejects the request. A misspelled level
+therefore buys a full-priced run of the wrong experiment on claude, which is the same
+failure ADR 0007 refuses for an unpriced model, and a cell with nothing to grade on codex.
+So the vocabulary is closed here and checked at collection, before spend.
 
 Two kinds of word are accepted, and both are members of one :class:`Effort`:
 
