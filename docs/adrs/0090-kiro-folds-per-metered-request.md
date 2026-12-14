@@ -4,8 +4,8 @@ schemaVersion: 2
 title: A Kiro run is folded per metered request where its log meters requests
 description: Each creditSplit step is one call, so Kiro tools are costed as the other harnesses' are
 tags: [accounting, pricing]
-status: proposed
-accepted_on:
+status: accepted
+accepted_on: 2026-12-14
 enforced_in:
   - packages/xharness-analysis/src/xharness_analysis/dialect/kiro.py
 ---

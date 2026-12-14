@@ -102,7 +102,7 @@ A record's own status line and `relates_to` field say what it refines or superse
 | [0087](0087-one-distribution-carries-the-plugin-and-its-analysis-module.md) | One distribution carries the plugin and its analysis module | packaging | accepted |
 | [0088](0088-records-are-authored-as-markdown.md) | Decision records are authored as markdown, one file each, with no generated twin | docs | accepted |
 | [0089](0089-slopstopper-gates-the-authored-records.md) | remark-lint-slopstopper gates the authored records, four rules deferred to issue 33 | docs | accepted |
-| [0090](0090-kiro-folds-per-metered-request.md) | A Kiro run is folded per metered request where its log meters requests | accounting | proposed |
+| [0090](0090-kiro-folds-per-metered-request.md) | A Kiro run is folded per metered request where its log meters requests | accounting | accepted |
 
 ## Superseded records
 
