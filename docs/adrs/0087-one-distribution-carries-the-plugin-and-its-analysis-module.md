@@ -61,7 +61,8 @@ A boundary in the source tree does not need a boundary on PyPI.
 
 #### Unless
 
-A consumer needs the analysis package on its own. A new record then publishes it, and removes the module from the plugin's wheel in the same release.
+A consumer needs the analysis package on its own.
+A new record then publishes it, and removes the module from the plugin's wheel in the same release.
 
 ## Consequences
 

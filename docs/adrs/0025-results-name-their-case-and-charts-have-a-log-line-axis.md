@@ -32,6 +32,7 @@ A `SessionView` showed the harness, the model and the node id.
 It did not show which suite file and case produced the run, which fixture it started from, or the prompt that was sent.
 With one case per skill that was implicit.
 With a second suite it is not.
+
 The four per-turn charts answered "what happened on turn 3" but not "what was the state at line 27 of the log".
 That is the question a reader has while scrolling the turn's records.
 
@@ -39,10 +40,23 @@ That is the question a reader has while scrolling the turn's records.
 
 A result that names its case and charts with a log-line axis, over an implicit case and charts by turn alone.
 
-`RunResult.case` records `suite` (the `eval_*.py` path relative to the rootdir), `name`, `skill`, `fixture` and `prompt`.
+`RunResult.case` records:
+
+- `suite` (the `eval_*.py` path relative to the rootdir)
+- `name`
+- `skill`
+- `fixture`
+- `prompt`
+
 The plugin fills it after a run.
 The replay command carries it forward from the previous result, since the log does not know it.
-The history line carries `suite`, `case`, `skill` and `fixture` (not the prompt).
+The history line carries these (not the prompt):
+
+- `suite`
+- `case`
+- `skill`
+- `fixture`
+
 The index and `SessionMetaTable` carry all five, and `SessionTable` gains a `suite` column.
 
 Every per-turn chart can be drawn against the session-log line instead of the turn (`ChartAxisToggle`).

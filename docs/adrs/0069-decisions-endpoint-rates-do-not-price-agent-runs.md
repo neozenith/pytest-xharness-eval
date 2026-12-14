@@ -33,11 +33,13 @@ Codex uses Responses, so applying Decisions rates would price its runs incorrect
 
 Excluding recognised Decisions token-rate fields and pricing agent runs at Responses rates, over applying another endpoint's rates to them.
 
-**Recognised Decisions token-rate fields are deliberately excluded.** A field must match an existing base or long-context token-rate name plus `_decisions`.
+**Recognised Decisions token-rate fields are deliberately excluded.**
+A field must match an existing base or long-context token-rate name plus `_decisions`.
 An arbitrary cost field ending in `_decisions` remains unknown and stops the write.
 `derive/feed.py` applies this rule to both bundled curation and live pricing.
 
-**Responses rates and thresholds remain authoritative for agent runs.** Decisions rates never replace base rates or the long-context tier.
+**Responses rates and thresholds remain authoritative for agent runs.**
+Decisions rates never replace base rates or the long-context tier.
 A regression test covers the feed's base and long-context Decisions fields together, alongside an unknown Decisions cost field.
 
 #### Because

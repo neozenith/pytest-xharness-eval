@@ -48,18 +48,23 @@ Nothing told a reader those omissions were decisions.
 
 Stopping the curator until a priced first-party release is catalogued or excluded with a reason, over bundling its price row and leaving the omission silent.
 
-**Each harness in `models.toml` may carry an `excluded` table.** Each entry maps a model id to the reason it is left out.
+**Each harness in `models.toml` may carry an `excluded` table.**
+Each entry maps a model id to the reason it is left out.
 The reason is a required non-empty string, and an id cannot be both catalogued and excluded.
 
-**A priced first-party model that is neither catalogued nor excluded is undecided.** `derive/catalogue.py`'s `undecided` names every such model.
+**A priced first-party model that is neither catalogued nor excluded is undecided.**
+`derive/catalogue.py`'s `undecided` names every such model.
 
-**The curator stops on an undecided model before it writes anything.** It names each one with the feed's `source` link and says where to decide it.
+**The curator stops on an undecided model before it writes anything.**
+It names each one with the feed's `source` link and says where to decide it.
 It does not guess a line, a tier or a release date, because those are hand-curated facts (ADR 0057).
 
-**The weekly curation workflow asks for the decision.** When it stops on an undecided model, it opens or refreshes one "Undecided model releases" issue naming each model, and the run stays red.
+**The weekly curation workflow asks for the decision.**
+When it stops on an undecided model, it opens or refreshes one "Undecided model releases" issue naming each model, and the run stays red.
 Nobody has to watch the feed or name the new model to start an update.
 
-**`make test` holds the bundled records to the same rule, offline.** A test fails when any bundled price row is undecided.
+**`make test` holds the bundled records to the same rule, offline.**
+A test fails when any bundled price row is undecided.
 
 #### Because
 

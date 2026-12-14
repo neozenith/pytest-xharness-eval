@@ -32,9 +32,11 @@ relates_to:
 Each `Subagent` carries `started_at` and `ended_at`, the earliest and latest timestamps its transcript records.
 The fold already stops on a transcript with no timestamp, an unreadable one, or a mix of zoned and unzoned stamps.
 `duration_ms` is derived from the two.
+
 Two gaps remain.
 `ms_between` clamps a negative gap to zero, so a stored record whose end precedes its start reports a zero-length thread.
 A record captured before the span fields existed reports nothing, and nothing says why.
+
 Later analysis will aggregate these intervals in several ways, such as overall wall-clock time, agent time and idle time.
 Each of those needs the intervals themselves, defined once and without loss.
 
@@ -53,7 +55,12 @@ It includes the thread's tool runs and any wait on its own subagents.
 An interval is unavailable when either stamp is missing or unparseable, or the end precedes the start.
 Its duration is then null, never zero, and the analysis output carries the reason.
 
-The analysis output reports each subagent's interval as `started_at`, `ended_at` and `duration_ms`, beside its identity and parent.
+The analysis output reports each subagent's interval, beside its identity and parent, as:
+
+- `started_at`
+- `ended_at`
+- `duration_ms`
+
 This record defines the interval only.
 Aggregations over intervals are separate facts, decided where they are introduced.
 
@@ -64,7 +71,8 @@ An absent or inverted reading is unknown, never zero.
 
 #### Unless
 
-Either stamp is missing or unparseable, or the end precedes the start. The interval is then unavailable with a reason, and its duration is null.
+Either stamp is missing or unparseable, or the end precedes the start.
+The interval is then unavailable with a reason, and its duration is null.
 
 ## Consequences
 

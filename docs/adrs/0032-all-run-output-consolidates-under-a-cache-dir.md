@@ -51,7 +51,8 @@ Three pressures broke that shape:
 
 Plain files under one git-ignored cache root, aggregated by a single combine step, over run output split between `tmp/evals/` and each skill's own `captured/` directory.
 
-One git-ignored root, resolved against the pytest rootdir through the new `xharness_cache_dir` ini key (default `.xharness_eval_cache`, matching the common `.*_cache/` ignore convention). `xharness_workdir` is gone.
+One git-ignored root, resolved against the pytest rootdir through the new `xharness_cache_dir` ini key (default `.xharness_eval_cache`, matching the common `.*_cache/` ignore convention).
+`xharness_workdir` is gone.
 
 ```text
 .xharness_eval_cache/
@@ -66,23 +67,29 @@ One git-ignored root, resolved against the pytest rootdir through the new `xharn
     index.json, report.html, report.tokens.json, XHARNESS-REPORT-GLOSSARY.md
 ```
 
-- **Suffix convention.** A cell writes only inside its own `{run_ts}/{session_id}/` directory: no shared file, no lock, full parallelisation under xdist.
+- **Suffix convention.**
+  A cell writes only inside its own `{run_ts}/{session_id}/` directory: no shared file, no lock, full parallelisation under xdist.
   `run_ts` is one UTC stamp per pytest session (`YYYYMMDDTHHMMSSZ`, exported as `XHARNESS_EVAL_RUN_TS` so xdist workers agree).
   So repeated runs accumulate side by side instead of overwriting.
-- **One combine step.** At session end (and on every replay) the report step walks everything under `results/` (every skill, every run).
+- **One combine step.**
+  At session end (and on every replay) the report step walks everything under `results/` (every skill, every run).
   It aggregates the per-session `history.json` records into `report/history.jsonl`, and writes one `index.json` and one `report.html` into `report/`.
   Index rows point at evidence by relative path (`../results/…`), so serving the cache root serves the whole report: `python3 -m http.server --directory .xharness_eval_cache` → `/report/report.html`.
-- **Replay is also the migrator.** `python -m pytest_xharness_eval.replay <cache>` rebuilds every result under `results/` as before.
+- **Replay is also the migrator.**
+  `python -m pytest_xharness_eval.replay <cache>` rebuilds every result under `results/` as before.
   Pointed at a legacy `<skill>/evals/captured` directory, it migrates that evidence into the project's cache (the original is left untouched) and then rebuilds.
-- **Plain files stay.** Everything remains human-readable `.json`/`.jsonl`; a database or columnar format is complexity to adopt when scale demands it, not before.
+- **Plain files stay.**
+  Everything remains human-readable `.json`/`.jsonl`; a database or columnar format is complexity to adopt when scale demands it, not before.
 
 #### Because
 
-When every writer owns a unique path, parallel cells share no file and need no lock. One combine step over one root then gives one page for the whole sweep, and the skills tree holds no build artifacts.
+When every writer owns a unique path, parallel cells share no file and need no lock.
+One combine step over one root then gives one page for the whole sweep, and the skills tree holds no build artifacts.
 
 #### Unless
 
-Scale demands a database or columnar format. Until then, plain `.json`/`.jsonl` files stay.
+Scale demands a database or columnar format.
+Until then, plain `.json`/`.jsonl` files stay.
 
 ## Consequences
 

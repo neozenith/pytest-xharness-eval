@@ -53,6 +53,7 @@ That is the opposite of the evidence contract this plugin is built on (0002: nev
 The signature asymmetry was the load-bearing defect.
 A Claude session log is *incomplete*: the session id, `total_cost_usd` and the aggregate usage exist only on the `-p --output-format json` stdout envelope.
 A Codex rollout, by contrast, is self-contained but records no process exit code.
+
 That asymmetry was exposed through the interface rather than encapsulated.
 So `replay.py` had to fabricate a synthetic Claude envelope out of a stored `result.json`.
 That was eight lines of Claude-specific knowledge in the module that otherwise knows nothing about Claude.
@@ -67,17 +68,27 @@ Nothing failed when those two copies drifted: a replay would simply produce a re
 
 A `Harness` class reached only through the registry, over a bare harness string that each module dispatches on in its own way.
 
-**A harness is a class.** `Harness` (in `harness/base.py`) is the extension point.
-A provider implements five members: `name`, `run`, `session_from_capture`, `classify_record`, and the `shell_tools` / `persistent_shells` its coverage attribution needs.
+**A harness is a class.**
+`Harness` (in `harness/base.py`) is the extension point.
+A provider implements five members:
+
+- `name`
+- `run`
+- `session_from_capture`
+- `classify_record`
+- the `shell_tools` / `persistent_shells` its coverage attribution needs
+
 `register()` puts it in the registry.
 `get(name)` is the only way to reach one, and an unregistered name raises `UnknownHarness` rather than falling through to a default.
 
-**A session log is a class.** `SessionLog` holds the log *plus the side-channel its dialect needs*.
+**A session log is a class.**
+`SessionLog` holds the log *plus the side-channel its dialect needs*.
 `ClaudeSessionLog` carries the stdout envelope, `CodexSessionLog` the exit code and the forked rollouts.
 So every caller gets one uniform `to_result(workspace, files_written)` and none has to know which dialect needs what.
 The Claude envelope reconstruction moves to `ClaudeHarness.session_from_capture`, beside the dialect that requires it.
 
-**The layers are named modules.** `settings.py` resolves configuration once, for both entry points:
+**The layers are named modules.**
+`settings.py` resolves configuration once, for both entry points:
 
 - `Settings.from_config` for a live sweep
 - `Settings.from_cache` for a replay running outside any pytest session
@@ -91,7 +102,8 @@ The Claude envelope reconstruction moves to `ClaudeHarness.session_from_capture`
 `plugin.py` keeps only pytest hooks and collection; `report.py` and `replay.py` keep only curation.
 `normalise.py` keeps the shared folding primitives and knows about no provider at all.
 
-**The boundary is enforced, not just documented.** A ruff `TID251` banned-api rule fails the build if anything outside the harness package imports `harness.claude` or `harness.codex` by name.
+**The boundary is enforced, not just documented.**
+A ruff `TID251` banned-api rule fails the build if anything outside the harness package imports `harness.claude` or `harness.codex` by name.
 It carries an owner and a 2027-08-28 review date in `pyproject.toml`.
 If the registry is ever abandoned the rule is deleted rather than left to mislead.
 
@@ -107,13 +119,15 @@ Give the axis a type, make the registry the only way to reach an implementation,
 
 #### Unless
 
-The 2027-08-28 review of the `TID251` rule finds the registry abandoned. The rule is then deleted rather than left to mislead.
+The 2027-08-28 review of the `TID251` rule finds the registry abandoned.
+The rule is then deleted rather than left to mislead.
 
 ## Consequences
 
 ### Pros
 
-- Adding a third CLI is one new module under `harness/` and one `register()` call. `matrix.known_harnesses()` reads the registry, so a harness cannot be runnable but unmatrixable.
+- Adding a third CLI is one new module under `harness/` and one `register()` call.
+  `matrix.known_harnesses()` reads the registry, so a harness cannot be runnable but unmatrixable.
 - The two silent Codex defaults are now `UnknownHarness`.
 - Behaviour is unchanged, and that is checked rather than asserted.
   `tests/test_characterization.py` pins the whole serialised `RunResult` for a rich capture of each dialect against a golden.
@@ -126,7 +140,11 @@ The 2027-08-28 review of the `TID251` rule finds the registry abandoned. The rul
 - Extraction made previously unreachable code testable.
   The evidence-capture and metrics-record steps used to sit inside `plugin.EvalItem._run_live`, behind the `pragma: no cover` that the paid CLI call requires.
   In `pipeline.py` they are ordinary functions, tested without invoking anything.
-- `report.py` and the report UI are untouched: no key of `result.json`, `index.json` or `history.jsonl` changes, so `report-ui/src/lib/types.ts` and the glossary stay valid.
+- `report.py` and the report UI are untouched, so `report-ui/src/lib/types.ts` and the glossary stay valid.
+  No key of these changes:
+  - `result.json`
+  - `index.json`
+  - `history.jsonl`
 
 ### Cons
 

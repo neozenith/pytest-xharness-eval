@@ -60,17 +60,32 @@ That is authoring decisions, not recording them, and a requirement invented duri
 
 Records authored as `.yml` data that generates the markdown and index, over a hand-maintained index and a schema of scalar clauses.
 
-**The record is the source of truth, and the argument is cargo.** Each ADR is authored as `NNNN-slug.yml`; `body.context`, `body.decision` and `body.consequences` hold their sections as verbatim markdown block scalars, tables and fenced code included.
+**The record is the source of truth, and the argument is cargo.**
+Each ADR is authored as `NNNN-slug.yml`.
+These hold their sections as verbatim markdown block scalars, tables and fenced code included:
+
+- `body.context`
+- `body.decision`
+- `body.consequences`
+
 The generator emits them unchanged, which is what makes every generated `.md` byte-identical to the file it replaced from the `# NNNN:` heading down.
 Nothing was reformatted in transit.
 
-**The schema is tightened to the corpus, not the corpus to the schema.** The librarian's own instruction is to copy the schema and tighten it to the adopting repository's dialect.
+**The schema is tightened to the corpus, not the corpus to the schema.**
+The librarian's own instruction is to copy the schema and tighten it to the adopting repository's dialect.
 So `docs/adrs/record.schema.json` requires exactly what all 46 records demonstrably carry: id, slug, title, status, the verbatim status sentence, both dates, relations, body.
-It makes optional what none of them do: `description`, `tags`, `provenance`, `enforced_in`.
+It makes optional what none of them do:
+
+- `description`
+- `tags`
+- `provenance`
+- `enforced_in`
+
 An absent field is a fact about the corpus.
 Four records have no `## Lens`; `lens` is therefore optional, and those four keep no Lens rather than gaining an invented one.
 
-**Typed edges are inferred from the sentence, and the sentence is kept.** The status line's own vocabulary maps onto the closed relation set:
+**Typed edges are inferred from the sentence, and the sentence is kept.**
+The status line's own vocabulary maps onto the closed relation set:
 
 - "refines" to `extends`
 - "refined by" to `extended_by`
@@ -81,7 +96,8 @@ The full original sentence stays verbatim in `status_note` and is what the gener
 So typing the relations adds a queryable graph without costing the phrasing.
 This is the one-way conversion the convention warns about, declined: both forms are kept.
 
-**The title stays in an H1.** OKF's own preference is a frontmatter title with no heading above the body.
+**The title stays in an H1.**
+OKF's own preference is a frontmatter title with no heading above the body.
 But the observed dialect of this repository puts it in `# NNNN: Title`, and every inbound citation resolves against that.
 Templates own presentation while the schema owns structure.
 The generated frontmatter carries the title as well, so a query reaches it without parsing the heading.

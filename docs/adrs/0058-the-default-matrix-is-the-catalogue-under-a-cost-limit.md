@@ -41,14 +41,18 @@ The person who owns the first consuming project had been leaving the newest fron
 
 Deriving the plugin default matrix from the catalogue under an output-rate limit, over a hand-kept list of models.
 
-**The plugin default is every catalogued model whose output rate is below a limit.** The rate is read from the price record in effect on the run's day, in USD per million output tokens.
+**The plugin default is every catalogued model whose output rate is below a limit.**
+The rate is read from the price record in effect on the run's day, in USD per million output tokens.
 
-**The limit is the `xharness_output_rate_limit` ini key, and it defaults to 50.** Today that leaves out Fable and Astra, which bill $50, and keeps every other catalogued model.
+**The limit is the `xharness_output_rate_limit` ini key, and it defaults to 50.**
+Today that leaves out Fable and Astra, which bill $50, and keeps every other catalogued model.
 A project raises the limit to opt in to the cost, and the report header names how many catalogued models it kept.
 
-**The limit shapes only the plugin default.** A case's `models=` or a project's `xharness_matrix` that names an apex model has already opted in, so it is never filtered.
+**The limit shapes only the plugin default.**
+A case's `models=` or a project's `xharness_matrix` that names an apex model has already opted in, so it is never filtered.
 
-**A catalogued model with no price row is kept, not dropped.** The price check that follows then refuses it by name (ADR 0007), rather than the sweep quietly shrinking.
+**A catalogued model with no price row is kept, not dropped.**
+The price check that follows then refuses it by name (ADR 0007), rather than the sweep quietly shrinking.
 
 #### Because
 
@@ -57,7 +61,8 @@ Name a rule instead, and make the costly side of the rule something a reader opt
 
 #### Unless
 
-A case's `models=` or a project's `xharness_matrix` names the models. That choice has already opted in to the cost, so the limit never filters it.
+A case's `models=` or a project's `xharness_matrix` names the models.
+That choice has already opted in to the cost, so the limit never filters it.
 
 ## Consequences
 

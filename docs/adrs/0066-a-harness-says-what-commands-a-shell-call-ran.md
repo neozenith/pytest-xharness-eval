@@ -40,13 +40,16 @@ Seven codex sessions that ran the skill's gates recorded no script run at all.
 
 Having each harness say which commands a shell call ran, over skill coverage reading the call's whole input as one shell line.
 
-**A harness says which commands one shell call ran.** `Harness.shell_commands` takes a call's input and returns each command with its working directory.
+**A harness says which commands one shell call ran.**
+`Harness.shell_commands` takes a call's input and returns each command with its working directory.
 The base reads a `command` or `cmd` key, as coverage did before.
 
-**Codex unwraps its scripts.** It reads the object literal after each `exec_command(`, with keys bare or quoted and values JSON.
+**Codex unwraps its scripts.**
+It reads the object literal after each `exec_command(`, with keys bare or quoted and values JSON.
 An input it cannot read stays the script text, which is what was matched before.
 
-**The vocabulary carries it.** `Shells` gains `commands`, filled from the harness like `tools` and `persistent`.
+**The vocabulary carries it.**
+`Shells` gains `commands`, filled from the harness like `tools` and `persistent`.
 Coverage resolves each command on its own, so a variable set in one is expanded within it (ADR 0048).
 
 #### Because
@@ -56,7 +59,8 @@ How a CLI wraps its commands is that CLI's business, so the harness unwraps them
 
 #### Unless
 
-The harness cannot read the call's input. The input then stays the script text, which is what coverage matched before.
+The harness cannot read the call's input.
+The input then stays the script text, which is what coverage matched before.
 
 ## Consequences
 

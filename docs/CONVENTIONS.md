@@ -15,7 +15,7 @@ describes what the tree already did, except where marked *(baseline)*.
   domain terms in the same change that introduces them. *(baseline; extracted from
   `ARCHITECTURE.md#vocabulary`, 2026-08-31.)*
 - **ADR layout:** `files`. One hand-authored `docs/adrs/NNNN-slug.md` per decision, with a
-  hand-maintained `index.md` (ADR 0088).
+  hand-maintained `README.md` (ADR 0088).
 - **Superseded records:** `docs/adrs/superseded/`, keeping their file name and id. Supersession
   is whole, never in part: a successor restates what survives.
 - **Record domains:** a record's `tags` list one or two domains, primary first. The eleven
@@ -46,7 +46,7 @@ misfiled.
 | `ARCHITECTURE.md` | How the system is put together and why, each section led by a dual-density mermaid pair: the pipeline, the layer stack, the hook event model, the capture contracts, the data models (ER), the state machines, and a pointer table of the public interfaces (whose contracts `docs/rollout.md` and `README.md` own) | Both | The structure changes |
 | `GLOSSARY.md` | Ubiquitous language: one canonical term per concept | Both | A domain term enters the code or conversation |
 | `docs/adrs/NNNN-slug.md` | Current decisions, one per file; an accepted argument is immutable | Both | A binding decision is made |
-| `docs/adrs/index.md` | One row per record: title, domain, status | Both | A record is added, accepted or superseded |
+| `docs/adrs/README.md` | One row per record: title, domain, status | Both | A record is added, accepted or superseded |
 | `docs/adrs/TEMPLATE.md` | The shape a new record copies | Both | The `adr` skill's record schema changes |
 | `docs/adrs/superseded/` | Wholly superseded records, kept so citations resolve; never read as current | Both | The maintainer accepts a successor |
 | `docs/rollout.md` | The grader surface: what a `CaseOutput` offers, the bundled verifiers, the goldens convention | Eval authors | A `RunResult` field, a verifier or a tolerance changes |
@@ -67,7 +67,7 @@ misfiled.
 ## Pointers
 
 - ADR directory: `docs/adrs/`
-- ADR index: `docs/adrs/index.md`
+- ADR index: `docs/adrs/README.md`
 - ADR template: `docs/adrs/TEMPLATE.md`
 - ADR validator: pinned as `ADR_VALIDATE` in the `Makefile`, run by `make adrs-check`
 - Docs site source: none
@@ -75,7 +75,7 @@ misfiled.
 
 ## Required cross-links
 
-- `AGENTS.md` → this file, and → `docs/adrs/index.md` with "check existing decisions
+- `AGENTS.md` → this file, and → `docs/adrs/README.md` with "check existing decisions
   before raising an open question".
 - `AGENTS.md` → `GLOSSARY.md` with both standing instructions: use the canonical terms
   for all naming; add a new domain term in the same change that introduces it.

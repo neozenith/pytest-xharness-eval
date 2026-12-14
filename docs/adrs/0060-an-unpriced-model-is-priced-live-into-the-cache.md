@@ -43,27 +43,34 @@ A model added to the catalogue needed someone to remember to run `make prices` b
 
 Pricing a gap live from LiteLLM's feed into a cached dated record, over stopping until the user types an `xharness_prices` line.
 
-**Collection prices a gap live before it refuses one.** `Settings.ensure_priced` finds every matrix entry no row prices on the run's day.
+**Collection prices a gap live before it refuses one.**
+`Settings.ensure_priced` finds every matrix entry no row prices on the run's day.
 It looks each one up in LiteLLM's feed by exact first-party id and by its harness's `feed_provider` from the catalogue (ADR 0059).
 A host's own spelling of a model is never read as a first-party rate.
 
-**What it finds is written as a dated record under `<cache>/pricing/`.** The record has the same format as a bundled one, rendered by the same code.
+**What it finds is written as a dated record under `<cache>/pricing/`.**
+The record has the same format as a bundled one, rendered by the same code.
 A later day closes the open cache record and carries its rows forward, exactly as the curator does.
 Every stamped day still resolves to the rates it had.
+
 The price table reads cached records after the bundled ones, so a live row only fills a gap.
 A replay reads the same cache, and so re-prices a live-priced run identically.
 
-**Whatever the feed does not price either still stops the sweep.** The existing refusal names it (ADR 0007), and nothing is written.
+**Whatever the feed does not price either still stops the sweep.**
+The existing refusal names it (ADR 0007), and nothing is written.
 With no gap, nothing is fetched, so a sweep of priced models never touches the network.
 
-**The feed's location is the `xharness_price_feed` ini key.** It defaults to LiteLLM's current feed and accepts a URL or a local path, which is how the test suite stays offline.
+**The feed's location is the `xharness_price_feed` ini key.**
+It defaults to LiteLLM's current feed and accepts a URL or a local path, which is how the test suite stays offline.
 
-**One conversion, two writers.** The LiteLLM-to-row conversion and the record format moved from the curator script into `derive/feed.py`.
+**One conversion, two writers.**
+The LiteLLM-to-row conversion and the record format moved from the curator script into `derive/feed.py`.
 So the curator and live pricing cannot disagree.
 ADR 0051's rules bind both.
 Every published rate is modelled, and an unmodelled cost field stops the write.
 
-**`make test` curates a new bundled snapshot when the catalogue gets ahead of the prices.** It first runs the curator with `--when-catalogue-unpriced`.
+**`make test` curates a new bundled snapshot when the catalogue gets ahead of the prices.**
+It first runs the curator with `--when-catalogue-unpriced`.
 That exits at once, offline, while every catalogued model is priced, and curates a new dated record otherwise.
 
 #### Because
@@ -74,7 +81,8 @@ Refuse only when the world has no answer either, and never write down a guess.
 
 #### Unless
 
-The feed does not price the model by its exact first-party id either. The sweep then stops at collection and nothing is written.
+The feed does not price the model by its exact first-party id either.
+The sweep then stops at collection and nothing is written.
 
 ## Consequences
 

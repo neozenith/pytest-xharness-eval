@@ -47,7 +47,7 @@ left behind. A skill opts in by adding an `evals/` directory; pytest does the re
 Every eval cell is live and costs money. There is no replay mode. Preview the spend
 with `--dry-run` before a sweep. The design rationale lives in
 [ARCHITECTURE.md](ARCHITECTURE.md) and the decision log in
-[docs/adrs/](docs/adrs/index.md); agents start at [AGENTS.md](AGENTS.md).
+[docs/adrs/](docs/adrs/README.md); agents start at [AGENTS.md](AGENTS.md).
 
 ----
 
@@ -558,4 +558,4 @@ Build, test and release instructions live in [CONTRIBUTING.md](CONTRIBUTING.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md): why the CLIs need different capture
   contracts, how pricing works, and the vocabulary the code uses.
 - [AGENTS.md](AGENTS.md): operating instructions and hard boundaries for agents.
-- [docs/adrs/index.md](docs/adrs/index.md): the decision index.
+- [docs/adrs/README.md](docs/adrs/README.md): the decision index.

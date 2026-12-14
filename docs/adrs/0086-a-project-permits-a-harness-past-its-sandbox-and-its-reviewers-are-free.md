@@ -45,19 +45,23 @@ The maintainer settled it: reviewer models are free in every harness.
 
 Letting a project permit a harness past its sandbox with the grant recorded, over failing a cell for an approval nobody can give.
 
-**A project states permissions per harness.** `xharness_approval` names an approval mode and `xharness_rules` names a rules file, each as a `<harness>: <value>` line.
+**A project states permissions per harness.**
+`xharness_approval` names an approval mode and `xharness_rules` names a rules file, each as a `<harness>: <value>` line.
 A harness declares the modes and the file suffix it takes.
 A value it does not take stops the session, and is never dropped.
 
-**A bad rules file stops before any spend.** A missing file is refused when the session starts.
+**A bad rules file stops before any spend.**
+A missing file is refused when the session starts.
 Its content is checked at collection by the harness's own parser, `codex execpolicy check`, which makes no model call.
 Only a sweep with a cell on that harness needs its CLI installed.
 
-**Every record names what was permitted.** The result, the metrics record and the report row carry the approval mode.
+**Every record names what was permitted.**
+The result, the metrics record and the report row carry the approval mode.
 They also carry each rules file as its name and a digest of its contents.
 A replay carries the stored values forward, as it does the effort.
 
-**A reviewer is recorded, and never billed.** It is a `Reviewer` on the result, not a subagent.
+**A reviewer is recorded, and never billed.**
+It is a `Reviewer` on the result, not a subagent.
 Its usage stays outside the run's usage, so no price is looked up and no total moves.
 This is not a zero rate for an unknown model: an unpriced agent or subagent still stops pricing.
 A reviewer of a thread the session does not hold stops the fold, as an unlinked subagent does.
@@ -69,7 +73,8 @@ Record what was granted on every run, because a result is only comparable with o
 
 #### Unless
 
-A provider starts to charge for reviews. A new record must then bring reviewers into the bill.
+A provider starts to charge for reviews.
+A new record must then bring reviewers into the bill.
 
 ## Consequences
 

@@ -104,11 +104,13 @@ adrs-check:
 	uv run --no-project $(ADR_VALIDATE) . --surface docs/adrs --fields code,where,finding
 
 # CI gate (ADR 0089): every record passes remark-lint-slopstopper, pinned to an exact version.
-# The four disabled rules failed on adoption; issue #33 fixes them and drops the flags.
 SLOPSTOPPER := @jpeakai/remark-lint-slopstopper@0.4.0
-ADRS_DEFERRED_RULES := sentence-one-per-line paragraph-sentence-budget-exceeded list-comma-code-run list-comma-plain-run
 adrs-prose:
-	bunx $(SLOPSTOPPER) $(foreach r,$(ADRS_DEFERRED_RULES),--disable-rule $(r)) docs/adrs/*.md docs/adrs/superseded/*.md
+	bunx $(SLOPSTOPPER) docs/adrs/*.md docs/adrs/superseded/*.md
+
+# CI gate: the glossary's term map stays legible in both themes and within the complexity budget.
+glossary-diagram:
+	bunx $(SLOPSTOPPER) --mermaid-only GLOSSARY.md
 
 ######################################################################
 # BUILD AND PUBLISHING
@@ -142,4 +144,4 @@ clean:
 	$(MAKE) -C packages/xharness-analysis clean
 	$(MAKE) -C report-ui clean
 
-.PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs-check adrs-prose
+.PHONY: format check prices-sync test show_coverage docs build publish publish-test clean agent-skills-update ui-install ui-dev ui-format ui-check ui-test ui-build ui-smoke ui-ct ui-e2e ui-promote prices prices-check adrs-check adrs-prose glossary-diagram

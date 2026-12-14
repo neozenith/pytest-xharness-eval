@@ -66,7 +66,8 @@ Make the release path one trigger with one identity:
 
 #### Unless
 
-The OIDC path is unavailable. `make publish-test` and `make publish` are then the manual, token-based fallback.
+The OIDC path is unavailable.
+`make publish-test` and `make publish` are then the manual, token-based fallback.
 
 ## Consequences
 

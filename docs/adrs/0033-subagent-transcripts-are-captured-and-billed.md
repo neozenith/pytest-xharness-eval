@@ -51,24 +51,31 @@ Before this decision those transcripts were dropped:
 
 Capturing every subagent transcript and billing its tokens to the run, over dropping those transcripts and counting the primary thread alone.
 
-- **Capture.** Every subagent transcript is copied into `<session dir>/subagents/` beside `log.jsonl` (Claude's `.meta.json` sidecars included).
+- **Capture.**
+  Every subagent transcript is copied into `<session dir>/subagents/` beside `log.jsonl` (Claude's `.meta.json` sidecars included).
   The runner passes Codex's forked rollouts explicitly; a captured session (and therefore replay) discovers them from the directory alone.
-- **Normalise.** Each transcript folds through the same ledger machinery as the primary (`claude_ledger` / the Codex fold).
+- **Normalise.**
+  Each transcript folds through the same ledger machinery as the primary (`claude_ledger` / the Codex fold).
   `RunResult.subagents` lists one `Subagent` per thread: agent name, id, captured log path, its own `Call` ledger and `Usage`, and `parent_turn`.
   `parent_turn` is the primary turn that spawned it (matched by tool-use id on Claude, by spawn timestamp on Codex).
-- **Bill.** A subagent's usage folds into the run's `usage`: `usage` is the whole bill, priced at the run's own rates, and `accumulative_billed_tokens` covers every thread. `turns` and `calls` stay the primary thread's own.
-- **Render.** The report attributes each thread's bill to its spawning turn:
+- **Bill.**
+  A subagent's usage folds into the run's `usage`: `usage` is the whole bill, priced at the run's own rates, and `accumulative_billed_tokens` covers every thread.
+  `turns` and `calls` stay the primary thread's own.
+- **Render.**
+  The report attributes each thread's bill to its spawning turn:
   - The token waterfall carries a `sub` category (its own design token).
   - The running cost line includes it.
   - The turn table shows a `SubagentBand` (each spawned thread's own per-call ledger) beneath the turn that spawned it.
 
 #### Because
 
-The verdict is tied to what the agent actually did, and that includes every parallel thread. Leaving those threads out under-billed the run.
+The verdict is tied to what the agent actually did, and that includes every parallel thread.
+Leaving those threads out under-billed the run.
 
 #### Unless
 
-A harness reports per-thread models worth splitting. What is then revisited is pricing a subagent at the primary run's rates.
+A harness reports per-thread models worth splitting.
+What is then revisited is pricing a subagent at the primary run's rates.
 
 ## Consequences
 
