@@ -17,8 +17,8 @@ diagram:
 |--------|-------|
 | Blue | an entry point (`plugin/`, `replay.py`, `promote.py`, `analysis.py`), or a state in progress |
 | Slate | the domain nouns (`model/`) |
-| Violet | an agent CLI adapter (`harness/`) or the CLI itself |
-| Teal | a derivation (`derive/`), or a store on disk (pale teal) |
+| Violet | an agent CLI adapter (`harness/`), its dialect's fold (`xharness_analysis/dialect/`), or the CLI itself |
+| Teal | the analysis package (`xharness_analysis`, chiefly its `derive/`), or a store on disk (pale teal) |
 | Amber | a check a grader is written with (`verify/`) |
 | Green | a document that leaves (`emit/`), or a good outcome |
 | Indigo | the Analyzer (`analyze/`) |
@@ -32,7 +32,7 @@ diagram:
 2. [The package listing is the architecture](#the-package-listing-is-the-architecture)
 3. [The event model: pytest hooks](#the-event-model-pytest-hooks)
 4. [One live cell](#one-live-cell)
-5. [Two CLIs, two capture contracts](#two-clis-two-capture-contracts)
+5. [Three CLIs, two capture contracts](#three-clis-two-capture-contracts)
 6. [Isolation keeps the score about the skill](#isolation-keeps-the-score-about-the-skill)
 7. [Data models](#data-models): [cases, scenarios and plans](#cases-scenarios-and-plans),
    [the run record](#the-run-record), [the documents](#the-documents),
@@ -90,9 +90,9 @@ anything spends; then the harness runs its CLI, the run's own log is folded into
 controller runs every analyzer of the suites it graded, writes `report/analysis.json`,
 and then the combine step rebuilds the report over every run in the cache.
 
-Everything from the `RunResult` rightwards is `runtime/pipeline.py`, and a replay
-rejoins the same flow at the session log rather than repeating the spend: one sequence,
-two entry points (ADR 0034).
+Deriving, capturing and recording a `RunResult` are `runtime/pipeline.py`, for a live cell
+and a replay alike. A replay rejoins the flow at the session log rather than repeating the
+spend, and keeps the live verdict rather than grading again (ADR 0034).
 
 <details>
 <summary>Detailed pipeline (26 nodes)</summary>
@@ -134,7 +134,7 @@ flowchart TB
         REP[("report/")]
     end
 
-    LOAD --> MATRIX --> PRICED --> INV0 --> TREAT --> GENS --> WRITE --> CELLS --> ITEM
+    LOAD --> MATRIX --> PRICED --> TREAT --> CELLS --> INV0 --> GENS --> WRITE --> ITEM
     PRICED -.->|live feed rows| PRC
     WRITE -.-> SCN
     ITEM --> MATER --> PRE --> INVOKE
@@ -173,10 +173,12 @@ flowchart TB
     class COLLECT,CELL,END,STORE sg
 ```
 
-Every refusal on the left stops collection with a `pytest.UsageError` before any cell
-spends: an unpriced or uncatalogued model, a rung the model ignores, a treatment that
-copies nothing for a harness, a generator that raises, a scenario with no task to run, or
-two scenarios under one id. A generator that yields nothing stops collection too, unless
+Every refusal on the left stops collection before any cell spends, most as a
+`pytest.UsageError` naming the suite and case: an uncatalogued model, a rung the model
+ignores, a treatment that copies nothing for a harness, a rules file the harness's own CLI
+refuses (ADR 0086), a generator that raises, a scenario with no task to run, or two
+scenarios under one id. An unpriced model surfaces as a `PricingError`, and an unknown
+harness or rung as a `ValueError`. A generator that yields nothing stops collection too, unless
 it declares `may_be_empty` (`Promoted`, `Adversarial`), in which case collection warns by
 name and collects no cell for that case.
 
@@ -194,14 +196,14 @@ flowchart TB
     AN["analyze/"]
     EM["emit/"]
     VE["verify/"]
-    DE["derive/"]
+    DE["xharness_analysis<br/>dialect/, derive/, run record"]
     HA["harness/"]
     MO["model/"]
     REG["model/registry.py"]
 
     PLUG & REPLAY & ANCLI --> RT
     PROMO --> EM
-    RT --> AN --> EM --> VE --> DE --> HA --> MO
+    RT --> AN --> EM --> VE --> HA --> MO --> DE
     REG -.->|the one edge up| HA
 
     classDef entry fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
@@ -224,32 +226,36 @@ flowchart TB
 
 An arrow reads "may import". A layer may name any layer beneath it, never one above.
 
-`src/pytest_xharness_eval/` is not a flat list of modules. Four entry points sit at the
+The source is two packages in one workspace, shipped in one wheel (ADR 0079, ADR 0087).
+`packages/xharness-analysis/` holds `xharness_analysis`: the run record, each CLI's dialect
+and every derivation, importing the standard library alone. The plugin is
+`src/pytest_xharness_eval/`, and it is not a flat list of modules. Four entry points sit at the
 root because something outside the package resolves them by name: `plugin/` through the
 `pytest11` entry point (ADR 0014), and `replay.py`, `promote.py` and `analysis.py`
-through `python -m`. The seven layers each run is pushed through are folders beneath
+through `python -m`. The six layers each run is pushed through are folders beneath
 them. `plugin/` is itself a package: its `__init__` is the hook manifest, and each hook's
 job (options, collection, the per-cell run, the record's crossing, the session-end
 analysis, the summary) is a module beside it (ADR 0040).
 
 | Layer | Answers | Depends on |
 | --- | --- | --- |
-| `model/` | what a run, a case, a scenario, a cell, a finding, a workspace and a cache tree *are* | nothing (except `model/registry.py`) |
-| `harness/` | how one agent CLI is invoked, and how its session log folds | `model/` |
-| `derive/` | what a folded run cost, and which of the skill it reached | `model/` |
-| `verify/` | the shared `check_*` verifiers and the golden comparison a grader is written with | `model/`, `derive/` |
-| `emit/` | the documents that leave: the metrics record, the report microsite, `analysis.json` | `model/`, `harness/` |
+| `xharness_analysis` | the run record, how each CLI's session log folds (`dialect/`), and what a folded run cost and which of the skill it reached (`derive/`) | the standard library |
+| `model/` | what a case, a scenario, a cell, a finding, a workspace and a cache tree *are* | `xharness_analysis` (and `harness/`, through `model/registry.py` alone) |
+| `harness/` | how one agent CLI is invoked and spawned, holding the dialect its log is read in | `model/`, `xharness_analysis` |
+| `verify/` | the shared `check_*` verifiers and the golden comparison a grader is written with | `model/`, `xharness_analysis` |
+| `emit/` | the documents that leave: the metrics record, the report microsite, `analysis.json` | `model/`, `harness/`, `xharness_analysis` |
 | `analyze/` | questions asked across cells, runs and subject versions | `model/`, `emit/` |
-| `runtime/` | how a sweep is wired: settings, the cell plan, the steps after the CLI returns, the analyzer run | everything below |
+| `runtime/` | how a sweep is wired: settings, permissions, the cell plan, the steps after the CLI returns, the analyzer run | everything below |
 
 The order is a rule, not a description: a ruff `TID251` rule in `pyproject.toml` bans
 `harness`, `verify`, `emit`, `analyze` and `runtime` from every module beneath them, and
 the per-file-ignore list there is the one place an exception is written (ADR 0039, ADR
-0045). The one edge that points up is `model/registry.py`, which answers "which harnesses
-exist" and "what is this one's shell vocabulary": both lookups by registered name, because
-the registry is the only dispatch on a harness (ADR 0034). A second `TID251` rule bans
-`harness.claude` and `harness.codex` outside `harness/`, so adding a CLI stays a one-file
-job.
+0045). The one edge that points up is `model/registry.py`, which answers which harnesses
+exist, which effort rungs one has, and how one names a skill: all lookups by registered name,
+because the registry is the only dispatch on a harness (ADR 0034). A second `TID251` rule bans
+`harness.claude`, `harness.codex` and `harness.kiro` outside `harness/`, so adding a CLI stays
+a two-module job: a dialect in `xharness_analysis/dialect/` and a harness in `harness/`
+(ADR 0079). The analysis package's own `TID251` rule bans any import of the plugin or pytest.
 
 <details>
 <summary>Detailed layer stack with the real import edges (20 nodes)</summary>
@@ -258,14 +264,13 @@ job.
 flowchart TB
     subgraph ENTRY["Entry points"]
         P_CELL["plugin/collect.py,<br/>cell.py"]
-        P_FIN["plugin/finish.py"]
+        P_FIN["plugin/finish.py,<br/>analysis.py"]
         P_SUM["plugin/summary.py"]
         P_REP["replay.py"]
         P_PRO["promote.py"]
-        P_ANA["analysis.py"]
     end
     subgraph RUNTIME["runtime/"]
-        R_PIPE["pipeline, plan,<br/>settings"]
+        R_PIPE["pipeline, plan,<br/>settings, permissions"]
         R_AN["analyzers.py"]
     end
     subgraph ANALYZE["analyze/"]
@@ -280,30 +285,33 @@ flowchart TB
     subgraph VERIFY["verify/"]
         V_CHK["checks, conduct, content, tool,<br/>combine, golden, facets"]
     end
-    subgraph DERIVE["derive/"]
-        D_PRI["pricing.py, feed.py"]
-        D_COV["skillcov.py, toolcost.py"]
+    subgraph ANALYSIS["xharness_analysis"]
+        D_COV["derive: pricing, feed,<br/>catalogue, skillcov, toolcost"]
+        D_DIA["dialect: base, threads,<br/>claude, codex, kiro"]
+        D_RUN["runresult, clock,<br/>catalogue"]
     end
     subgraph HARNESS["harness/"]
-        H_BASE["base, threads,<br/>claude, codex"]
+        H_BASE["base, claude,<br/>codex, kiro"]
     end
     subgraph MODEL["model/"]
         M_CASE["case, scenario,<br/>generators, matrix, findings"]
-        M_RUN["runresult, output,<br/>verdict, layout, metrics"]
+        M_RUN["output, verdict, layout,<br/>metrics, workspace, permissions"]
         M_REG["registry.py"]
     end
 
     P_CELL --> R_PIPE
     P_CELL --> E_SAM
-    P_FIN & P_ANA --> R_AN
+    P_FIN --> R_AN
     P_SUM --> E_PAGE
     P_REP --> R_PIPE
     P_PRO --> E_MET
-    R_PIPE --> D_PRI & D_COV & E_UNF
+    R_PIPE --> D_COV & E_UNF
     R_AN --> A_AN --> E_MET
     E_UNF --> H_BASE
     V_CHK --> D_COV
-    D_COV --> M_REG
+    D_COV --> D_DIA --> D_RUN
+    H_BASE --> D_DIA
+    M_RUN --> D_RUN
     H_BASE --> M_RUN
     M_REG -.->|registry lookup| H_BASE
     M_CASE --> M_RUN
@@ -317,18 +325,19 @@ flowchart TB
     classDef analyze fill:#4f46e5,stroke:#c7d2fe,color:#fff,stroke-width:2px
     classDef runtime fill:#c2410c,stroke:#fed7aa,color:#fff,stroke-width:2px
     classDef sg fill:#f1f5f9,stroke:#475569,color:#1e293b
-    class P_CELL,P_FIN,P_SUM,P_REP,P_PRO,P_ANA entry
+    class P_CELL,P_FIN,P_SUM,P_REP,P_PRO entry
     class R_PIPE,R_AN runtime
     class A_AN analyze
     class E_MET,E_PAGE,E_SAM,E_UNF emit
     class V_CHK verify
-    class D_PRI,D_COV derive
+    class D_COV,D_DIA,D_RUN derive
     class H_BASE adapter
     class M_CASE,M_RUN,M_REG domain
-    class ENTRY,RUNTIME,ANALYZE,EMIT,VERIFY,DERIVE,HARNESS,MODEL sg
+    class ENTRY,RUNTIME,ANALYZE,EMIT,VERIFY,ANALYSIS,HARNESS,MODEL sg
 ```
 
-`runtime/analyzers.py` is the one module that names `analyze/`, and both the session-end
+`runtime/analyzers.py` is the one module that runs `analyze/` (the package root only
+re-exports its public names), and both the session-end
 hook and the free command line go through it. `emit/unfolded.py` names `harness/base.py`
 for the `Evidence` a quarantined run carries, which is why `emit/` sits above `harness/`.
 The module names follow ADR 0076: `model/findings.py`, `analyze/questions.py`
@@ -388,7 +397,7 @@ sequenceDiagram
 
     PY->>OPS: pytest_addoption
     PY->>OPS: pytest_configure
-    OPS->>OPS: mint XHARNESS_EVAL_RUN_TS, validate ignore, price, treatment, model lines
+    OPS->>OPS: mint XHARNESS_EVAL_RUN_TS, validate evals root, ignore, price, treatment, model, approval, rules lines
     OPS->>RC: register, RESULTS_KEY stash
     PY->>OPS: pytest_report_header
     PY->>COL: pytest_collect_file
@@ -413,8 +422,8 @@ sequenceDiagram
 | Hook | Module | Consumes | Emits | Files written |
 |------|--------|----------|-------|---------------|
 | `pytest_addoption` | `plugin/options.py` | the parser | every `--` option (including `--xharness-repeat`) and `xharness_*` ini key | none |
-| `pytest_configure` | `plugin/options.py` | ini lines | the run stamp in `XHARNESS_EVAL_RUN_TS` (inherited by xdist workers), the `RESULTS_KEY` stash, a registered `ResultCollector`; a `UsageError` on a malformed line | none |
-| `pytest_report_header` | `plugin/options.py` | `Settings` | the skills root, the evals root (marked `(missing)`), cache root, matrix and treatment source | none |
+| `pytest_configure` | `plugin/options.py` | ini lines | the run stamp in `XHARNESS_EVAL_RUN_TS` (inherited by xdist workers), the `RESULTS_KEY` stash, a registered `ResultCollector`; a `UsageError` on a malformed line, an evals root inside the skills root (ADR 0083), or an approval mode or rules file a harness does not take (ADR 0086) | none |
+| `pytest_report_header` | `plugin/options.py` | `Settings` | the skills root, the evals root (marked `(missing)` when absent), cache root, matrix and treatment source, and the permissions when any are set (ADR 0086) | none |
 | `pytest_collect_file` | `plugin/collect.py` | an `eval_*.py` in `<evals root>/<skill>/` (ADR 0083) | an `EvalFile`, whose `collect` yields one `EvalItem` per `CellPlan`: case, scenario, cell and repeat (`#k` under `--xharness-repeat`) | `<cache>/scenarios/<suite path>/<case>/<id>/` and `<id>.provenance.json`; `<cache>/pricing/` rows priced live |
 | `runtest` (pytest's own call) | `plugin/collect.py`, `plugin/cell.py` | the item's plan | a `CellMetrics` in the item's `RECORD_KEY` stash; under `--dry-run` a free precheck and a skip | `<cache>/build/<cell>/`; `results/.../{session}/log.jsonl`, `result.json` or `unfolded.json`, `subagents/`, `history.json` |
 | `pytest_runtest_makereport` | `plugin/results.py` | the stashed record | `("xharness_eval", dict)` plus flat `xharness_*` scalars on the call report (JUnit sees them too) | none |
@@ -450,8 +459,10 @@ sequenceDiagram
 A cell is a (case, scenario, harness, model, effort, treatment) point, planned once at
 collection into a frozen `CellPlan` (`runtime/plan.py`, ADR 0076) that the `EvalItem`
 holds; `CellRun` is that plan plus the settings, and its only mutable state is the
-verdict. Running it is always the same steps in `plugin/cell.py`. Exactly one,
-`CellRun.invoke`, spawns a paid process and carries `pragma: no cover`; every other step
+verdict and the failure line recorded with it. Running it is always the same steps in
+`plugin/cell.py`. Exactly one, `CellRun.invoke`, spawns a paid process; it carries
+`pragma: no cover`, as do the two callers that only sequence it (`CellRun.execute`,
+`EvalItem._run_live`). Every other step
 is exercised from captured logs in `tests/plugin/test_cell.py` (ADR 0002, ADR 0040). The
 record is written in a `finally`, so a failing cell still emits its metrics; the
 workspace is tidied in an outer `finally` (ADR 0062). Under `--xharness-repeat N` each
@@ -477,15 +488,17 @@ sequenceDiagram
     EF->>SU: load, cases named eval_*
     loop each case
         EF->>ST: matrix_for, ensure_priced, validate_matrix
+        EF->>MX: expand
         EF->>ST: catalogue.require, treatments_for, suite_ref
-        EF->>EF: skillcov.catalog, ws.version
+        EF->>EF: treatment.validate
+        EF->>MX: treat, narrow
+        EF->>EF: skillcov.catalog, ws.version, check_rules
         alt fixture is a FixtureGenerator
             EF->>SS: scenario_store of suite path and case
             EF->>GEN: scenarios of GenerationContext with outcomes and store
             GEN-->>EF: Scenario list, unique ids
             EF->>SS: write, atomic and idempotent
         end
-        EF->>MX: expand, treat, narrow
         EF-->>PY: EvalItem per CellPlan, scenario x cell x repeat
     end
 ```
@@ -512,7 +525,7 @@ sequenceDiagram
         RUN->>WS: materialise fixture + overlays into build/
         RUN->>RUN: precheck of Seed, any raise is RunError
         rect rgba(220,38,38,0.12)
-            RUN->>H: run prompt, model, effort, skill_dir, timeout
+            RUN->>H: run prompt, model, effort, skill_dir, timeout, permissions
             H->>CLI: spawn in workspace
             CLI-->>H: exit, session log
             H-->>RUN: Attempt result, started_at, wall_ms
@@ -533,7 +546,7 @@ sequenceDiagram
 
 </details>
 
-## Two CLIs, two capture contracts
+## Three CLIs, two capture contracts
 
 ```mermaid
 sequenceDiagram
@@ -553,19 +566,24 @@ sequenceDiagram
         H->>CLI: codex exec --json
         CLI->>LOG: sessions/.../rollout-*.jsonl
         H->>LOG: the one primary rollout
+    else kiro
+        H->>H: private KIRO_HOME
+        H->>CLI: kiro-cli chat --v3
+        CLI->>LOG: sessions/.../sess_*/messages.jsonl
+        H->>LOG: the one session
     end
     H-->>RUN: RunResult
 ```
 
-The Claude branch derives the log path before the process starts. The Codex branch
-makes only one primary log possible. Both end in the same `RunResult`.
+The Claude branch derives the log path before the process starts. The Codex and Kiro
+branches make only one primary log possible. All three end in the same `RunResult`.
 
 <details>
 <summary>Detailed capture, including subagents and the unfolded path</summary>
 
 ```mermaid
 sequenceDiagram
-    participant H as harness/claude.py or codex.py
+    participant H as harness/claude.py, codex.py or kiro.py
     participant WS as workspace
     participant CLI as agent CLI
     participant LOG as log store
@@ -583,10 +601,19 @@ sequenceDiagram
     else codex
         H->>H: workspace.codex home seeded with auth.json, .credentials.json, config.toml
         H->>H: copy skill into CODEX_HOME/skills/skill
+        H->>H: copy xharness_rules files into CODEX_HOME/rules
         H->>WS: snapshot before
         H->>CLI: codex exec --json -C workspace, CODEX_HOME private
         CLI->>LOG: CODEX_HOME/sessions/Y/M/D/rollout-*.jsonl, one per thread
         H->>LOG: primary_rollout, exactly one, else RunError
+    else kiro
+        H->>H: workspace.kiro home, nothing seeded
+        H->>H: copy skill into KIRO_HOME/skills/skill
+        H->>WS: snapshot before
+        H->>CLI: kiro-cli chat --v3 --no-interactive, KIRO_HOME private
+        CLI->>LOG: KIRO_HOME/sessions/hash/sess_id/messages.jsonl
+        CLI->>LOG: sess_id/sub-executions/*.jsonl
+        H->>LOG: primary_session, exactly one, else RunError
     end
     H->>WS: snapshot after, diff is files_written
     H->>TH: link spawns to transcripts one to one
@@ -609,27 +636,27 @@ its log is established in two different ways: derivation for Claude, isolation f
 
 | Concern | Claude (`claude` 2.1.237) | Codex (`codex` 0.148.0) | Kiro (`kiro-cli` 3.1.0) |
 |---------|---------------------------|-------------------------|-------------------------|
-| Headless invocation | `claude -p --output-format json` | `codex exec --json` | `kiro-cli chat --v3 --no-interactive --trust-all-tools` |
+| Headless invocation | `claude -p --output-format json` | `codex exec --json` | `kiro-cli chat --v3 --no-interactive --trust-all-tools --trust-workspace --wrap never` |
 | Log location | `~/.claude/projects/<cwd-slug>/<session-id>.jsonl` | `$CODEX_HOME/sessions/YYYY/MM/DD/rollout-<ts>-<id>.jsonl` | `$KIRO_HOME/sessions/<sha256(workspace)[:16]>/sess_<id>/messages.jsonl`, `session.json` beside it |
-| Subagent transcripts | `<session-id>/subagents/agent-*.jsonl` beside the log | one more rollout per spawned thread, under the same `CODEX_HOME` | `sub-executions/<subSessionId>.jsonl` beside the log, named by `sub_agent_start` |
+| Subagent transcripts | `<session-id>/subagents/agent-*.jsonl` beside the log | one more rollout per spawned thread, under the same `CODEX_HOME`; an automatic reviewer's rollout sits there too and is recorded as a `Reviewer`, not a subagent (ADR 0086) | `sub-executions/<subSessionId>.jsonl` beside the log, named by `sub_agent_start` |
 | Caller-chosen id | `--session-id <uuid>` | none | none |
 | Correlation contract | derive the path from the UUID the harness minted | point `CODEX_HOME` at a private directory so exactly one primary rollout can exist | point `KIRO_HOME` at a private directory so exactly one session can exist; auth lives outside it |
 | Cost in output | `total_cost_usd` on stdout, absent from the log | absent everywhere | credits per turn in `usage_summary` (ADR 0078) |
 | Token accounting | per assistant message `usage` block, repeated on every content-block record of that message | one `token_count` event per model call: `last_token_usage` for the call, `total_token_usage` cumulative | none: credits only, one `usage_summary` per prompt turn (ADR 0078) |
-| Cache-write TTL | `usage.cache_creation.ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens` | not billed | not reported |
+| Cache-write TTL | `usage.cache_creation.ephemeral_1h_input_tokens` / `ephemeral_5m_input_tokens` | no lifetime split: `cache_write_input_tokens` is one total, priced at `cache_write` | not reported |
 
 Two facts were learned from live runs and are encoded in the analysis package's
 `dialect/claude.py` and `dialect/codex.py`, each beside the dialect it belongs to. First, Claude's cwd slug
 replaces every non-alphanumeric character with `-`, including underscores. Second,
-Codex's `input_tokens` already includes `cached_input_tokens`, so the cached share is
-subtracted before pricing.
+Codex's `input_tokens` already includes `cached_input_tokens` and
+`cache_write_input_tokens`, so both shares are subtracted before pricing.
 
 The Codex contract carries an accepted risk: `CODEX_HOME` is also where Codex keeps
 its credentials, so the private directory is seeded with `auth.json`,
 `.credentials.json` and `config.toml` before the run (ADR 0005).
 
-Subagents are linked, not guessed: each harness's `spawns_in` reads its dialect's spawn
-records, and `xharness_analysis/dialect/threads.py` pairs them with transcripts one to one. Anything else
+Subagents are linked, not guessed: each dialect's `spawns_in`
+(`xharness_analysis/dialect/<provider>.py`) reads its spawn records, and `xharness_analysis/dialect/threads.py` pairs them with transcripts one to one. Anything else
 raises `SubagentMismatch`, which the harness wraps in `UnfoldedRun` with the `Evidence`
 the cell needs to keep the billed logs (ADR 0072).
 
@@ -667,7 +694,7 @@ scopes ambient configuration out and the skill under test in. A scenario case na
 skill, so nothing is registered and every harness is sent the same words (ADR 0074).
 
 <details>
-<summary>Detailed: each lever per harness (14 nodes)</summary>
+<summary>Detailed: each lever per harness (19 nodes)</summary>
 
 ```mermaid
 flowchart LR
@@ -682,25 +709,32 @@ flowchart LR
         X1["--ignore-user-config"]
         X2["-C workspace,<br/>reads AGENTS.md"]
         X3["copy to<br/>CODEX_HOME/skills"]
-        X4["--sandbox workspace-write"]
+        X4["--sandbox workspace-write<br/>or --approve-for-me"]
         X5["-c model_reasoning_effort"]
+    end
+    subgraph KI["kiro"]
+        K1["private KIRO_HOME"]
+        K2["cwd +<br/>--trust-workspace"]
+        K3["copy to<br/>KIRO_HOME/skills"]
+        K4["--trust-all-tools"]
+        K5["--effort rung"]
     end
     AMB["ambient config"]
     INSTR["workspace instructions"]
     SK["skill under test"]
     BUD["reasoning budget"]
 
-    AMB -.->|off| C1 & X1
-    INSTR --> C2 & X2
-    SK --> C3 & X3
-    BUD --> C5 & X5
+    AMB -.->|off| C1 & X1 & K1
+    INSTR --> C2 & X2 & K2
+    SK --> C3 & X3 & K3
+    BUD --> C5 & X5 & K5
 
     classDef adapter fill:#7c3aed,stroke:#ddd6fe,color:#fff,stroke-width:2px
     classDef domain fill:#475569,stroke:#cbd5e1,color:#fff,stroke-width:2px
     classDef sg fill:#ede9fe,stroke:#6d28d9,color:#1e293b
-    class C1,C2,C3,C4,C5,X1,X2,X3,X4,X5 adapter
+    class C1,C2,C3,C4,C5,X1,X2,X3,X4,X5,K1,K2,K3,K4,K5 adapter
     class AMB,INSTR,SK,BUD domain
-    class CL,CX sg
+    class CL,CX,KI sg
 ```
 
 </details>
@@ -921,6 +955,7 @@ erDiagram
     Call ||--o{ ToolCall : "tools"
     Call ||--o{ ToolResult : "results_in"
     RunResult ||--o{ Subagent : "subagents"
+    RunResult ||--o{ Reviewer : "reviewers"
     Subagent ||--o{ Call : "calls"
     RunResult ||--o{ ToolCost : "tool_costs"
     RunResult |o--o| SkillUse : "skill_use"
@@ -930,17 +965,18 @@ erDiagram
 
     classDef adapter fill:#7c3aed33,stroke:#8b5cf6,stroke-width:2px
     classDef derive fill:#0f766e66,stroke:#0d9488,stroke-width:2px
-    class RunResult,Usage,Call,ToolCall,ToolResult,Subagent,CaseRef adapter
+    class RunResult,Usage,Call,ToolCall,ToolResult,Subagent,Reviewer,CaseRef adapter
     class ToolCost,SkillUse,SkillCoverage,AppliedRates derive
 ```
 
-The harness folds the violet half from the session log; `runtime/pipeline.derive`
-attaches the teal half, in one fixed order, for a live cell and a replay alike: price,
-coverage, case, effort, treatment, catalogue facts, then tool costs and skill use last
-(ADR 0034, ADR 0073). Written as `result.json`.
+The harness's dialect folds the violet half from the session log, all but `CaseRef`;
+`runtime/pipeline.derive` attaches that and the teal half, in one fixed order, for a live
+cell and a replay alike: price, coverage, case, effort, treatment, approval and rules,
+catalogue facts, then tool costs and skill use last (ADR 0034, ADR 0073, ADR 0086).
+Written as `result.json`.
 
 <details>
-<summary>Detailed: fields (17 entities)</summary>
+<summary>Detailed: fields (18 entities)</summary>
 
 ```mermaid
 erDiagram
@@ -962,6 +998,8 @@ erDiagram
         int ttft_ms
         str effort
         str treatment
+        str approval
+        list rules "name@digest"
         str line
         int family_tier
         str released
@@ -974,6 +1012,7 @@ erDiagram
         int cache_read_tokens
         int cache_write_tokens
         int reasoning_tokens
+        float credits "Kiro only, ADR 0078"
     }
     Call {
         int n
@@ -1009,6 +1048,14 @@ erDiagram
         str model
         float estimated_cost_usd
     }
+    Reviewer {
+        str id
+        str log "subagents/ copy"
+        str parent
+        str model
+        int reviews
+        Usage usage "never billed, ADR 0086"
+    }
     CaseRef {
         str suite
         str name
@@ -1028,6 +1075,7 @@ erDiagram
         float cache_read
         float cache_write
         float cache_write_1h
+        float credit "USD per credit, or None"
         str effective_from
         str source
     }
@@ -1087,6 +1135,7 @@ erDiagram
     Call ||--o{ ExecutedCommand : "executed"
     Call ||--o{ ToolResult : "results_in"
     RunResult ||--o{ Subagent : "subagents"
+    RunResult ||--o{ Reviewer : "reviewers"
     Subagent ||--o{ Call : "calls"
     RunResult |o--o| CaseRef : "case"
     RunResult |o--o| AppliedRates : "rates_applied"
@@ -1101,7 +1150,7 @@ erDiagram
 
     classDef adapter fill:#7c3aed33,stroke:#8b5cf6,stroke-width:2px
     classDef derive fill:#0f766e66,stroke:#0d9488,stroke-width:2px
-    class RunResult,Usage,Call,ToolCall,ToolResult,ExecutedCommand,Subagent,CaseRef adapter
+    class RunResult,Usage,Call,ToolCall,ToolResult,ExecutedCommand,Subagent,Reviewer,CaseRef adapter
     class AppliedRates,LongContext,ToolCost,ToolCharge,SkillUse,SkillEvent,SkillCoverage,FileCoverage,CoverageSummary derive
 ```
 
@@ -1306,7 +1355,7 @@ A cell writes only inside its own `{run}/{session}/`, so parallel workers never 
 ```mermaid
 flowchart LR
     ROOT[(".xharness_eval_cache<br/>CacheLayout")]
-    BUILD["build/cell_id/<br/>+ cell_id.claude, .codex"]
+    BUILD["build/cell_id/<br/>+ cell_id.claude, .codex, .kiro"]
     PRICING["pricing/<br/>xharness_analysis/derive/feed.py"]
     SCN["scenarios/suite path/case/<br/>ScenarioStore"]
     SID["id/ tree"]
@@ -1314,7 +1363,7 @@ flowchart LR
     RES["results/"]
     SK["skill/"]
     HA["harness/"]
-    MO["model--effort--treatment/<br/>model_level"]
+    MO["model[--effort][+treatment]/<br/>model_level"]
     RUN["run/<br/>YYYYMMDDTHHMMSSZ"]
     SES["session/<br/>LocatedSession"]
     LOG["log.jsonl"]
@@ -1388,9 +1437,11 @@ stateDiagram-v2
 
 `CellRun.verdict` starts at `error`, because a run that has not reached its grader has
 not passed. The words are `Verdict` in `model/verdict.py`: `pass`, `fail`, `error`,
-`dry-run` (ADR 0041). One rule classifies every checker, a grader, a precheck or an
-analyzer: `Verdict.of_exception` makes an `AssertionError` a `fail` and anything else,
-an `Unmeasurable` included, an `error` (ADR 0076).
+`dry-run` (ADR 0041). One rule classifies a grader and an analyzer:
+`Verdict.of_exception` makes an `AssertionError` a `fail` and anything else,
+an `Unmeasurable` included, an `error` (ADR 0076). A precheck is the exception: whatever it
+raises, an assertion included, becomes a `RunError`, so the cell is an `error` and nothing
+is billed (ADR 0074).
 
 <details>
 <summary>Detailed: every exit, and which one emits a record (18 states)</summary>
@@ -1494,7 +1545,7 @@ stateDiagram-v2
     Recorded --> Indexed : page.write reads it
     Quarantined --> Skipped : the report ignores a partial capture
     Indexed --> Recorded : replay rewrites result and history
-    Skipped --> Recorded : replay folds, unfolded.json deleted
+    Skipped --> Indexed : replay folds, unfolded.json deleted, no history.json
     Skipped --> Skipped : replay still refuses, raises after the rest
 
     classDef active fill:#2563eb,stroke:#bfdbfe,color:#fff,stroke-width:2px
@@ -1738,7 +1789,7 @@ never an `INTERNALERROR`, and the other analyzers and the combine step still run
 sequenceDiagram
     participant U as developer
     participant RP as replay.py
-    participant H as harness.get
+    participant H as harness.get(name).dialect
     participant PL as runtime/pipeline.py
     participant PG as emit/page.py
 
@@ -1763,7 +1814,7 @@ sequenceDiagram
     participant RP as replay.rebuild
     participant ST as Settings.from_cache
     participant CL as CacheLayout.sessions
-    participant H as Harness
+    participant H as Harness.dialect
     participant PL as pipeline
     participant FS as session dir
 
@@ -1776,7 +1827,7 @@ sequenceDiagram
             RP->>FS: read unfolded record, retrying
         end
         RP->>H: session_from_capture, to_result
-        RP->>RP: carry case, effort, treatment, timeout forward
+        RP->>RP: carry case, effort, treatment, approval, rules, timeout forward
         RP->>PL: derive at run_date, scenario case has no skill
         alt SubagentMismatch while retrying
             RP->>RP: note it, continue
@@ -1790,9 +1841,9 @@ sequenceDiagram
 ```
 
 What the log cannot say is carried forward from the stored result: the case (or
-recovered from the suite by `model/suite.find_case`), the effort rung, the treatment,
-the catalogue facts and a kill at the wall (ADR 0025, ADR 0049, ADR 0055, ADR 0057,
-ADR 0064).
+recovered from the suite by `model/suite.find_case`), the effort rung, the treatment, the
+approval mode and rules files, the catalogue facts and a kill at the wall (ADR 0025,
+ADR 0049, ADR 0055, ADR 0057, ADR 0064, ADR 0086).
 
 </details>
 
@@ -1805,7 +1856,7 @@ sequenceDiagram
     participant SS as ScenarioStore
     participant FX as evals/skill/fixtures
 
-    U->>PR: python -m pytest_xharness_eval.promote source evals
+    U->>PR: python -m pytest_xharness_eval.promote source evals/skill
     PR->>SS: Scenario.promoted, fingerprint checked
     PR->>FX: copy bytes to fixtures/name/
     PR->>FX: name.provenance.json beside it
@@ -1872,8 +1923,9 @@ flowchart LR
     class STOP danger
 ```
 
-Neither session log carries cost. Claude reports `total_cost_usd` on its stdout
-envelope; Codex reports nothing. The plugin therefore prices every run itself
+No session log carries a cost in USD. Claude reports `total_cost_usd` on its stdout
+envelope, Codex reports nothing, and Kiro's log meters credits per turn (ADR 0078). The
+plugin therefore prices every run itself
 (`xharness_analysis/derive/pricing.py`), and an unpriced model stops the sweep at collection, before any
 money is spent (ADR 0007). The `--dry-run` option exercises the same check without a CLI.
 
@@ -1894,7 +1946,7 @@ flowchart TB
     THR["prompt over<br/>above_prompt_tokens?"]
     BASE["base rates"]
     LONG["long_context rates"]
-    TIERS["5 tiers: input, output,<br/>cache_read, write 5m, write 1h"]
+    TIERS["5 token tiers: input, output,<br/>cache_read, write 5m, write 1h;<br/>or credits (Kiro)"]
     OUT["estimated_cost_usd,<br/>cost_by_tier, rates_applied"]
 
     BUND & INI & LIVE --> TABLE
@@ -1922,14 +1974,15 @@ flowchart TB
 
 The bundled records are `xharness_analysis/derive/prices/prices-YYYYMMDD.toml`, one per interval: each
 states `effective_from` (and `effective_to` once superseded), groups its rows by harness,
-and states every rate in USD per million tokens, the unit providers publish. A row is
+and states every token rate in USD per million tokens, the unit providers publish. A
+credit-metered harness's row (Kiro) states `credit` instead, in USD per credit (ADR 0078). A row is
 found by `(harness, model, day)`, where the day is the session's `{run}` stamp, so a live
 cell and a replay of it choose the same row and an old capture is never re-priced at
 today's rate (ADR 0050). A project layers its own `xharness_prices` lines over them, and a
 model with no row at all is priced live from LiteLLM's feed into `<cache>/pricing/` at
 collection, exact first-party ids only (ADR 0060).
 
-A row carries five tiers: input, output, cache read, cache write (five-minute) and cache
+A token-priced row carries five billed tiers: input, output, cache read, cache write (five-minute) and cache
 write (one-hour); a row that states no one-hour rate gets the five-minute rate times 1.6.
 A row may also carry a `long_context` tier: a threshold in prompt tokens and five higher
 rates, billed for the whole call once that call's prompt (input plus both cache tiers)
@@ -1938,9 +1991,12 @@ primary and subagent, and prices each call at the tier its own prompt selects; a
 summed usage is never compared with it (ADR 0051). Each subagent's calls are priced at
 the rates of the model that answered them, not the parent's (ADR 0065). The records are
 curated by `.github/scripts/curate_prices.py` (`make prices`) from LiteLLM's feed,
-first-party rows only, with every published rate modelled or the run refused.
+first-party rows only, with every published rate modelled or the run refused. A row marked
+`# curate: keep` is hand-curated and never re-priced; every Kiro credit row is one, since no
+feed prices it (ADR 0078).
 
-Keeping the cache tiers separate matters. In the reference Codex run, 174,336 of
+Keeping the cache tiers separate matters. In one early Codex run, whose capture is not in
+this repository, 174,336 of
 202,639 tokens were cache reads. Priced flat at the input rate the run would report
 about USD 0.25; priced by tier it reports USD 0.07. The `Usage` dataclass keeps the
 tiers apart for that reason.
@@ -2018,7 +2074,7 @@ flowchart TB
 
     OUT --> CHECKS & CONDUCT & CONTENT & TOOL & GOLD
     COMB --> CHECKS & CONDUCT & CONTENT & TOOL
-    CHECKS & CONDUCT & CONTENT & GOLD --> FAIL
+    CHECKS & CONDUCT & CONTENT & TOOL & GOLD --> FAIL
     TOOL & CONDUCT --> ERR
     SAM --> AN --> ENV & SUBJ
     ENV & SUBJ --> STATS
@@ -2057,7 +2113,8 @@ whole grader surface is [docs/rollout.md](docs/rollout.md).
 An analyzer asks the questions one cell cannot: which environment does the subject do
 best in (the environment as the variable), and did a new version of the subject improve
 or regress on the cells both versions ran (the subject as the variable). The subject's
-version is the digest of the paths a case `tracks=`, recorded on every record as
+version is the digest of the paths a case `tracks=` (by default the skill's directory for a
+skill case; a scenario case that tracks nothing records none), recorded on every record as
 `subject_version` (ADR 0074). Two records of one scenario id with different fingerprints
 measured different inputs, and the Analyzer never pools them.
 
@@ -2087,7 +2144,7 @@ the module listed; the package root re-exports the case decorator and the record
 | `EvalFile`, `EvalItem`, `PROPERTY`, `RECORD_KEY`, `RESULTS_KEY` | `plugin/` | the compatibility names a `conftest.py` may reach for (ADR 0041) |
 | `python -m pytest_xharness_eval.replay <cache>` | `replay.py` | rebuild results, history and the report, free |
 | `python -m pytest_xharness_eval.promote <source> <suite dir> [--name]` | `promote.py` | freeze a scenario into `evals/<skill>/fixtures/` with provenance |
-| `python -m pytest_xharness_eval.analysis <cache> [--suite] [--seed]` | `analysis.py` | re-run every suite's analyzers over the cache, free; writes `report/analysis.json`, exits 1 on a failed finding |
+| `python -m pytest_xharness_eval.analysis <cache> [--suite] [--seed]` | `analysis.py` | re-run every suite's analyzers over the cache, free; writes `report/analysis.json`, exits 1 on a failed finding and 2 when there was nothing to analyze |
 | Options (`--xharness-repeat`, `--dry-run`, narrowing) and `xharness_*` ini keys | `plugin/options.py` | the option tables in [README.md](README.md) |
 | The emitted documents | `emit/` | one type per file, `to_dict` and `write`; `report-ui/src/lib/types.ts` mirrors them |
 
@@ -2105,16 +2162,19 @@ project sets `xharness_matrix` once, a case may override it with `models=`, and 
 plugin's bundled default is the floor (ADR 0015).
 
 The consequence worth knowing: pytest picks the rootdir from the first config file it
-finds walking up from the arguments. A repository with no `[tool.pytest.ini_options]`
-table gets a rootdir equal to the common ancestor of the arguments, which for
-`pytest evals/x` is `evals/x/` itself, and no cell is collected.
+finds walking up from the arguments. With no pytest configuration it falls back to the
+nearest `pyproject.toml` or `setup.py` above them, then to the common ancestor of the
+arguments and the directory it was invoked from. Running from inside `evals/x/` in a
+repository with none of these makes `evals/x/` itself the rootdir, and no cell is collected.
+Pin the rootdir with a `[tool.pytest.ini_options]` table at the repository root.
 The report header names both resolved roots and marks a missing evals root so this is
 visible on the first line of output.
 
 ## Known limits
 
-- The `runresult.schema.json` described in ADR 0003 is not yet shipped; parity between
-  the two adapters is currently enforced by both producing the same dataclass. The
+- No `runresult.schema.json` is shipped: ADR 0003, which described one, is superseded by
+  ADR 0079. Parity between the three dialects is enforced by all of them producing the same
+  dataclass. The
   grading primitives ADR 0012 left pending did ship, as `verify/` (ADR 0045) and the
   golden comparison (ADR 0046).
 - Nothing throttles providers under `pytest-xdist`. Per-cell records travel on

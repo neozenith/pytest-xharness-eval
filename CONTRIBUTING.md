@@ -22,8 +22,8 @@ git-ignored; `apm.lock.yaml` pins the commits and is checked in.
 ```sh
 make format   # ruff format + isort
 make check    # repository-wide ruff check + isort --check-only + mypy --strict
-make test     # pytester-based suite, no mocks, coverage badge refresh
-make build    # wheel into dist/
+make test     # make check, price sync, both packages' suites (no mocks), coverage badge refresh
+make build    # make test, then the wheel into dist/
 make prices-check # check whether a pricing PR is needed, without writing records
 ```
 
@@ -34,10 +34,11 @@ Resolve those decisions in `models.toml`, then run `make prices` and `make test`
 The check never creates a PR or issue, and pricing has no GitHub Action.
 
 The functions that spawn a CLI are excluded from coverage with a stated reason rather
-than faked: `harness.base.spawn`, `harness.claude.run_claude`,
-`harness.codex.run_codex`, `plugin.cell.CellRun.invoke` and
+than faked: `harness.base.spawn`, each harness's `run` and its `run_claude`, `run_codex`
+or `run_kiro`, `plugin.cell.CellRun.invoke` and `execute`, and
 `plugin.collect.EvalItem._run_live`. They are exercised by the paid evals in a
-consuming repository. Never widen a pragma past the call that spends (ADR 0002,
+consuming repository. Two free Codex steps are excluded as well, because one needs the real
+CLI and the other real credentials: `CodexHarness._parse_rules` and `_seed_home`. Never widen a pragma past the call that spends (ADR 0002,
 ADR 0040).
 
 Publishing happens from GitHub Releases via `.github/workflows/publish.yml` (PyPI
@@ -46,7 +47,7 @@ trusted publishing).
 ## The report page
 
 `report/report.html` is built from `report-ui/`, a bun workspace (Vite, React,
-TypeScript, Tamagui, Plotly, Tailwind, Vitest, Playwright) that emits one
+TypeScript, Tamagui, Plotly, Vitest, Playwright) that emits one
 self-contained HTML file (ADR 0028, ADR 0031). bun is needed only to change the
 page; the plugin ships the built file.
 
@@ -88,6 +89,12 @@ change.
 
 ## Releasing
 
-Bump `version` in `pyproject.toml` and `__version__` in
-`src/pytest_xharness_eval/__init__.py` together, run `make test`, then publish a GitHub
-Release tagged `vX.Y.Z`. `.github/workflows/publish.yml` does the rest (ADR 0017).
+Bump all four version declarations together (ADR 0079):
+
+- `version` in `pyproject.toml`
+- `version` in `packages/xharness-analysis/pyproject.toml`
+- `__version__` in `src/pytest_xharness_eval/__init__.py`
+- `__version__` in `packages/xharness-analysis/src/xharness_analysis/__init__.py`
+
+Run `make test`, then publish a GitHub Release tagged `vX.Y.Z`.
+`.github/workflows/publish.yml` does the rest (ADR 0017).

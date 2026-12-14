@@ -1,4 +1,4 @@
-# Token accounting: how `total_tokens` and `peak_context_tokens` are calculated
+# Token accounting: how `accumulative_billed_tokens` and `peak_context_tokens` are calculated
 
 A reference for the two token figures on every report row, worked slowly from what
 the providers report, with each step justified against their documentation and
@@ -24,7 +24,8 @@ OpenAI's [prompt caching guide](https://developers.openai.com/api/docs/guides/pr
 The rates are total charges, not surcharges on ordinary input.
 The feed and dated records retain `cache_write_12h` at both base and long-context rates.
 A project can override them with `cache_write_12h` and `long_cache_write_12h` in `xharness_prices`.
-An absent published rate remains null in `rates_applied`; it is never inferred from a different lifetime.
+An absent 12-hour rate remains null in `rates_applied`; it is never inferred from a different lifetime.
+An absent `cache_write_1h` defaults to 1.6 times `cache_write`.
 
 The [Codex token-usage protocol](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs) reports total `cache_write_input_tokens` without a lifetime split.
 Those writes price at `cache_write`, the default 30-minute rate for these models.
@@ -38,7 +39,7 @@ for that call, `input_tokens + cache_read_input_tokens + cache_creation_input_to
 It is what "context window usage" means to both providers and to Claude Code's own
 status line. `context_window_pct` is that number over the model's window.
 
-`total_tokens` is the **sum of every billed token over every call** of the run. An
+`accumulative_billed_tokens` is the **sum of every billed token over every call** of the run. An
 agent re-sends the whole conversation on every call, so the same prefix is processed
 and billed again on each turn (at the cache-read rate when it was cached). Over 16
 turns of a ~100k-token conversation that sum is necessarily around a million even
@@ -50,7 +51,7 @@ was the report's mistake, now fixed.
 
 | Term | Meaning here |
 |------|--------------|
-| **call** / **turn** | one request to the model API and its response. The plugin's `turns` counts these (Claude: distinct `message.id`; Codex: `token_count` events). The CLI's own "turn" (a user message and everything until the agent stops) is `reported_turns`. |
+| **call** / **turn** | one request to the model API and its response. The plugin's `turns` counts these (Claude: distinct `message.id`; Codex: `token_count` events). Kiro's log has no per-request usage, so there one call is one metered prompt turn (`usage_summary`). The CLI's own "turn" (a user message and everything until the agent stops) is `reported_turns`. |
 | **prompt** of a call | everything sent in that request: system prompt, tool definitions, every earlier message including tool results, and the new message. |
 | **context window** | the maximum tokens a single call may hold: its prompt plus what it generates. Reported by the harness per model (Claude: `modelUsage[<model>].contextWindow`; Codex: `model_context_window`). |
 | **billed tokens** | what the provider charges for, in tiers with different prices. |
@@ -91,7 +92,8 @@ So `output_tokens` already contains thinking; `output_tokens_details.thinking_to
 is a breakdown, not an extra.
 
 Prices, from *Prompt caching*: 5-minute cache writes 1.25× base input, 1-hour cache
-writes 2× base input, cache reads 0.1× base input.
+writes 2× base input, cache reads 0.1× base input. Newer models read the cache for less:
+0.05× on Opus 5.5 and Sonnet 5.5, and 0.025× on Fable 5.1 and 5.2 and Mythos 5.1 and 5.2.
 
 ### Claude Code itself
 
@@ -104,7 +106,9 @@ and:
 > The `used_percentage` field is calculated from input tokens only: `input_tokens + cache_creation_input_tokens + cache_read_input_tokens`. It does not include `output_tokens`.
 
 That is: the percentage Claude Code shows its user is **the latest call's prompt size
-over the window**. It is not a running sum of anything.
+over the window**. It is not a running sum of anything. Since Claude Code 2.1.336 that
+window is the auto-compact window unless auto-compact is off, so `used_percentage` can read
+higher than the plugin's `context_pct`, which always divides by the full context window.
 
 ### OpenAI (Codex runs on the Responses API)
 
@@ -121,7 +125,7 @@ So on OpenAI `input_tokens` is the **whole prompt**, and cached / written tokens
 `{input_tokens, cached_input_tokens, cache_write_input_tokens, output_tokens, reasoning_output_tokens, total_tokens}`, and its `total_tokens` is `input_tokens + output_tokens` (checked below), which shows `reasoning_output_tokens` is inside `output_tokens` just as Anthropic's thinking is.
 
 Cached input is billed at 0.1× the uncached rate on most GPT-5.6 and later models.
-GPT-6.1 Sol uses 0.05×, as its [model page](https://developers.openai.com/api/docs/models/gpt-6.1-sol) states.
+GPT-6.1 Sol, GPT-6.1 Terra, GPT-6.2 Sol and GPT-6.2 Astra use 0.05×, as the [prompt caching guide](https://developers.openai.com/api/docs/guides/prompt-caching) states.
 
 ### Kiro meters credits, not tokens
 
@@ -140,6 +144,8 @@ Output tokens do not select the context tier.
 The full request then uses twice the input and cache rates, and 1.5 times the output rate.
 These are billing thresholds, distinct from the model's 1,050,000-token context window.
 The [model page](https://developers.openai.com/api/docs/models/gpt-6.1-sol) and [API pricing](https://developers.openai.com/api/docs/pricing) state the rates.
+Every Codex model in the open price record carries the same threshold and multipliers.
+Claude Haiku 5.5 has its own: above 100,000 prompt tokens, every rate is five times the base.
 
 The plugin selects a tier from each call's prompt, using that model's dated `long_context` table.
 It never selects a tier from the session's summed usage or the size of an output.
@@ -148,8 +154,9 @@ The feed reader excludes only recognised Decisions token-rate fields, and refuse
 
 ## 3. The plugin's per-call record
 
-`normalise.py` maps each harness into one `Usage` per call with **Anthropic's disjoint
-shape**, because that is the shape in which each tier prices once:
+Each token-metered dialect's `_call_usage` (`xharness_analysis/dialect/claude.py` and
+`codex.py`) maps a call into one `Usage` with **Anthropic's disjoint shape**, because that
+is the shape in which each tier prices once:
 
 | `Usage` field | Claude source | Codex source |
 |---------------|---------------|--------------|
@@ -162,8 +169,8 @@ shape**, because that is the shape in which each tier prices once:
 The Codex subtraction is what makes the two dialects comparable. Before 2026-08-23 it
 subtracted only `cached_input_tokens`; `cache_write_input_tokens` was added as a
 separate tier without being removed from `input_tokens`, which would have double-counted
-writes. Every captured Codex call so far reports `cache_write_input_tokens: 0`, so no
-stored number was affected, but the arithmetic was wrong and is now fixed (with a test).
+writes. Every Codex call captured by 2026-08-23 reported `cache_write_input_tokens: 0`, so
+no stored number was affected, but the arithmetic was wrong and is now fixed (with a test).
 
 ## 4. `context_tokens` of a call, and `peak_context_tokens`
 
@@ -193,14 +200,14 @@ prompt.
 Why `final_context_tokens` adds the last output: Anthropic's definition of the window
 includes "the output Claude generates for the turn". Claude Code's status line
 deliberately leaves output out ("calculated from input tokens only"). The plugin's
-per-call `context_pct` matches Claude Code; `final_context_pct` is the only figure that
+per-call `context_pct` matches Claude Code's formula before 2.1.336; `final_context_pct` is the only figure that
 adds output, and the glossary says so. On the session below the difference is
 12.02% vs 12.06%.
 
-## 5. `total_tokens` of a run
+## 5. `accumulative_billed_tokens` of a run
 
 ```text
-total_tokens = Σ over calls ( input_tokens + output_tokens + cache_read_tokens + cache_write_tokens )
+accumulative_billed_tokens = Σ over calls ( input_tokens + output_tokens + cache_read_tokens + cache_write_tokens )
 ```
 
 Every tier that carries a price, summed over every call. `reasoning_tokens` is not
@@ -209,7 +216,7 @@ added because it is already inside `output_tokens` (§2).
 Why the cached prefix is counted again on every call: because it is **sent and
 processed again on every call**. The API is stateless; an agent loop re-sends the
 entire conversation each time. Caching changes the price of that prefix from 1× to
-0.1×, not whether it is processed or billed, and both providers report it as usage on
+0.1× or less, not whether it is processed or billed, and both providers report it as usage on
 every call. A sum of usage that skipped cache reads would not reconcile with the bill.
 
 This is the same definition both harnesses use for their own totals:
@@ -218,7 +225,7 @@ This is the same definition both harnesses use for their own totals:
   the session below the plugin's ledger sum and the envelope are identical in every
   field: 32 / 37,009 / 1,371,238 / 95,811.
 - Codex's `total_token_usage.total_tokens` is its own running sum. For the Codex
-  session below it is 527,801, and the plugin's `total_tokens` is 527,801.
+  session below it is 527,801, and the plugin's `accumulative_billed_tokens` is 527,801.
 
 **Subagents (ADR 0033).** A session that spawns parallel threads (Claude's Agent
 tool, Codex's thread forks) produces one transcript per thread, and every one of
@@ -235,7 +242,7 @@ a ledger error, and the report says so beside the comparison.
 
 ## 6. Worked example: `eval_dual_density`, `claude-sonnet-5`, session `1feb573f…`
 
-From `claude-1feb573f-….result.json`; the harness reported `contextWindow: 1000000`.
+From that session's captured `result.json`; the harness reported `contextWindow: 1000000`.
 All 16 calls, in order:
 
 | call | input | cache_read | cache_write (1h) | output | of which thinking | **context_tokens** | % of 1M |
@@ -264,7 +271,7 @@ Read down the table slowly; three things are visible in the raw numbers.
 reads 35,597 from cache; call 1's prompt was 35,599. The whole previous prompt became
 cached prefix, and the 2 uncached tokens of each call (the tail after the last cache
 breakpoint) join the cache on the next call. This is the mechanism that makes
-`total_tokens` large: the same ~100k-token conversation is read back 15 times.
+`accumulative_billed_tokens` large: the same ~100k-token conversation is read back 15 times.
 
 **`context_tokens` is a size that grows slowly.** It moves from 35,599 to 120,245
 over 16 calls because each call adds only the model's previous message and the tool
@@ -300,8 +307,9 @@ produced 23,783 thinking tokens, and call 7's prompt grew by 28,018, of which on
 132 is the tool result. This is what Anthropic's *Context windows* says for Sonnet
 4.6 and later: previous thinking blocks are kept by default "and they count toward the
 context window like any other input tokens" (and inside a tool-use cycle the thinking
-block *must* be returned with the tool result). On Haiku and pre-4.6 models the API
-strips them and the same row would show a remainder near the tool-result size alone.
+block *must* be returned with the tool result). Opus 4.5 keeps them too. On Sonnet 4.5,
+Haiku 4.5 and earlier models the API strips them, and the same row would show a remainder
+near the tool-result size alone.
 
 So the answer to "what increments `context_tokens`" is: everything the model wrote
 last call, thinking included, plus what the tools returned. `output(n)` is not in
@@ -332,15 +340,15 @@ block granularity: every `cached_input_tokens` value in the captured rollouts is
 multiple of 128 (41,728; 42,752; 44,800; 27,392; 28,416), so the tail is the new
 material plus the partial block before it.
 
-**`total_tokens` is a sum that grows fast.**
+**`accumulative_billed_tokens` is a sum that grows fast.**
 
 ```text
-total_tokens = 32 + 37,009 + 1,371,238 + 95,811 = 1,504,090
+accumulative_billed_tokens = 32 + 37,009 + 1,371,238 + 95,811 = 1,504,090
 ```
 
 1,371,238 of it, 91%, is cache reads: the conversation re-sent on every call. Divide
 1,504,090 by the mean prompt size (91,693) and you get 16.4, about the number of calls. That
-is the whole relationship between the two figures: `total_tokens ≈ turns × typical
+is the whole relationship between the two figures: `accumulative_billed_tokens ≈ turns × typical
 context_tokens`. It is not a coincidence that a 16-turn run at ~12% of a 1M window
 bills about 1.5M tokens; it is arithmetic.
 
@@ -377,7 +385,7 @@ Last call as Codex wrote it: `input_tokens: 47,220, cached_input_tokens: 44,800,
 After §3's split: `input 2,420 + cache_read 44,800 + cache_write 0 = context_tokens 47,220`, OpenAI's raw prompt size recovered.
 `peak_context_tokens = 47,220`, 47,220 / 258,400 = **18.27%**.
 
-Codex's own cumulative `total_token_usage`: `input_tokens: 517,418, cached_input_tokens: 471,552, output_tokens: 10,383, total_tokens: 527,801`. 517,418 + 10,383 = 527,801, so Codex's total is input plus output with reasoning inside output, and the plugin's `total_tokens` for the run is 527,801, the same number by a different route (45,866 + 471,552 + 0 + 10,383).
+Codex's own cumulative `total_token_usage`: `input_tokens: 517,418, cached_input_tokens: 471,552, output_tokens: 10,383, total_tokens: 527,801`. 517,418 + 10,383 = 527,801, so Codex's total is input plus output with reasoning inside output, and the plugin's `accumulative_billed_tokens` for the run is 527,801, the same number by a different route (45,866 + 471,552 + 0 + 10,383).
 
 ## 7. Why "1.5M of a 1M window" is a category error
 
@@ -386,7 +394,7 @@ number is wrong. Pairing them implies 1,504,090 is a quantity that could be comp
 with 1,000,000, and it is not: it is a sum over 16 separate requests, none of which
 was larger than 120,245. The correct pairing for the window is `peak_context_tokens`,
 and the report now shows `120,245 · 12.0% of 1M` in one cell and
-`total_tokens (billed)` in another.
+`accumulative_billed_tokens (billed)` in another.
 
 An analogy: a bus with 50 seats that runs 16 trips carries 800 passenger-trips. "800
 of 50 seats" is not a meaningful sentence; "peak load 48 of 50 seats, 800
@@ -402,14 +410,14 @@ Every claim the report depends on, where it was checked, and what was found.
 | All three Anthropic input tiers count toward the context window | *Context windows* | **Confirmed**, verbatim above |
 | Cached tokens still occupy the window | *Context windows* | **Confirmed**, verbatim above |
 | Thinking is billed as output and is a subset of it | *Context windows* | **Confirmed**, verbatim above |
-| Claude Code's context percentage is the latest call's three input tiers over the window | *Status line* | **Confirmed**, verbatim above; the plugin's per-call `context_pct` is the same formula |
+| Claude Code's context percentage is the latest call's three input tiers over the window | *Status line* | **Confirmed**, verbatim above; the plugin's per-call `context_pct` is the same formula, always over the full window |
 | Claude Code's percentage excludes output | *Status line* | **Confirmed**; the plugin's `final_context_pct` deliberately includes it (§4) |
-| Cache-read, cache-write prices | *Prompt caching* | **Confirmed**: 0.1×, 1.25× (5m), 2× (1h) of input; the bundled price records follow them |
+| Cache-read, cache-write prices | *Prompt caching* | **Confirmed**: 1.25× (5m) and 2× (1h) of input, and 0.1× for cache reads except on the models §2 lists; the bundled price records follow them |
 | OpenAI `input_tokens` includes cached and written tokens | OpenAI *Prompt caching* example | **Confirmed**; the plugin subtracts both |
-| Codex subtracted `cache_write_input_tokens` from input | `normalise._codex_call_usage` | **Was wrong**: only cached was subtracted. Fixed 2026-08-23 with a unit test. No captured value was non-zero, so no stored result changed |
+| Codex subtracted `cache_write_input_tokens` from input | `_call_usage` in `xharness_analysis/dialect/codex.py` | **Was wrong**: only cached was subtracted. Fixed 2026-08-23 with a unit test. No captured value was non-zero, so no stored result changed |
 | The ledger sum equals the harness's own total | Claude envelope `usage`; Codex `total_token_usage` | **Confirmed** on both harnesses, every field |
 | The cost estimate equals the harness's own cost | Claude `modelUsage[...].costUSD` | **Confirmed** to 7 significant figures; the $0.001138 difference to `total_cost_usd` is the Haiku title call |
-| `context_tokens` is measured, not estimated | per-call `usage` is the provider's count | **Confirmed** by construction; there is no client-side tokenisation anywhere in the plugin |
+| `context_tokens` is measured, not estimated | per-call `usage` is the provider's count | **Confirmed** by construction. The one client-side estimate is a tool result's `result_tokens` (characters ÷ 4, bounded by the measured prompt growth, ADR 0073), which never enters `context_tokens` or the bill |
 
 ## 9. Field name map
 
@@ -424,16 +432,16 @@ Every claim the report depends on, where it was checked, and what was found.
 | `context_window` | model property | `modelUsage[<model>].contextWindow` | `model_context_window` |
 | `context_window_pct` | — | `context_window.used_percentage` (latest call; plugin takes the max) | — |
 | per-call ratchet `context_tokens(n) − context_tokens(n−1)` | `cache_creation_input_tokens(n)` when the whole prior prompt was cached | — | `input_tokens(n) − input_tokens(n−1)` |
-| `total_tokens` | — | Σ `usage` over calls | `total_token_usage.total_tokens` |
+| `accumulative_billed_tokens` | — | Σ `usage` over calls | `total_token_usage.total_tokens` |
 
 ## 10. What to read on the report
 
 - **`peak context`** (`peak_context_tokens · context_window_pct of window`): how full the
   window got. Compare with 100%.
-- **`total_tokens (billed)`**: how much was processed across the run. Compare with cost,
+- **`accumulative_billed_tokens (billed)`**: how much was processed across the run. Compare with cost,
   never with the window.
 - **`baseline_tokens`**: the harness's own prompt before the agent acted; what a skill
   has to live alongside.
 - **`ContextWindowChart`**: `context_pct` per call, the same numbers as the table above.
-- **`TokenWaterfallChart`**: `total_tokens` decomposed by tier and by call; the tall
+- **`TokenWaterfallChart`**: `accumulative_billed_tokens` decomposed by tier and by call; the tall
   grey "cache read" bars are the conversation being re-sent.
