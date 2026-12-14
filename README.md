@@ -42,10 +42,11 @@
 
 A pytest plugin that runs the `claude`, `codex` and `kiro-cli` CLIs headlessly against a fixture
 workspace, captures each run's own session log, prices it, and grades what the agent
-left behind. A skill opts in by adding an `evals/` directory; pytest does the rest.
+left behind. A skill opts in when a suite for it exists at
+`evals/<skill>/eval_<suite>.py`; pytest does the rest.
 
-Every eval cell is live and costs money. There is no replay mode. Preview the spend
-with `--dry-run` before a sweep. The design rationale lives in
+Every eval cell is live and costs money; none is served from a recording. Preview the
+spend with `--dry-run` before a sweep. The design rationale lives in
 [ARCHITECTURE.md](ARCHITECTURE.md) and the decision log in
 [docs/adrs/](docs/adrs/index.md); agents start at [AGENTS.md](AGENTS.md).
 
@@ -60,29 +61,31 @@ with `--dry-run` before a sweep. The design rationale lives in
    uv add --dev pytest-xharness-eval
    ```
 
-2. Pin pytest's rootdir to the repository root, so the plugin finds `skills/` from
-   any argument path. An empty `[tool.pytest.ini_options]` table is enough:
+2. Pin pytest's rootdir to the repository root, so the plugin finds `skills/` and
+   `evals/` from any argument path. An empty `[tool.pytest.ini_options]` table is enough:
 
    ```toml
    [tool.pytest.ini_options]
    ```
 
-3. Add an eval beside the skill. Files and functions both carry the `eval_` prefix,
-   as `test_` does for pytest. Fixtures are seed workspaces copied fresh for every
-   cell; every run output lands under one git-ignored cache root, never in the
-   skills tree (ADR 0032):
+3. Add an eval for the skill in the evals tree, which sits beside the skills tree and
+   never inside it (ADR 0083). Files and functions both carry the `eval_` prefix, as
+   `test_` does for pytest. Fixtures are seed workspaces copied fresh for every cell;
+   every run output lands under one git-ignored cache root, never in the skills or
+   evals tree (ADR 0032):
 
    ```text
-   skills/<skill>/
+   skills/<skill>/                                      # the skill alone, copied whole into a cell
      SKILL.md
-     evals/
-       eval_<suite>.py
-       fixtures/<name>/
-       goldens/<name>/                                  # optional known-good output (ADR 0046)
-       treatments/<name>[__<harness>]/                  # optional overlays swept beside the control (ADR 0055)
+   evals/<skill>/
+     eval_<suite>.py
+     fixtures/<name>/
+     goldens/<name>/                                    # optional known-good output (ADR 0046)
+     treatments/<name>[__<harness>]/                    # optional overlays swept beside the control (ADR 0055)
    .xharness_eval_cache/
      build/                                             # per-cell workspaces
      pricing/prices-YYYYMMDD.toml                       # rates priced live at collection (ADR 0060)
+     scenarios/                                         # generated fixtures (ADR 0074)
      results/{skill}/{harness}/{model}[--{effort}][+{treatment}]/{run}/{session}/  # log.jsonl, result.json, history.json
      report/                                            # report.json + the aggregated microsite
    ```
@@ -100,7 +103,7 @@ with `--dry-run` before a sweep. The design rationale lives in
 
    `task` is what a user types *after* naming the skill, it never names the skill, a
    CLI, or where a `SKILL.md` lives. Each harness renders its own invocation around it:
-   `/<skill> <task>` for `claude`, `$<skill> <task>` for `codex` (ADR 0044). The full
+   `/<skill> <task>` for `claude` and `kiro`, `$<skill> <task>` for `codex` (ADR 0044). The full
    grader surface, every field you can assert on, the bundled verifiers, and the goldens
    convention, is [docs/rollout.md](docs/rollout.md).
 
@@ -114,26 +117,27 @@ with `--dry-run` before a sweep. The design rationale lives in
    Each cell is then listed as `dry-run` with its `harness/model`, and the total spend is $0.
 
 5. Run it live, with `-v` so every cell reports its verdict, USD, context, wall
-   clock, turns, and tool calls as it lands. Add `-n 2` to run cells in parallel.
-   This spends money:
+   clock, turns, and tool calls as it lands. To run cells in parallel, install
+   pytest-xdist (`uv add --dev pytest-xdist`) and add `-n 2`. This spends money:
 
    ```sh
    uv run pytest evals/<skill> -v
    ```
 
    ```text
-   evals/<skill>/eval_<case>.py::eval_<case>[claude/claude-opus-5] PASSED  est $0.5762 (harness $0.5773)  352,451 accumulative_billed_tokens  23,898 baseline_tokens  76.0s  9 turns  8 tools
+   evals/<skill>/eval_<suite>.py::eval_<case>[claude/claude-opus-5] PASSED  est $0.5762 (harness $0.5773)  352,451 accumulative_billed_tokens  23,898 baseline_tokens  76.0s  9 turns  8 tools  ctx <n>%  skill <loaded>/<files> loaded <run>/<scripts> run
    ```
 
    Read the status word as: this plugin's estimate from its price table (and the
    harness CLI's own figure, where it reports one), every billed token summed over
    all turns (the cached prefix is re-read each turn), the harness's own prompt on
-   turn 1, wall clock, model calls, tool calls. Every estimate records the rates it
-   used and where they came from (`rates_applied`).
+   turn 1, wall clock, model calls, tool calls, the peak prompt as a share of the
+   context window, and how much of the skill was loaded and run. Every estimate records
+   the rates it used and where they came from (`rates_applied`).
 
    Each cell leaves its verbatim session log (`log.jsonl`), a normalised
    `result.json` with a per-turn ledger, and one `history.json` metrics record in
-   its own `results/{skill}/{harness}/{model}[--{effort}]/{run}/{session}/` directory, no two
+   its own `results/{skill}/{harness}/{model}[--{effort}][+{treatment}]/{run}/{session}/` directory, no two
    cells share a file, so parallel workers never contend (ADR 0032). At session end
    the one combine step aggregates everything under `results/`, every skill, every
    run, into `report/`: `report.json`, the accumulated `history.jsonl`, and a
@@ -147,10 +151,9 @@ with `--dry-run` before a sweep. The design rationale lives in
    run the sweep again to add samples; each metric is then reduced by its own aggregate,
    a median for a cost and a pass rate with its interval for the verdict (ADR 0071).
 
-`run` is a `RunResult`: session id, log path, token usage by tier, tool calls, files
+`output.run` is a `RunResult`: session id, log path, token usage by tier, tool calls, files
 written, and USD cost. The reference case, with its assertions written as a tutorial,
-is
-`eval_palette_mandate.py`, the reference case kept beside the skill it grades in the consuming repository.
+is `eval_palette_mandate.py`, kept under `evals/<skill>/` in the consuming repository.
 
 ----
 
@@ -164,12 +167,14 @@ stock pytest (`-k`, `-x`, `-m eval`, node ids).
 | path | One skill or all of them | `pytest evals/x`, `pytest evals` |
 | `--harness <name>` | Only cells for that harness (`claude`, `codex` or `kiro`), repeatable | `pytest evals/x --harness codex` |
 | `--model <substring>` | Only cells whose model id contains the string, or one exact `harness/model`, repeatable | `pytest evals/x --model opus` |
-| `--effort <rung>` | Only cells at that reasoning rung, repeatable. Matches the *resolved* rung, so `--effort max` selects claude's `max` and codex's `xhigh` alike | `pytest evals/x --effort max` |
+| `--effort <rung>` | Only cells at that reasoning rung, repeatable. Matches the *resolved* rung, so `--effort mid` selects each harness's middle rung. A cell that named no rung never matches | `pytest evals/x --effort max` |
 | `--treatment <name>` | Only cells under that treatment, repeatable. `control` names the untreated cell (ADR 0055) | `pytest evals/x --treatment control` |
 | `-k <expr>` | Boolean slices over cell ids and case names (stock pytest) | `-k "opus or sol"`, `-k "codex and not sol"` |
 | `--xharness-timeout <s>` | Seconds one cell's CLI may run before it is killed (default 600). Raise it for the top effort rungs, which think for longer by design | `pytest evals/x --xharness-timeout 1800` |
 | `--xharness-repeat <n>` | Run every cell `n` times in this sweep, each a separate sample, node ids suffixed `#1` to `#n` (default 1). An analyzer comparing versions needs five per cell to reach significance (ADR 0075) | `pytest evals/x --xharness-repeat 5` |
 | `--xharness-keep-workspaces` | Leave each finished cell's build workspace in `.xharness_eval_cache/build/` for inspection. By default it is removed once its evidence is captured and graded | `pytest evals/x --xharness-keep-workspaces` |
+| `--xharness-report-design-tokens <file>` | Theme `report/report.html` with this design tokens JSON | `pytest evals/x --xharness-report-design-tokens tokens.json` |
+| `--xharness-report-inline` | Embed every result, log and the tokens into `report/report.html`, so it opens over `file://` | `pytest evals/x --xharness-report-inline` |
 | `--dry-run` | Enumerate cells and validate pricing, invoke nothing | `pytest evals/x --dry-run` |
 | `--collect-only -q` | List cell node ids (stock pytest) | `pytest --collect-only -q evals/x` |
 
@@ -206,7 +211,7 @@ rather than a level:
 
 Every shipped CLI happens to declare the same rungs (`low, medium, high, xhigh, max`),
 so the aliases resolve identically on each today. That is a fact about these CLIs and
-not a rule: the ladder lives on the harness class, so a third CLI may declare any rungs it
+not a rule: the ladder lives on the harness class, so another CLI may declare any rungs it
 likes and the aliases keep working by position.
 
 Resolution happens once, at collection, so a node id, an evidence directory and a report
@@ -238,9 +243,10 @@ no treatment. So the case above collects `claude/claude-sonnet-5` and
 `claude/claude-sonnet-5+cheap_eval_subagents` as two separately graded cells.
 `--treatment control` or `--treatment cheap_eval_subagents` narrows to one arm.
 
-The `__<harness>` directory exists because the CLIs read different files: codex reads
-`AGENTS.md`, claude reads `CLAUDE.md`. Each cell reads its workspace's own file and nothing
-above it. A treatment with no files for a harness the case sweeps stops collection, because
+The `__<harness>` directory exists because the CLIs read different files: codex and kiro read
+`AGENTS.md`, claude reads `CLAUDE.md`. Each claude and codex cell reads its workspace's own file
+and nothing above it; for kiro that isolation is not yet verified (ADR 0084). A treatment with no
+files for a harness the case sweeps stops collection, because
 that cell would be its control billed twice under a second name (ADR 0055).
 
 ### Scenario cases and generated fixtures
@@ -341,9 +347,11 @@ header names which one applied.
 
 The bundled default is every model in the **model catalogue** whose output rate is below
 `xharness_output_rate_limit` (default `40` USD per million tokens). Today that keeps every
-catalogued model except the apex ones, Fable and Astra. Raise the limit to opt in to their
-cost, or name them in `xharness_matrix` or a case's `models=`, which the limit never filters
-(ADR 0058, ADR 0081). Preview the default with `--dry-run` before a first paid run.
+catalogued `claude` and `codex` model except the apex ones, Fable and Astra. Raise the limit to
+opt in to their cost, or name them in `xharness_matrix` or a case's `models=`, which the limit
+never filters (ADR 0058, ADR 0081). Kiro's models are metered in credits and state no output
+rate, so they run only when `xharness_matrix` or a case's `models=` names them (ADR 0078).
+Preview the default with `--dry-run` before a first paid run.
 
 ### The model catalogue
 
@@ -372,8 +380,9 @@ xharness_models =
     codex/gpt-6.3-sol: line=sol tier=3 released=2027-01-20
 ```
 
-Each harness's `excluded` table names the priced models the catalogue leaves out on purpose,
-each with a reason: gated, a previous generation, or another spelling of a catalogued id. In
+The `claude` and `codex` `excluded` tables name the priced models the catalogue leaves out on
+purpose, each with a reason, such as gated, a previous generation, a specialty configuration, or
+another spelling of a catalogued id. In
 this repository, `make prices-check` reports whether a pricing PR is needed without writing records.
 A first-party release that is neither catalogued nor excluded stops the check and asks for a catalogue decision (ADR 0067, ADR 0070).
 
@@ -482,7 +491,7 @@ flowchart LR
     CASE["eval_*.py case"]
     PLUG["plugin/<br/>collect, expand matrix"]
     WS["model/workspace.py<br/>pristine copy"]
-    RUN["harness/<br/>ClaudeHarness | CodexHarness"]
+    RUN["harness/<br/>ClaudeHarness | CodexHarness | KiroHarness"]
     LOG["session log<br/>this run's own"]
     NORM["SessionLog.to_result<br/>RunResult"]
     PRICE["runtime/pipeline.derive<br/>price, coverage, case"]
@@ -536,10 +545,10 @@ imports of the moved modules by their old path change:
 - It does not replay recorded runs. Every cell invokes the real CLI (ADR 0002).
 - It does not give the agent a git repository. The workspace is a plain copy of the
   fixture, so skills that read git history are out of scope (ADR 0004).
-- It does not mock either CLI, in tests or in evals.
+- It does not mock any CLI, in tests or in evals.
 - It does not price an unknown model as zero. It refuses to run (ADR 0007).
 - It does not throttle providers. `-n N` runs N cells at once; each cell is
-  isolated (own workspace, own `CODEX_HOME`, own Claude session). If a provider
+  isolated (own workspace, own `CODEX_HOME` or `KIRO_HOME`, own Claude session). If a provider
   rate-limits you, `-n 2 --dist loadgroup` keeps each harness's cells on one
   worker (parallel across harnesses, serial within one).
 
