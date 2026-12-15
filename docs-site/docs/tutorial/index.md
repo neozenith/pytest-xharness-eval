@@ -111,6 +111,15 @@ uv run pytest evals -v
 ```
 
 Each cell prints its verdict, then what it cost, the tokens it was billed, its wall clock, its turns (model calls) and its tool calls.
+
+Output, from an earlier paid run of the same two models on a different suite (abridged):
+
+```text
+evals/relay/eval_relay.py::eval_relay[claude/claude-haiku-5-5] PASSED  est $0.0079 (harness $0.0079)  109,874 accumulative_billed_tokens  17,514 baseline_tokens  8.3s  3 turns  2 tools  ctx 2.3%  skill 0/1 loaded 0/0 run
+evals/relay/eval_relay.py::eval_relay[codex/gpt-6-luna] PASSED  est $0.0030  105,950 accumulative_billed_tokens  12,888 baseline_tokens  18.3s  5 turns  2 tools  ctx 5.2%  skill 0/1 loaded 0/0 run
+```
+
+Only `claude` reports its own cost, shown as `harness`; the `est` figure is the plugin's.
 Your figures will differ from run to run, because each one is a new session.
 
 Every cell leaves its evidence in its own directory under `.xharness_eval_cache/results/`:
