@@ -1,6 +1,6 @@
 site_name: XHarnessEval
 site_description: Write an agent eval once, then run it against every agent CLI harness and every model.
-site_url: https://neozenith.github.io/pytest-xharness-eval/
+site_url: https://joshpeak.net/pytest-xharness-eval/
 repo_url: https://github.com/neozenith/pytest-xharness-eval
 repo_name: neozenith/pytest-xharness-eval
 edit_uri: ""

@@ -13,7 +13,7 @@ describes what the tree already did, except where marked *(baseline)*.
   documents plus the ADR bundle; four near-empty buckets would be premature.
 - **Documentation site:** `docs-site/`, MkDocs Material, organised by Diátaxis (tutorial,
   how-to, reference, explanation). It publishes and generates from the documents above rather
-  than copying them, and is published to <https://neozenith.github.io/pytest-xharness-eval/>
+  than copying them, and is published to <https://joshpeak.net/pytest-xharness-eval/>
   from `main` (ADR 0091). Build it locally with `make site`, or serve it with `make site-serve`.
 - **Glossary:** `GLOSSARY.md` at root, one canonical term per concept. Agents add new
   domain terms in the same change that introduces them. *(baseline; extracted from
