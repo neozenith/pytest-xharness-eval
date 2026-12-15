@@ -239,7 +239,9 @@ def decisions_page() -> str:
 def tutorial_tree() -> str:
     """The tutorial project's layout, read from the files the test suite collects."""
     files = sorted(
-        p.relative_to(TUTORIAL).as_posix() for p in TUTORIAL.rglob("*") if p.is_file() and "__pycache__" not in p.parts
+        p.relative_to(TUTORIAL).as_posix()
+        for p in TUTORIAL.rglob("*")
+        if p.is_file() and not any(part.endswith("_cache") or part == "__pycache__" for part in p.parts)
     )
     return "```text\nmy-skills/\n" + "".join(f"  {f}\n" for f in files) + "```"
 

@@ -44,7 +44,9 @@ def test_the_tutorial_project_collects_its_two_cells_and_prints_what_the_page_sh
 def test_the_tutorial_page_includes_every_file_of_its_project() -> None:
     page = PAGE.read_text(encoding="utf-8")
     files = sorted(
-        p.relative_to(TUTORIAL).as_posix() for p in TUTORIAL.rglob("*") if p.is_file() and "__pycache__" not in p.parts
+        p.relative_to(TUTORIAL).as_posix()
+        for p in TUTORIAL.rglob("*")
+        if p.is_file() and not any(part.endswith("_cache") or part == "__pycache__" for part in p.parts)
     )
     missing = [f for f in files if f'--8<-- "{f}"' not in page.splitlines()]
     assert not missing, f"the tutorial page does not include these project files as snippets: {missing}"
