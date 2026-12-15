@@ -26,7 +26,13 @@ flowchart TD
 ## Use a catalogued model
 
 Most models need nothing from you.
-A catalogued model with no bundled row is **priced live** into `.xharness_eval_cache/pricing/`, and every later replay reads that same record.
+A catalogued model with no bundled row is **priced live** at collection ([ADR 0060](../../../docs/adrs/0060-an-unpriced-model-is-priced-live-into-the-cache.md)):
+
+- **Its rates come from LiteLLM's feed,** looked up by exact first-party id.
+  `xharness_price_feed` points at another URL or a local path.
+- **They are saved as a dated record** under `.xharness_eval_cache/pricing/`, so the sweep and every later replay price it identically.
+- **A model the feed does not price still stops collection,** and nothing is guessed.
+- **With every model priced, nothing is fetched.**
 
 ## Add a model the catalogue does not list yet
 
@@ -39,15 +45,11 @@ xharness_models = [
 ]
 ```
 
-| Field | Means |
-| --- | --- |
-| `line` | The provider's product line, such as `sol` or `opus` |
-| `tier` | Its role in the lineup, 1 the smallest. A role, never a price |
-| `released` | Its release date |
+The [model catalogue](../reference/model-catalogue.md#facts-each-model-carries) says what each field means.
 
 ## Override a price
 
-Add a row in USD per million tokens.
+Add a row in USD per million tokens, naming the harness that runs the model ([ADR 0030](../../../docs/adrs/0030-price-rows-live-in-the-pytest-config.md)).
 A credit-metered harness (`kiro`) takes `credit=`, in USD per credit, instead:
 
 ```toml
@@ -70,6 +72,31 @@ xharness_prices = [
 ```
 
 Two lines whose dates overlap stop the sweep.
+
+## Price a long-context tier
+
+Some providers bill a long prompt at higher rates.
+OpenAI prices a call whose prompt exceeds 272K tokens, cached input included, at the long-context rates for the whole call.
+State that tier with `long_context_above` and the `long_*` keys:
+
+```toml
+[tool.pytest.ini_options]
+xharness_prices = [
+    "codex/gpt-5.6-luna: input=0.20 output=1.20 cache_read=0.02 long_context_above=272000 long_input=0.40 long_output=1.80",
+]
+```
+
+Every call is priced on its own prompt, from the per-call ledger, so one long call is billed correctly beside many short ones ([ADR 0051](../../../docs/adrs/0051-long-context-is-a-tier-priced-per-call-and-records-are-curated.md)).
+
+## How a run is priced on its day
+
+The bundled rates are dated records, one `prices-YYYYMMDD.toml` per interval, curated from LiteLLM's feed ([ADR 0050](../../../docs/adrs/0050-prices-are-dated-records-in-usd-per-mtok-grouped-by-harness.md)).
+Every run is priced from the record in effect on the day it ran, so a replay reproduces the bill it had then.
+
+- **`rates_applied` names the record,** its interval and any long-context tier, on each estimate.
+- **`long_context_calls` counts the calls** billed at that tier.
+
+In this repository, `make prices` curates a new record, and `make test` runs it first whenever `models.toml` lists a model no record prices.
 
 ## Check every cell is priced
 

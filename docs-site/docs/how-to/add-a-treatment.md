@@ -38,6 +38,9 @@ The `__<harness>` directory exists because the CLIs read different files:
 The suffix is the harness name, so the `kiro` directory is `terse__kiro`.
 A `CLAUDE.md` that holds only `@AGENTS.md` points `claude` at the shared file.
 
+Each `claude` and `codex` cell reads its workspace's own file and nothing above it.
+For `kiro` that isolation is not yet verified against a genuine log ([ADR 0084](../../../docs/adrs/0084-a-workspace-sees-nothing-of-its-enclosing-repository.md)).
+
 ## 2. Name it
 
 On one case:
@@ -75,7 +78,7 @@ Narrow to one arm with `--treatment control` or `--treatment terse`.
 
 ## What stops collection
 
-Each of these stops collection, before anything is spent:
+Each of these stops collection, before anything is spent ([ADR 0055](../../../docs/adrs/0055-treatment-is-an-opt-in-axis-layered-over-the-fixture.md)):
 
 - a treatment with no files for a harness the case sweeps, because that cell would be its control, billed twice under a second name
 - a name that is not lowercase words joined by `_` or `-`

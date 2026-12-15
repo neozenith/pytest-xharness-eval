@@ -1,8 +1,9 @@
 """Draw the documentation site's logo, wordmarks and animated architecture diagram.
 
-Run as ``uv run --no-project docs-site/art.py <out dir>``; ``make site-assets`` does, and
-``hooks.py`` publishes whatever lands there under ``assets/``. Every colour that differs
-between the light and dark scheme lives in ``PALETTES`` below, so the variants cannot drift apart.
+Run as ``uv run --no-project docs-site/art.py <out dir>``; ``make site-assets`` writes them to
+``docs-site/docs/assets/``, where they are committed, because ``README.md`` shows them on GitHub.
+Every colour that differs between the light and dark scheme lives in ``PALETTES`` below, so the
+variants cannot drift apart.
 The mark's own colours are fixed, because it sits on its own ink tile in both schemes.
 
 The mark is the name: an **X** made of two harness lanes that cross, with a check at the

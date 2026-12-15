@@ -9,8 +9,8 @@ Each guide changes one part of a sweep:
 ```mermaid
 flowchart LR
     eval["<b>what you author</b><br/>a case, a fixture,<br/>a treatment, a golden"]:::author
-    sweep["<b>what runs</b><br/>the matrix,<br/>its prices"]:::cell
-    after["<b>after the sweep</b><br/>a replay"]:::out
+    sweep["<b>what runs</b><br/>the matrix, its prices,<br/>its sandbox"]:::cell
+    after["<b>after the sweep</b><br/>a replay, an analyzer"]:::out
     eval --> sweep --> after
     classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
     classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
@@ -25,4 +25,7 @@ flowchart LR
 | [Compare against a golden](compare-against-a-golden.md) | Grade against a known-good answer, part by part |
 | [Narrow the matrix](narrow-the-matrix.md) | Control what one sweep runs, and so what it spends |
 | [Price a model](price-a-model.md) | Run a model the bundled prices do not cover |
+| [Let a Codex cell leave its sandbox](let-a-codex-cell-leave-its-sandbox.md) | Give a `codex` cell network or file access its sandbox denies |
 | [Replay a cache](replay-a-cache.md) | Rebuild results after a plugin upgrade, for free |
+| [Hill-climb with an analyzer](hill-climb-with-an-analyzer.md) | Ask a question across every sample, such as whether a change regressed |
+| [Analyse sessions without evals](analyse-sessions-without-evals.md) | Fold and price any session log, with no pytest |

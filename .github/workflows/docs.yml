@@ -40,6 +40,10 @@ jobs:
       - name: Build the site, strictly
         run: make site
 
+      # README.md shows the art on GitHub, so it is committed; a change to art.py must commit it too.
+      - name: The committed art matches docs-site/art.py
+        run: git diff --exit-code -- docs-site/docs/assets
+
       - name: Site pages pass remark-lint-slopstopper
         run: make site-prose
 

@@ -41,6 +41,12 @@ We prefer it over Sphinx, and over a JavaScript site generator.
 - The site lives in `docs-site/`: its config, its hand-written pages and `hooks.py`.
 - `hooks.py` publishes repository documents rather than copying them.
   It generates the options and verifiers pages from the code.
+- `README.md` is the home page, published as `index.md`, so the home page has one source.
+  It names the art by its repository path in a colour-scheme `<picture>`, which GitHub shows.
+  `hooks.py` swaps each one for Material's light and dark images.
+- `docs-site/art.py` writes the logo, the wordmark and the architecture art to `docs-site/docs/assets/`.
+  The art is committed, because GitHub shows it in `README.md`.
+  CI fails when it differs from what `art.py` writes.
 - The build is `mkdocs build --strict`.
   A broken link, a missing snippet, or a grader surface that stopped naming a public symbol fails it.
 - The tutorial project is real files in `docs-site/tutorial/`, collected by the plugin in `tests/test_docs_tutorial.py`.

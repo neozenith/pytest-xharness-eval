@@ -108,12 +108,16 @@ nav:
       - Compare against a golden: how-to/compare-against-a-golden.md
       - Narrow the matrix: how-to/narrow-the-matrix.md
       - Price a model: how-to/price-a-model.md
+      - Let a Codex cell leave its sandbox: how-to/let-a-codex-cell-leave-its-sandbox.md
       - Replay a cache: how-to/replay-a-cache.md
+      - Hill-climb with an analyzer: how-to/hill-climb-with-an-analyzer.md
+      - Analyse sessions without evals: how-to/analyse-sessions-without-evals.md
   - Reference:
       - reference/index.md
       - Options and ini keys: reference/options.md
       - Verifiers: reference/verifiers.md
       - Grader surface: reference/grader-surface.md
+      - Model catalogue: reference/model-catalogue.md
   - Explanation:
       - explanation/index.md
       - Architecture: explanation/architecture.md

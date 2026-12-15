@@ -61,8 +61,13 @@ This case names no `skill=`, so it is a **scenario case**, and every harness get
 `tracks=` names paths from the project root whose digest is recorded as the version under test.
 Each must exist.
 
-A scenario id is a slug plus a digest of the generator's name and `version` and the row, leaving out any `expect=` keys.
+The case needs no `task=`, because every row names its own.
+A scenario id is a slug plus a digest of the generator's name and `version` and the row.
 Inserting a row renumbers nothing.
+Each node id is `eval_lint_fix[<scenario id>/<cell id>]`.
+
+`Table(expect=[...])` names row keys that are grader knobs, kept out of the scenario id.
+Every scenario is written to `.xharness_eval_cache/scenarios/` before any cell runs.
 
 ## Refuse a seed before it costs anything
 
@@ -91,9 +96,22 @@ flowchart LR
     class sk,run cell
 ```
 
+## Freeze a failure into a fixture
+
+`Adversarial` mutates seed scenarios where the tool already fails.
+When a scenario fails, freeze it into `evals/<skill>/fixtures/`:
+
+```sh
+uv run -m pytest_xharness_eval.promote <scenario dir> <suite dir>
+```
+
+`Promoted` then replays it as a committed fixture ([ADR 0074](../../../docs/adrs/0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md)).
+
 The [grader surface](../reference/grader-surface.md#what-a-case-declares) documents the other generators:
 
 - `Generated`
 - `from_dir`
 - `Promoted`
 - `Adversarial`
+
+It also covers [writing your own generator](../reference/grader-surface.md#writing-your-own-generator) and the shipped [mutators](../reference/grader-surface.md#mutators).

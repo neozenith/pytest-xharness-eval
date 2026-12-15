@@ -2,8 +2,9 @@
 
 The site copies nothing by hand (ADR 0091). Three kinds of page come from the repository:
 
-* **Published documents.** ``docs/rollout.md`` is the grader surface, published as it is.
-  Its relative links resolve to a site page when one exists, and to GitHub otherwise.
+* **Published documents.** ``README.md`` is the home page and ``docs/rollout.md`` the grader
+  surface, each published as it is, so neither is written twice. Their relative links resolve
+  to a site page when one exists, and to GitHub otherwise.
 * **Generated pages.** The options and verifiers pages are read from the plugin's own code,
   so neither can drift from it.
 * **Checked pages.** The build fails when the published grader surface stops naming a public
@@ -40,11 +41,12 @@ from xharness_analysis.runresult import RunResult
 
 ROOT = Path(__file__).resolve().parent.parent
 REPOSITORY = "https://github.com/neozenith/pytest-xharness-eval"
+# Built assets that are not committed: the pinned Mermaid (docs-site/package.json).
 ASSETS = ROOT / "tmp" / "site-assets"
 TUTORIAL = ROOT / "docs-site" / "tutorial"
 
 # Each repository document and the site page it is published as.
-PUBLISHED = {"docs/rollout.md": "reference/grader-surface.md"}
+PUBLISHED = {"README.md": "index.md", "docs/rollout.md": "reference/grader-surface.md"}
 SOURCE_OF = {page: source for source, page in PUBLISHED.items()}
 
 # What belongs to the report page (ADR 0091).
@@ -54,6 +56,11 @@ REPORT_OPTION = re.compile(r"report")
 STATED_DEFAULT = re.compile(r"\(default (\d[\d.]*)\)")
 # A default applied where the key is read, which neither its registration nor its help spells.
 READ_DEFAULTS = {"xharness_price_feed": feed.FEED_URL}
+# A colour-scheme <picture>, as README.md writes it so GitHub shows the art for the reader's scheme.
+PICTURE = re.compile(
+    r'<picture>\s*<source media="\(prefers-color-scheme: dark\)" srcset="(?P<dark>[^"]+)">\s*'
+    r'<img (?P<before>[^>]*?)src="(?P<light>[^"]+)"(?P<after>[^>]*)>\s*</picture>'
+)
 
 
 def page_for(relative: str) -> str | None:
@@ -63,6 +70,26 @@ def page_for(relative: str) -> str | None:
     if relative.startswith("docs-site/docs/"):
         return relative.removeprefix("docs-site/docs/")
     return None
+
+
+def theme_pictures(markdown: str, page_uri: str) -> str:
+    """Swap each colour-scheme ``<picture>`` for Material's ``#only-light`` and ``#only-dark`` images.
+
+    A ``<picture>`` follows the operating system's scheme, as GitHub does; the site's palette
+    toggle sets its own, which only Material's image fragments track. A repository document
+    names the art by its repository path, so the path is made relative to the page.
+    """
+    up = "../" * page_uri.count("/")
+
+    def image(match: re.Match[str]) -> str:
+        light, dark = (match[k].replace("docs-site/docs/", up, 1) for k in ("light", "dark"))
+        before, after = match["before"], match["after"]
+        return f'<img {before}src="{light}#only-light"{after}>\n<img {before}src="{dark}#only-dark"{after}>'
+
+    themed = PICTURE.sub(image, markdown)
+    if "<picture" in themed:
+        raise ValueError(f"{page_uri} has a <picture> that is not a light image with one dark source")
+    return themed
 
 
 def route_links(markdown: str, page_uri: str, published: set[str]) -> str:
@@ -300,6 +327,11 @@ def on_files(files: Files, config: Any) -> Files:
 
 def on_page_markdown(markdown: str, page: Any, files: Files, **_: Any) -> str:
     markdown = markdown.replace("<!-- tutorial-tree -->", tutorial_tree())
+    markdown = theme_pictures(markdown, page.file.src_uri)
+    if page.file.src_uri == "index.md":
+        # README.md shows the wordmark as its title. GitHub would show a Markdown h1 too, so the
+        # site adds one for screen readers and search, hidden, in place of Material's "Home".
+        markdown = "# XHarnessEval { .visually-hidden }\n\n" + markdown
     return route_links(markdown, page.file.src_uri, {file.src_uri for file in files})
 
 

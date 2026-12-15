@@ -52,7 +52,8 @@ docs:
 MKDOCS := uv run --group docs mkdocs
 
 site-assets:
-	uv run --no-project docs-site/art.py tmp/site-assets
+	uv run --no-project docs-site/art.py docs-site/docs/assets
+	mkdir -p tmp/site-assets
 	bun install --cwd docs-site --frozen-lockfile
 	cp docs-site/node_modules/mermaid/dist/mermaid.min.js tmp/site-assets/mermaid.min.js
 	cp docs-site/node_modules/mermaid/LICENSE tmp/site-assets/mermaid-LICENSE.txt
@@ -65,12 +66,12 @@ site-serve: site-assets
 
 # CI gate: every hand-written site page passes the same rules as the guides and the records.
 # The site's own linter, pinned in docs-site/package.json, measures its diagrams as Material
-# paints them (docs-site/slopstopper.config.mjs); the generated pages are linted too.
+# paints them (docs-site/slopstopper.config.mjs); README.md, the home page, and the generated pages are linted too.
 site-prose:
 	bun install --cwd docs-site --frozen-lockfile
 	uv run --group docs python docs-site/hooks.py tmp/site-generated
 	docs-site/node_modules/.bin/remark-lint-slopstopper --config docs-site/slopstopper.config.mjs \
-		docs-site/docs/*.md docs-site/docs/*/*.md tmp/site-generated/*.md
+		README.md docs-site/docs/*/*.md tmp/site-generated/*.md
 
 ######################################################################
 # REPORT UI (report-ui/: the captured/report.html SPA, ADR 0028)

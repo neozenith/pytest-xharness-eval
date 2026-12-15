@@ -13,7 +13,7 @@ describes what the tree already did, except where marked *(baseline)*.
   documents plus the ADR bundle; four near-empty buckets would be premature.
 - **Documentation site:** `docs-site/`, MkDocs Material, organised by Diátaxis (tutorial,
   how-to, reference, explanation). It publishes and generates from the documents above rather
-  than copying them, and is published to <https://joshpeak.net/pytest-xharness-eval/>
+  than copying them: `README.md` is its home page. It is published to <https://joshpeak.net/pytest-xharness-eval/>
   from `main` (ADR 0091). Build it locally with `make site`, or serve it with `make site-serve`.
 - **Glossary:** `GLOSSARY.md` at root, one canonical term per concept. Agents add new
   domain terms in the same change that introduces them. *(baseline; extracted from
@@ -43,7 +43,7 @@ misfiled.
 
 | Path | Charter (what belongs here) | Audience | Changes when |
 |------|-----------------------------|----------|--------------|
-| `README.md` | Orientation and routing: what the plugin is, the quickstart, the option tables, where to go next | Consumers | Purpose, options or entry points change |
+| `README.md` | The home page, on GitHub and on the site (ADR 0091): what the plugin is, the quick start, where to go next. The option tables are generated on the site, never copied here | Consumers | Purpose or entry points change |
 | `CONTRIBUTING.md` | Setup, the `make` commands, the pull request size limits, the release procedure | Contributors | The dev workflow changes |
 | `TICKETING.md` | GitHub identity, issue categories, phases, deduplication, dependencies, where work happens, WIP naming and completion rules | Contributors and agents | The ticketing workflow changes |
 | `AGENTS.md` (`CLAUDE.md`) | Agent invariants and pointers: commands, layout by purpose, hard boundaries, the change map. No restated conventions another doc owns | Agents | Commands, layout or a hard boundary changes |
