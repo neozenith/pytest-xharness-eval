@@ -1,7 +1,8 @@
 # Run your first eval
 
 In this tutorial you build a repository with one skill and one eval, preview it for free, then run it live.
-The live step costs about one cent for both cells at the bundled rates.
+Earlier runs of these two models cost about one cent for both cells, at the bundled rates.
+Your run will differ.
 
 You will want these first:
 

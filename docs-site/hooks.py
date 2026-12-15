@@ -53,6 +53,7 @@ REPORT_OPTION = re.compile(r"report")
 # A report-domain record kept anyway: how a cell is judged, not how the page draws it.
 KEPT_REPORT_RECORDS = {"0071"}
 # A default an ini key states in its help, because it is applied where the key is read.
+# The page moves it to the Default column, so a row never says it twice.
 STATED_DEFAULT = re.compile(r"\(default (\d[\d.]*)\)")
 # A default applied where the key is read, which neither its registration nor its help spells.
 READ_DEFAULTS = {"xharness_price_feed": feed.FEED_URL}
@@ -125,8 +126,7 @@ def options_page() -> str:
         "",
         "This page is generated from the plugin's own `pytest_addoption`, so it lists the same options",
         "`pytest --help` lists, minus the report page's, in the order they are registered.",
-        "Every directory key is relative to pytest's rootdir.",
-        "`xharness_price_feed` takes a URL or an absolute path.",
+        "Every path is relative to pytest's rootdir.",
         "",
         "## Command-line options",
         "",
@@ -154,14 +154,16 @@ def options_page() -> str:
     for key in keys:
         default = key.get("default")
         kind = key.get("type") or ("bool" if isinstance(default, bool) else "string")
-        stated = STATED_DEFAULT.search(key["help"])
+        help_text = key["help"]
+        stated = STATED_DEFAULT.search(help_text)
         if default in ("", [], None) and stated:
             default = stated.group(1)
+            help_text = STATED_DEFAULT.sub("", help_text).replace(" ;", ";").strip()
         default = READ_DEFAULTS.get(key["name"], default)
         if isinstance(default, bool):
             default = str(default).lower()  # as TOML spells it
         shown = f"`{default}`" if default not in ("", [], None) else "(none)"
-        lines.append(f"| `{key['name']}` | {kind} | {cell(shown)} | {cell(key['help'])} |")
+        lines.append(f"| `{key['name']}` | {kind} | {cell(shown)} | {cell(help_text)} |")
     return "\n".join(lines) + "\n"
 
 

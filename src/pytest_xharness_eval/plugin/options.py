@@ -161,7 +161,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default="",
         help=(
             "where a model with no price row is priced live from at collection: LiteLLM's feed by default, "
-            "or another URL or a local path; what it finds is saved under <cache>/pricing/ (ADR 0060)"
+            "or another URL or a local path relative to rootdir; "
+            "what it finds is saved under <cache>/pricing/ (ADR 0060)"
         ),
     )
     parser.addini(

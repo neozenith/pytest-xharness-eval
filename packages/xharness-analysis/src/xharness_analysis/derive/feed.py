@@ -23,13 +23,13 @@ import re
 import tomllib
 import urllib.request
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     # Standard Library
     from collections.abc import Iterable, Sequence
     from datetime import date
-    from pathlib import Path
 
     # Our Libraries
     from xharness_analysis.derive.catalogue import Feed
@@ -86,9 +86,18 @@ class Row:
 # -- the feed -------------------------------------------------------------------------
 
 
+def located(source: str, root: Path) -> str:
+    """``source`` as a URL, or as a path resolved against ``root`` when it is a relative one."""
+    return source if "://" in source else str(root / source)
+
+
 def load_feed(source: str) -> dict[str, Any]:
-    """The feed at ``source``: an ``http(s)://`` or ``file://`` URL, or a local path."""
-    url = source if "://" in source else f"file://{source}"
+    """The feed at ``source``: an ``http(s)://`` or ``file://`` URL, or a local path.
+
+    A bare ``file://`` prefix would read a relative path's first directory as a host, so a
+    path is made absolute first.
+    """
+    url = source if "://" in source else Path(source).absolute().as_uri()
     request = urllib.request.Request(url, headers={"User-Agent": "pytest-xharness-eval"})
     with urllib.request.urlopen(request, timeout=60) as resp:
         feed = json.load(resp)
