@@ -30,7 +30,6 @@ theme:
     - navigation.path
     - navigation.top
     - navigation.footer
-    - navigation.sections
     - search.highlight
     - search.suggest
     - toc.follow
@@ -59,6 +58,9 @@ extra:
 
 extra_css:
   - assets/site.css
+
+extra_javascript:
+  - assets/sidebar.js
 
 markdown_extensions:
   admonition:

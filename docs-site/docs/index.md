@@ -1,9 +1,3 @@
----
-hide:
-  - navigation
-  - toc
----
-
 <div class="hero" markdown>
 
 # XHarnessEval { .visually-hidden }
@@ -11,37 +5,105 @@ hide:
 <img class="wordmark" src="assets/logo-wordmark-light.svg#only-light" alt="XHarnessEval">
 <img class="wordmark" src="assets/logo-wordmark-dark.svg#only-dark" alt="XHarnessEval">
 
-<p class="lead">Write an agent eval once. Run it against <code>claude</code>, <code>codex</code> and <code>kiro-cli</code>, across the models you name, and grade what each one left behind.</p>
-
-[Run your first eval](tutorial/index.md){ .md-button .md-button--primary } [Browse the how-to guides](how-to/index.md){ .md-button }
+<p class="badges">
+  <a href="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/cicd.yml"><img src="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/cicd.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/docs.yml"><img src="https://github.com/neozenith/pytest-xharness-eval/actions/workflows/docs.yml/badge.svg?branch=main" alt="Docs"></a>
+  <a href="https://pypi.org/project/pytest-xharness-eval/"><img src="https://img.shields.io/pypi/v/pytest-xharness-eval.svg" alt="PyPI"></a>
+  <a href="https://pypi.org/project/pytest-xharness-eval/"><img src="https://img.shields.io/pypi/pyversions/pytest-xharness-eval.svg" alt="Python"></a>
+  <a href="https://github.com/neozenith/pytest-xharness-eval/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/pytest-xharness-eval.svg" alt="License"></a>
+</p>
 
 </div>
 
-`pytest-xharness-eval` is a pytest plugin.
-*XHarness* is short for **cross harness**: one eval, crossed with every harness you sweep.
+Write an agent eval once, then run it across every **harness**.
+*XHarness* is short for **cross harness**.
+All you want to know is:
+
+- ***Does*** the skill **work**?
+- ***On which*** harness and model, **and at what cost**?
+
+> *One `pytest` run answers **both**.*
+
 It drives three agent CLIs headlessly:
 
 - `claude`
 - `codex`
-- `kiro-cli`
+- `kiro`
 
-<img class="architecture" src="assets/architecture-light.svg#only-light" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro-cli in a fresh workspace. Its own session log is folded into a RunResult, priced, graded pass, fail or error, and kept for the analyzers.">
-<img class="architecture" src="assets/architecture-dark.svg#only-dark" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro-cli in a fresh workspace. Its own session log is folded into a RunResult, priced, graded pass, fail or error, and kept for the analyzers.">
+<img class="architecture" src="assets/architecture-light.svg#only-light" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro in a fresh workspace. Its own session log is folded into a RunResult, priced, graded pass, fail or error, and kept for the analysers.">
+<img class="architecture" src="assets/architecture-dark.svg#only-dark" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro in a fresh workspace. Its own session log is folded into a RunResult, priced, graded pass, fail or error, and kept for the analysers.">
 
-Each **cell** of the matrix is one harness, one model, one effort rung and one treatment.
-Every cell runs the real CLI and **spends real money**.
-No cell is graded from a recording.
-Preview the cells with `--dry-run` first: it checks every model is priced and invokes nothing.
+Each **cell** is one harness, one model, one effort rung and one treatment.
+Every cell runs the real CLI and **spends real money**, so preview with `--dry-run` first.
 
-## What you get from one run
+## Install
 
-| You get | Where it comes from |
+Add the plugin as a dev dependency of the repository that holds your skills:
+
+```sh
+uv add --dev pytest-xharness-eval
+```
+
+It registers itself through pytest's entry point, with no `conftest.py`.
+Name the models to sweep in `pyproject.toml`, or leave it out to sweep the plugin default:
+
+```toml
+[tool.pytest.ini_options]
+xharness_matrix = ["claude/claude-haiku-5-5", "codex/gpt-6-luna"]
+```
+
+## Write a case
+
+A case lives in `evals/<skill>/eval_*.py`.
+It names a task, the skill under test and the fixture the agent starts in, then grades what the agent left behind:
+
+```python
+--8<-- "evals/release-notes/eval_notes.py"
+```
+
+## Preview for $0
+
+```sh
+uv run pytest evals --dry-run
+```
+
+Output (abridged):
+
+```text
+  dry-run          -  evals/release-notes/eval_notes.py::eval_every_change_is_noted[claude/claude-haiku-5-5]
+  dry-run          -  evals/release-notes/eval_notes.py::eval_every_change_is_noted[codex/gpt-6-luna]
+  total estimated spend: $0.0000 across 2 cell(s)
+```
+
+A dry run collects every cell and checks each model is priced, then invokes nothing.
+
+## Run it live
+
+```sh
+uv run pytest evals -v
+```
+
+Each cell prints its verdict, its cost, the tokens it was billed, its wall clock and its turns.
+Its evidence stays under `.xharness_eval_cache/results/`, one directory per session:
+
+| File | What it is |
 | --- | --- |
-| A verdict per cell: `pass`, `fail` or `error` | Your grader, a plain Python function with `assert`s |
-| The cost in USD | The plugin's own dated price records, not the CLI's claim |
-| Tokens by tier, per model call | The CLI's own session log, folded into a `RunResult` |
-| Which skill files the agent loaded and ran | Skill coverage, read from the same log |
-| Evidence you can re-read for free | `.xharness_eval_cache/results/`, one directory per session |
+| `log.jsonl` | The CLI's own session log, verbatim |
+| `result.json` | That log folded into a `RunResult`, priced |
+| `history.json` | One metrics record, with the verdict |
+
+## What it does NOT do
+
+- **It never grades a run that did not happen.**
+  A cell with no session log, or a mismatched session id, errors.
+  `check_rollout` fails a run with a non-zero exit or zero billed tokens.
+- **It never prices an unknown model as zero.**
+  A catalogued model with no price row is priced from LiteLLM's feed at collection.
+  One the feed lacks stops the sweep before anything is spent.
+- **It does not prescribe grading.**
+  You write the grader; the plugin hands you the run record and the workspace.
+- **It does not give an agent git history.**
+  A workspace is a plain copy of the fixture, so a skill that needs a diff is out of scope.
 
 ## Find your next page
 
@@ -49,7 +111,7 @@ Preview the cells with `--dry-run` first: it checks every model is priced and in
 
 - **[Run your first eval](tutorial/index.md)**
 
-    Install the plugin, write a skill and one case, then preview it for $0.
+    Build a repository with one skill and one case, then preview it for $0.
 
 - **[Write a case](how-to/write-a-case.md)**
 
@@ -64,16 +126,3 @@ Preview the cells with `--dry-run` first: it checks every model is priced and in
     Why every grade stays tied to a real, priced session log.
 
 </div>
-
-## What it does NOT do
-
-- **It never grades a run that did not happen.**
-  A cell with no session log, or a mismatched session id, errors.
-  `check_rollout` fails a run with a non-zero exit or zero billed tokens.
-- **It never prices an unknown model as zero.**
-  A catalogued model with no price row is priced from LiteLLM's feed at collection.
-  One the feed lacks stops the sweep before anything is spent.
-- **It does not prescribe grading.**
-  You write the grader; the plugin hands you the run record and the workspace.
-- **It does not give an agent git history.**
-  A workspace is a plain copy of the fixture, so a skill that needs a diff is out of scope.

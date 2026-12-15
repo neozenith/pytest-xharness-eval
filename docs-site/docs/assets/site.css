@@ -68,18 +68,55 @@ body {
   border-bottom: 1px solid var(--site-border);
 }
 
-/* The home page's hero: the wordmark, one line of promise, two buttons. */
+/* The left navigation folds to a button, so a wide page can use the full width. */
+.sidebar-toggle {
+  display: none;
+  margin: 0 0.2rem;
+  padding: 0.4rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.sidebar-toggle:hover,
+.sidebar-toggle:focus-visible {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.sidebar-toggle svg {
+  display: block;
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: currentColor;
+}
+@media screen and (min-width: 76.25em) {
+  .sidebar-toggle {
+    display: block;
+  }
+  [data-sidebar="collapsed"] .md-sidebar--primary {
+    display: none;
+  }
+}
+
+/* The home page's hero: the wordmark, centred over its badges. */
 .md-typeset .hero {
-  padding: 1.2rem 0 0.6rem;
+  padding: 1.2rem 0 0.4rem;
+  text-align: center;
 }
 .md-typeset .hero .wordmark {
-  height: 3.6rem;
-  margin: 0.4rem 0 0.8rem;
+  height: 4.2rem;
+  margin: 0.4rem auto 0.9rem;
 }
-.md-typeset .hero .lead {
-  color: var(--site-muted);
-  font-size: 1.1rem;
-  max-width: 38rem;
+.md-typeset .hero .badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem;
+  margin: 0 0 0.6rem;
+}
+.md-typeset .hero .badges img {
+  display: block;
+  height: 1.25rem;
 }
 .md-typeset .md-button {
   color: var(--md-default-fg-color);
@@ -132,11 +169,8 @@ body {
   overflow: auto;
 }
 @media (max-width: 44.99em) {
-  .md-typeset .hero .lead {
-    font-size: 0.95rem;
-  }
-  .md-typeset .hero .md-button {
-    margin-bottom: 0.5rem;
+  .md-typeset .hero .wordmark {
+    height: 3rem;
   }
 }
 
