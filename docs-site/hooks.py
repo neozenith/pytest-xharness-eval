@@ -4,13 +4,13 @@ The site copies nothing by hand (ADR 0091). Three kinds of page come from the re
 
 * **Published documents.** ``docs/rollout.md`` is the grader surface, published as it is.
   Its relative links resolve to a site page when one exists, and to GitHub otherwise.
-* **Generated pages.** The options page is read from the plugin's own ``pytest_addoption``,
-  and the decision index from ``docs/adrs/README.md``, so neither can drift from its source.
+* **Generated pages.** The options and verifiers pages are read from the plugin's own code,
+  and the decision index from ``docs/adrs/README.md``, so none can drift from its source.
 * **Checked pages.** The build fails when the published grader surface stops naming a public
   verifier, tolerance, ``CaseOutput`` member, ``@evalcase`` argument or ``RunResult`` field.
 
-The report page is left out until #40 documents the rewritten one: its options and its
-decision records are filtered here by name, and nowhere else.
+Options whose name contains ``report``, and decision records in the ``report`` domain, are left
+off the site until the report page is documented (ADR 0091). This module is the one filter.
 """
 
 from __future__ import annotations
@@ -44,9 +44,13 @@ TUTORIAL = ROOT / "docs-site" / "tutorial"
 PUBLISHED = {"docs/rollout.md": "reference/grader-surface.md"}
 SOURCE_OF = {page: source for source, page in PUBLISHED.items()}
 
-# What belongs to the report page, which #40 documents once #21 rewrites it.
+# What belongs to the report page (ADR 0091).
 REPORT_DOMAIN = "report"
 REPORT_OPTION = re.compile(r"report")
+# A report-domain record kept anyway: how a cell is judged, not how the page draws it.
+KEPT_REPORT_RECORDS = {"0071"}
+# A default an ini key states in its help, because it is applied where the key is read.
+STATED_DEFAULT = re.compile(r"\(default (\d[\d.]*)\)")
 
 
 def page_for(relative: str) -> str | None:
@@ -114,7 +118,7 @@ def options_page() -> str:
     lines = [
         "# Options and ini keys",
         "",
-        "This page is generated from the plugin's own `pytest_addoption`, so it lists exactly what",
+        "This page is generated from the plugin's own `pytest_addoption`, so it lists the options",
         "`pytest --help` lists under `xharness-eval`, in the same order.",
         "Every path is relative to pytest's rootdir.",
         "",
@@ -142,8 +146,11 @@ def options_page() -> str:
     ]
     for key in keys:
         default = key.get("default")
-        shown = f"`{default}`" if default not in ("", [], None) else "(none)"
         kind = key.get("type") or ("bool" if isinstance(default, bool) else "string")
+        stated = STATED_DEFAULT.search(key["help"])
+        if default in ("", [], None) and stated:
+            default, kind = stated.group(1), "number"
+        shown = f"`{default}`" if default not in ("", [], None) else "(none)"
         lines.append(f"| `{key['name']}` | {kind} | {cell(shown)} | {cell(key['help'])} |")
     return "\n".join(lines) + "\n"
 
@@ -155,7 +162,7 @@ def verifiers_page() -> str:
         function = getattr(verify, name)
         module = function.__module__.rsplit(".", 1)[-1]
         summary = (inspect.getdoc(function) or "").split("\n\n")[0].replace("\n", " ")
-        signature = str(inspect.signature(function)).replace("'", "")
+        signature = re.sub(r"<(\w+\.\w+): [^>]+>", r"\1", str(inspect.signature(function)).replace("'", ""))
         groups.setdefault(module, []).append(f"### `{name}`\n\n```python\n{name}{signature}\n```\n\n{summary}\n")
     lines = [
         "# Verifiers",
@@ -163,6 +170,7 @@ def verifiers_page() -> str:
         "This page is generated from `pytest_xharness_eval.verify` on every build.",
         "Import every name from there: `from pytest_xharness_eval.verify import check_rollout`.",
         "Each one returns when its claim holds, and raises `AssertionError` naming what went wrong when it does not.",
+        "A verifier that cannot measure its claim raises `Unmeasurable`, which grades `error`.",
         "",
     ]
     for module in sorted(groups):
@@ -176,11 +184,12 @@ def decisions_page() -> str:
     rows = re.findall(r"^\| \[(\d{4})\]\(([^)]+)\) \| (.+?) \| (\w[\w ]*) \| (\w+) \|$", index, re.MULTILINE)
     if not rows:
         raise ValueError("docs/adrs/README.md has no decision rows this hook can read")
-    kept = [row for row in rows if row[3] != REPORT_DOMAIN]
+    kept = [row for row in rows if row[3] != REPORT_DOMAIN or row[0] in KEPT_REPORT_RECORDS]
     lines = [
         "# Decision records",
         "",
         "Every binding decision in this project is an architecture decision record (ADR).",
+        "This index leaves out superseded records and the report page's own; the repository lists every one.",
         "This index is generated from [the repository's own](../../docs/adrs/README.md) on every build.",
         "Each link opens the record on GitHub, where it is maintained.",
         "",
@@ -222,7 +231,7 @@ def check_grader_surface(text: str) -> None:
         f"{kind} `{name}`"
         for kind, names in public_names().items()
         for name in names
-        if f"`{name}" not in text and not re.search(rf"\b{re.escape(name)}\b", text)
+        if not re.search(rf"`[^`]*\b{re.escape(name)}\b[^`]*`", text)
     ]
     if missing:
         raise ValueError("docs/rollout.md does not mention: " + ", ".join(missing))

@@ -26,7 +26,7 @@ The matrix has three scopes, highest precedence first:
 
 1. a case's `models=`
 2. the project's `xharness_matrix` ini key
-3. the plugin's bundled default
+3. the plugin default: every catalogued model whose output rate is below `xharness_output_rate_limit`
 
 ```toml
 [tool.pytest.ini_options]
@@ -60,4 +60,5 @@ uv run pytest evals/release-notes --xharness-repeat 5   # paid: five samples of 
 ```
 
 Each repeat is a separate sample of the same cell.
-An analyzer needs about five per cell before a comparison between versions can reach significance.
+An analyzer skips a cell with fewer than three samples.
+Run five or more per cell, per version, for a two-sided test to reach p <= 0.05.

@@ -19,7 +19,7 @@ Catalogue it with one ini line until a plugin release does:
 ```toml
 [tool.pytest.ini_options]
 xharness_models = [
-    "codex/gpt-6.3-sol: line=sol tier=3 released=2027-01-20",
+    "codex/<new-model>: line=sol tier=3 released=YYYY-MM-DD",
 ]
 ```
 
@@ -36,13 +36,25 @@ Add your own row in USD per million tokens:
 ```toml
 [tool.pytest.ini_options]
 xharness_prices = [
-    "codex/gpt-6.3-sol: input=1.25 output=10 cache_read=0.125",
+    "codex/<new-model>: input=1.25 output=10 cache_read=0.125",
 ]
 ```
 
-Bound a row to a date range with `from=YYYY-MM-DD` and `to=YYYY-MM-DD`.
-A price change is a new row from its date.
-So a run is never re-priced at a rate that did not apply on its day.
+A line with no `from=` applies to every date, so a replay re-prices every past run at it.
+Bound it when the price can change.
+`from=` is inclusive and `to=` is exclusive.
+
+To change a price, close the old line and open a new one on the same date:
+
+```toml
+[tool.pytest.ini_options]
+xharness_prices = [
+    "codex/<new-model>: input=1.25 output=10 to=2027-03-01",
+    "codex/<new-model>: input=1.00 output=8 from=2027-03-01",
+]
+```
+
+Two lines whose dates overlap stop the sweep.
 
 ## Preview the price
 

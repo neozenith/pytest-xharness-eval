@@ -90,6 +90,9 @@ docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.7"]
 
 [tool.ruff]
 line-length = 120
+# The site's pages hold snippet markers (--8<--) inside Python fences, which ruff's Markdown
+# formatting would rewrite into invalid Python and so into a page that shows no code.
+extend-exclude = ["docs-site/docs"]
 # Both packages are first-party: the plugin and the analysis package it bundles (ADR 0087).
 src = ["src", "packages/xharness-analysis/src"]
 

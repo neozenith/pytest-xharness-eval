@@ -1,19 +1,26 @@
 # Run your first eval
 
 In this tutorial you build a repository with one skill and one eval, preview it for free, then run it live.
-It takes about ten minutes, and the live step costs a few cents.
+The live step costs under a cent at the bundled rates.
 
 You will want these first:
 
 - [`uv`](https://docs.astral.sh/uv/) and Python 3.12 or newer
-- the `claude` CLI and the `codex` CLI, each signed in
+- the `claude` CLI and the `codex` CLI, each signed in, with access to `claude-haiku-5-5` and `gpt-6-luna`
 
 ## 1. Lay out the repository
 
-Every file below is a real file in this repository, under `docs-site/tutorial/`.
-The test suite collects it with the plugin on every pull request, so this layout cannot drift from what the plugin collects.
+Create the directories:
+
+```sh
+mkdir -p my-skills/skills/release-notes my-skills/evals/release-notes/fixtures/three-changes
+```
+
+By the end of the tutorial, `my-skills/` holds these files:
 
 <!-- tutorial-tree -->
+
+<!-- docs-site/tutorial/ holds these files; tests/test_docs_tutorial.py collects them with the plugin. -->
 
 Three directories matter:
 
@@ -25,15 +32,14 @@ Three directories matter:
 
 ## 2. Install the plugin
 
-Create `pyproject.toml`.
-The `[tool.pytest.ini_options]` table pins pytest's rootdir, so the plugin finds `skills/` and `evals/` from any path you pass.
+Create `my-skills/pyproject.toml`.
 The matrix names one cheap model per harness:
 
 ```toml
 --8<-- "pyproject.toml"
 ```
 
-Then install:
+Then install, from `my-skills/`:
 
 ```sh
 uv sync
@@ -41,14 +47,14 @@ uv sync
 
 ## 3. Write the skill
 
-The skill under test is an ordinary agent skill:
+Create `skills/release-notes/SKILL.md`, an ordinary agent skill:
 
 ```markdown
 --8<-- "skills/release-notes/SKILL.md"
 ```
 
 Give it a workspace to work in.
-The fixture `three-changes` holds one file, `CHANGES.txt`:
+Create `evals/release-notes/fixtures/three-changes/CHANGES.txt`:
 
 ```text
 --8<-- "evals/release-notes/fixtures/three-changes/CHANGES.txt"
@@ -56,12 +62,13 @@ The fixture `three-changes` holds one file, `CHANGES.txt`:
 
 ## 4. Write the eval
 
+Create `evals/release-notes/eval_notes.py`.
 A case is a function decorated with `@evalcase`.
 Its `task` is what a user types after naming the skill, so it never names the skill or a CLI.
 The plugin renders that per harness: `/release-notes for this release` for `claude`, `$release-notes for this release` for `codex`.
 
 ```python
---8 < --"evals/release-notes/eval_notes.py"
+--8<-- "evals/release-notes/eval_notes.py"
 ```
 
 The grader reads like any pytest test:
@@ -76,7 +83,7 @@ The grader reads like any pytest test:
 uv run pytest evals --dry-run
 ```
 
-Output:
+Output (abridged):
 
 ```text
 xharness-eval: matrix = xharness_matrix (2 entries); a case's models= overrides it
@@ -102,8 +109,14 @@ Each cell starts its CLI in a fresh copy of the fixture, then grades what the ag
 uv run pytest evals -v
 ```
 
-Each cell prints its verdict, then what it cost, the tokens it was billed, its wall clock, model calls and tool calls.
+Each cell prints its verdict, then what it cost, the tokens it was billed, its wall clock, its turns (model calls) and its tool calls.
 Your figures will differ from run to run, because each one is a new session.
+
+Add the cache to `.gitignore`, because it holds every run's evidence:
+
+```sh
+echo .xharness_eval_cache/ >> .gitignore
+```
 
 Every cell leaves its evidence in its own directory under `.xharness_eval_cache/results/`:
 

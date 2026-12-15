@@ -48,9 +48,11 @@ def eval_lint_fix(output):
 ```
 
 This case names no `skill=`, so it is a **scenario case**.
-Its task goes to every harness verbatim, and it measures the tool that `tracks=` names.
+Its task goes to every harness verbatim.
+`tracks=` names the paths, from the project root, whose digest is recorded as the version under test.
+Each must exist.
 
-Each scenario id is a slug plus a digest of its row.
+Each scenario id is a slug plus a digest of its generator, version and row, leaving out any `expect=` keys.
 Inserting a row renumbers nothing.
 
 ## Refuse a seed before it costs anything

@@ -1,4 +1,4 @@
-"""The documentation site's tutorial collects exactly what its page says (ADR 0091).
+"""The documentation site's tutorial shows every file it builds, and the dry run it collects (ADR 0091).
 
 The tutorial project under ``docs-site/tutorial/`` is the one the page shows: its layout,
 its files and its dry-run output. This suite copies that project into a pytester sandbox and
@@ -25,8 +25,10 @@ PAGE = ROOT / "docs-site" / "docs" / "tutorial" / "index.md"
 
 def _documented_output() -> list[str]:
     """The lines of the page's dry-run output block, whitespace collapsed."""
-    block = re.search(r"uv run pytest evals --dry-run\n```\n\nOutput:\n\n```text\n(.*?)```", PAGE.read_text(), re.S)
-    assert block, "the tutorial page no longer shows its dry-run output under 'Output:'"
+    block = re.search(
+        r"uv run pytest evals --dry-run\n```\n\nOutput \(abridged\):\n\n```text\n(.*?)```", PAGE.read_text(), re.S
+    )
+    assert block, "the tutorial page no longer shows its dry-run output under 'Output (abridged):'"
     return [" ".join(line.split()) for line in block.group(1).splitlines() if line.strip()]
 
 
@@ -37,3 +39,12 @@ def test_the_tutorial_project_collects_its_two_cells_and_prints_what_the_page_sh
     printed = {" ".join(line.split()) for line in result.outlines}
     missing = [line for line in _documented_output() if line not in printed]
     assert not missing, f"the tutorial page shows output the plugin no longer prints: {missing}"
+
+
+def test_the_tutorial_page_includes_every_file_of_its_project() -> None:
+    page = PAGE.read_text(encoding="utf-8")
+    files = sorted(
+        p.relative_to(TUTORIAL).as_posix() for p in TUTORIAL.rglob("*") if p.is_file() and "__pycache__" not in p.parts
+    )
+    missing = [f for f in files if f'--8<-- "{f}"' not in page.splitlines()]
+    assert not missing, f"the tutorial page does not include these project files as snippets: {missing}"

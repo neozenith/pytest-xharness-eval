@@ -11,7 +11,9 @@ evals/<skill>/treatments/terse__claude/CLAUDE.md  # claude also gets this
 ```
 
 The `__<harness>` directory exists because the CLIs read different files.
-`codex` and `kiro-cli` read `AGENTS.md`; `claude` reads `CLAUDE.md`.
+`codex` and `kiro` read `AGENTS.md`, and `kiro` also reads `.kiro/steering/`.
+`claude` reads `CLAUDE.md`.
+The suffix is the harness name, so the `kiro` directory is `terse__kiro`.
 A `CLAUDE.md` that holds only `@AGENTS.md` points `claude` at the shared file.
 
 ## 2. Name it
@@ -45,3 +47,8 @@ Narrow to one arm with `--treatment control` or `--treatment terse`.
 
 A treatment with no files for a harness the case sweeps stops collection, before anything is spent.
 That cell would be its own control, billed twice under a second name.
+
+Two names stop it too:
+
+- a name that is not lowercase words joined by `_` or `-`
+- the reserved name `control`

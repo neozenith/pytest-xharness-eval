@@ -20,11 +20,13 @@ Both the file and the function carry the `eval_` prefix, as `test_` does for pyt
 
 | Argument | What to give it |
 | --- | --- |
-| `task` | What a user types *after* naming the skill. Never name the skill, a CLI or a `SKILL.md` |
+| `task` | What a user types *after* naming the skill. Never name the skill, a CLI or a `SKILL.md`. Required, unless a generator gives each scenario its own |
 | `skill` | The skill's directory name under `skills/`. Leave it out to test a tool instead |
 | `fixture` | A directory under `evals/<skill>/fixtures/`, or a generator |
 | `models` | `harness/model` entries, when this case needs its own matrix |
 | `treatments` | Treatment names to sweep beside the control |
+| `tracks` | Paths whose digest is recorded as the version under test ([add a fixture](add-a-fixture.md)) |
+| `precheck` | A function that refuses an unfit seed before the paid run ([add a fixture](add-a-fixture.md)) |
 
 `prompt=` is **not** an alias for `task=`.
 Passing it raises a `TypeError`, because the invocation is the harness's job.
@@ -69,7 +71,7 @@ check_cost_within(output, usd=0.50)
 check_skill_was_loaded(output, "references/style.md")
 ```
 
-## 5. Know how a cell grades
+## How a cell grades
 
 | Your grader | The cell grades |
 | --- | --- |
@@ -79,8 +81,9 @@ check_skill_was_loaded(output, "references/style.md")
 
 An `error` means the measurement broke, not the agent.
 A check that cannot measure what it was asked raises `Unmeasurable`, so it grades `error`, never `fail`.
+Import it from `pytest_xharness_eval.model.verdict`.
 
-## 6. Preview, then run
+## 5. Preview, then run
 
 ```sh
 uv run pytest evals/release-notes --dry-run   # free: collects and prices every cell

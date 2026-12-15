@@ -142,7 +142,9 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help=(
             "price rows that add to or override the bundled records: "
             "'<harness>/<model>: input=<usd/MTok> output=<usd/MTok> [cache_read=..] [cache_write=..] "
-            "[cache_write_1h=..] [from=YYYY-MM-DD] [to=YYYY-MM-DD]'"
+            "[cache_write_1h=..] [cache_write_12h=..] [credit=<usd/credit>] "
+            "[long_context_above=<prompt tokens> long_input=.. long_output=.. [long_<tier>=..]] "
+            "[from=YYYY-MM-DD] [to=YYYY-MM-DD]'; from is inclusive and to exclusive"
         ),
     )
     parser.addini(

@@ -11,7 +11,7 @@ hide:
 <img class="wordmark" src="assets/logo-wordmark-light.svg#only-light" alt="XHarnessEval">
 <img class="wordmark" src="assets/logo-wordmark-dark.svg#only-dark" alt="XHarnessEval">
 
-<p class="lead">Write an agent eval once. Run it against every agent CLI harness and every model, and grade what each one left behind.</p>
+<p class="lead">Write an agent eval once. Run it against <code>claude</code>, <code>codex</code> and <code>kiro-cli</code>, across the models you name, and grade what each one left behind.</p>
 
 [Run your first eval](tutorial/index.md){ .md-button .md-button--primary } [Browse the how-to guides](how-to/index.md){ .md-button }
 
@@ -30,7 +30,8 @@ It drives three agent CLIs headlessly:
 
 Each **cell** of the matrix is one harness, one model, one effort rung and one treatment.
 Every cell runs the real CLI and **spends real money**.
-Nothing is replayed from a recording, so preview the spend with `--dry-run` first.
+No cell is graded from a recording.
+Preview the cells with `--dry-run` first: it checks every model is priced and invokes nothing.
 
 ## What you get from one run
 
@@ -66,10 +67,12 @@ Nothing is replayed from a recording, so preview the spend with `--dry-run` firs
 
 ## What it does NOT do
 
-- **It never fakes a run.**
-  A cell with no session log, a mismatched session id or zero tokens fails.
+- **It never grades a run that did not happen.**
+  A cell with no session log never passes: it grades `error`.
+  `check_rollout` fails a run with a mismatched session or zero billed tokens.
 - **It never prices an unknown model as zero.**
-  An unpriced model stops the sweep at collection, before anything is spent.
+  A model with no price row is priced from LiteLLM's feed at collection.
+  One the feed lacks stops the sweep before anything is spent.
 - **It does not prescribe grading.**
   You write the grader; the plugin hands you the run record and the workspace.
 - **It does not give an agent git history.**

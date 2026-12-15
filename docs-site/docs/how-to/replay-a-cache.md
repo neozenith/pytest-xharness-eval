@@ -16,6 +16,7 @@ For every captured session, it:
 - re-prices it at the record in effect on its run's day
 - re-reads skill coverage against the skill's current tree
 - keeps the verdict, the timestamps and the wall clock, and recomputes every metric
+- retries every quarantined session, and exits non-zero when one still does not fold
 
 ## Add a price or an ignore rule for one replay
 
@@ -35,4 +36,10 @@ Ask them again, for free:
 uv run -m pytest_xharness_eval.analysis .xharness_eval_cache
 ```
 
-It exits 1 when an analyzer fails, so a script can branch on it.
+Its exit code says what happened:
+
+| Exit | Means |
+| --- | --- |
+| 0 | Every analyzer passed |
+| 1 | An analyzer failed |
+| 2 | Nothing to analyse: no cache, an unknown `--suite`, or no analyzers |

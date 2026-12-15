@@ -17,7 +17,8 @@ evals/<skill>/goldens/unstyled_diagram/ARCHITECTURE.md    # a correct answer
 ```python
 from pathlib import Path
 
-from pytest_xharness_eval.verify import Count, Exact, Facet, GoldenCase, Jaccard, facets
+from pytest_xharness_eval import CaseOutput, evalcase
+from pytest_xharness_eval.verify import Count, Exact, Facet, GoldenCase, Jaccard, check_rollout, facets
 
 EVALS = Path(__file__).parent
 
@@ -48,13 +49,14 @@ GOLDEN = GoldenCase.at(
 )
 ```
 
-Every facet needs a tolerance.
-A facet with no tolerance is an exact match in disguise, and prose almost never matches exactly.
+`tolerance=` is required.
+Pick the loosest one that is still correct: `Exact()` on prose almost never holds.
 
 ## 3. Assert in the grader
 
 ```python
-def eval_style_the_diagram(output):
+@evalcase(task="style every node", skill="mermaid-styles", fixture="unstyled_diagram")
+def eval_style_the_diagram(output: CaseOutput) -> None:
     check_rollout(output)
     GOLDEN.assert_matches(output)
 ```
@@ -64,8 +66,16 @@ Its message has one row per facet, passing ones included, with what was missing 
 
 ## Never record from a grader
 
-`GOLDEN.record(output)` writes a run's output into the golden, to create or deliberately regenerate one.
-Call it by hand, never from a grader.
+Never call `GOLDEN.record(output)` from a grader.
 A run that launders its own output into the reference makes every later comparison vacuous.
+
+To create or regenerate a golden, keep a run's workspace and copy a file you have read:
+
+```sh
+uv run pytest evals/mermaid-styles -k claude-sonnet-5 --xharness-keep-workspaces   # paid: one cell
+```
+
+The workspace stays under `.xharness_eval_cache/build/`.
+Read its `ARCHITECTURE.md`, and copy it to `evals/mermaid-styles/goldens/unstyled_diagram/` only when it is right.
 
 The six tolerances and every shipped extractor are in the [grader surface](../reference/grader-surface.md#goldens).

@@ -8,4 +8,4 @@ They are for reading away from the keyboard.
 | [Architecture](architecture.md) | How does a grade stay tied to a real run? |
 | [A cell's life](cell-lifecycle.md) | What happens between collection and a verdict? |
 | [Cost and tokens](cost-and-tokens.md) | Why does the plugin price runs itself, and what do the token figures mean? |
-| [Decision records](decisions.md) | Which decisions are settled, and where is each argued? |
+| [Decision records](decisions.md) | Which decisions are settled or proposed, and where is each argued? |

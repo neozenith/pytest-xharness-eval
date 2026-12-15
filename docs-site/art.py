@@ -198,14 +198,17 @@ analyzers then ask questions across all the samples.</desc>
 {card(772, 172, 186, 180, "Fold + price", ["session log", "-> RunResult", "dated price row"], p, p["codex"])}
 {card(1002, 96, 176, 120, "Grade", [], p, p["pass"])}
 {chips}
-{card(1002, 316, 176, 112, "Analyze", ["every sample", "regressions"], p, p["kiro"])}
+{card(1002, 316, 176, 112, "Analyse", ["every sample", "regressions"], p, p["kiro"])}
 <text x="1178" y="502" text-anchor="end" font-family="{MONO}" font-size="13" fill="{p["muted"]}">{EVIDENCE}</text>
 {"".join(tokens)}
 </svg>
 """
 
 
-EVIDENCE = "evidence kept in .xharness_eval_cache/results/{skill}/{harness}/{model}/{run}/{session}/"
+EVIDENCE = (
+    "evidence kept in .xharness_eval_cache/results/"
+    "{skill}/{harness}/{model}[--{effort}][+{treatment}]/{run}/{session}/"
+)
 
 
 def main(out: Path) -> None:

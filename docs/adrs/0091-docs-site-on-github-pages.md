@@ -46,6 +46,8 @@ We prefer it over Sphinx, and over a JavaScript site generator.
   A broken link, a missing snippet, or a grader surface that stopped naming a public symbol fails it.
 - The tutorial project is real files in `docs-site/tutorial/`, collected by the plugin in `tests/test_docs_tutorial.py`.
 - `.github/workflows/docs.yml` builds on every pull request and publishes on a push to `main`.
+- The report page's options and its `report`-domain records stay off the site until the report is documented.
+  The filter lives in `hooks.py` only, and other text is quoted as the repository has it.
 
 #### Because
 
@@ -54,7 +56,7 @@ Its `hooks.py` is plain Python that can import the plugin, so a reference page c
 A sister project already runs the same shape, so its patterns transfer as they are.
 
 Sphinx autodoc would generate more of the reference, but in reStructuredText or MyST, a second dialect to keep.
-A JavaScript generator would need Node in the Python CI path for no gain here.
+A JavaScript generator would make a JavaScript runtime part of the build, not only of the prose lint.
 
 #### Unless
 
@@ -67,7 +69,8 @@ Zensical, from the Material team, is the first candidate to evaluate.
 ### Pros
 
 - The plugin's runtime is unchanged: `mkdocs` and `mkdocs-material` are in the `docs` group only.
-- The tutorial, the options page and the verifiers page cannot drift from the code without failing CI.
+- The options and verifiers pages are regenerated from the code on every build.
+- The tutorial cannot drift from what the plugin collects without failing CI.
 - One `make site` builds locally exactly what CI builds.
 
 ### Cons

@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 
 [dependency-groups]
-dev = ["pytest-xharness-eval"]
+dev = ["pytest-xharness-eval>=0.16"]
 
 [tool.pytest.ini_options]
 xharness_matrix = [
