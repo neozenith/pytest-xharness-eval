@@ -25,11 +25,10 @@ enforced_in:
 
 #### Given
 
-- The plugin's documentation is spread across four places:
+- The plugin's documentation is spread across three places:
   - `README.md`
   - `ARCHITECTURE.md`
-  - `docs/`
-  - over 80 decision records
+  - `docs/`, with over 80 decision records in `docs/adrs/`
 - A new user has no single place that shows how to write and run a first eval.
 - The plugin may add no runtime dependency.
 - The project is Python, and its maintainers already run `uv` and `make`.
@@ -52,11 +51,16 @@ We prefer it over Sphinx, and over a JavaScript site generator.
 #### Because
 
 Material writes Markdown, which is what every other document here already is.
-Its `hooks.py` is plain Python that can import the plugin, so a reference page can be generated from the code it describes.
+MkDocs hooks are plain Python that can import the plugin, so a reference page can be generated from the code it describes.
 A sister project already runs the same shape, so its patterns transfer as they are.
 
-Sphinx autodoc would generate more of the reference, but in reStructuredText or MyST, a second dialect to keep.
-A JavaScript generator would make a JavaScript runtime part of the build, not only of the prose lint.
+Sphinx is the strongest alternative.
+Its autodoc would generate more of the reference from docstrings.
+We set it aside because its pages are reStructuredText or MyST, a second dialect beside every other Markdown file here.
+
+A JavaScript generator, such as Docusaurus or Astro Starlight, draws a richer site.
+We set it aside because it would make a JavaScript runtime part of the build, not only of the prose lint.
+It also cannot import the plugin, so its reference pages could not be generated from the code.
 
 #### Unless
 

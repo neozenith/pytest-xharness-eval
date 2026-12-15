@@ -106,7 +106,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=1,
         metavar="N",
         help="run every cell N times in this sweep, each a separate sample (ADR 0075). An analyzer "
-        "comparing versions needs n >= 5 per cell for a two-sided test to reach p <= 0.05",
+        "comparing versions needs n >= 4 per cell, and 5 or more in practice, for a two-sided test to reach p <= 0.05",
     )
     g.addoption(
         "--xharness-keep-workspaces",

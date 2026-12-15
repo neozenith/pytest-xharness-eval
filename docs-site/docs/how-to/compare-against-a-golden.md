@@ -72,7 +72,7 @@ A run that launders its own output into the reference makes every later comparis
 To create or regenerate a golden, keep a run's workspace and copy a file you have read:
 
 ```sh
-uv run pytest evals/mermaid-styles -k claude-sonnet-5 --xharness-keep-workspaces   # paid: one cell
+uv run pytest evals/mermaid-styles --model claude/claude-sonnet-5 --xharness-keep-workspaces   # paid: one model's cells
 ```
 
 The workspace stays under `.xharness_eval_cache/build/`.

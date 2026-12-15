@@ -73,7 +73,8 @@ The source is two packages in one wheel:
 
 Inside the plugin, the layers run one way: `model` -> `harness` -> `verify` -> `emit` -> `analyze` -> `runtime` -> `plugin`.
 Each imports only the ones before it.
-A lint rule fails the build when an import points the other way, with one declared exception: `model/registry.py` reaches the harness registry.
+A ruff rule fails the build on an upward import from `model/` or `runtime/`.
+`model/registry.py` is the one declared exception, and the other layers are exempt in `pyproject.toml`'s per-file ignores.
 
 ## Where to read more
 

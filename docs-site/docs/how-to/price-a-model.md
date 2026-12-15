@@ -2,7 +2,7 @@
 
 The plugin prices every run itself, from dated records, at the rates in effect on the day the run happened.
 It never prices an unknown model as zero.
-A model with no price stops the sweep at collection, before anything is spent.
+A model neither the records nor the feed can price stops the sweep at collection, before anything is spent.
 
 ## Use a catalogued model
 
@@ -31,7 +31,8 @@ xharness_models = [
 
 ## Override a price
 
-Add your own row in USD per million tokens:
+Add your own row in USD per million tokens.
+A credit-metered harness (`kiro`) takes `credit=`, in USD per credit, instead:
 
 ```toml
 [tool.pytest.ini_options]
@@ -60,6 +61,14 @@ Two lines whose dates overlap stop the sweep.
 
 ```sh
 uv run pytest evals --dry-run
+```
+
+Output (abridged, from the [tutorial](../tutorial/index.md) project):
+
+```text
+  dry-run          -  evals/release-notes/eval_notes.py::eval_every_change_is_noted[claude/claude-haiku-5-5]
+  dry-run          -  evals/release-notes/eval_notes.py::eval_every_change_is_noted[codex/gpt-6-luna]
+  total estimated spend: $0.0000 across 2 cell(s)
 ```
 
 A dry run validates the price of every cell without running any.

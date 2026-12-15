@@ -20,6 +20,7 @@ import dataclasses
 import inspect
 import posixpath
 import re
+from enum import Enum
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -118,9 +119,10 @@ def options_page() -> str:
     lines = [
         "# Options and ini keys",
         "",
-        "This page is generated from the plugin's own `pytest_addoption`, so it lists the options",
-        "`pytest --help` lists under `xharness-eval`, in the same order.",
-        "Every path is relative to pytest's rootdir.",
+        "This page is generated from the plugin's own `pytest_addoption`, so it lists the same options",
+        "`pytest --help` lists, minus the report page's, in the order they are registered.",
+        "Every directory key is relative to pytest's rootdir.",
+        "`xharness_price_feed` takes a URL or an absolute path.",
         "",
         "## Command-line options",
         "",
@@ -149,10 +151,41 @@ def options_page() -> str:
         kind = key.get("type") or ("bool" if isinstance(default, bool) else "string")
         stated = STATED_DEFAULT.search(key["help"])
         if default in ("", [], None) and stated:
-            default, kind = stated.group(1), "number"
+            default = stated.group(1)
+        if isinstance(default, bool):
+            default = str(default).lower()  # as TOML spells it
         shown = f"`{default}`" if default not in ("", [], None) else "(none)"
         lines.append(f"| `{key['name']}` | {kind} | {cell(shown)} | {cell(key['help'])} |")
     return "\n".join(lines) + "\n"
+
+
+def render_signature(function: Any) -> str:
+    """A signature as a grader writes the call: bare annotations, and each default as its source spells it."""
+    parts = []
+    for param in inspect.signature(function).parameters.values():
+        text = param.name if param.kind is not param.VAR_POSITIONAL else f"*{param.name}"
+        if param.kind is param.VAR_KEYWORD:
+            text = f"**{param.name}"
+        if param.annotation is not param.empty:
+            annotation = (
+                param.annotation if isinstance(param.annotation, str) else inspect.formatannotation(param.annotation)
+            )
+            text += f": {annotation}"
+        if param.default is not param.empty:
+            default = param.default
+            shown = f"{type(default).__name__}.{default.name}" if isinstance(default, Enum) else repr(default)
+            text += f" = {shown}"
+        parts.append(text)
+    keyword_only = [p.kind is p.KEYWORD_ONLY for p in inspect.signature(function).parameters.values()]
+    if True in keyword_only and not any(p.startswith("*") for p in parts):
+        parts.insert(keyword_only.index(True), "*")
+    returns = inspect.signature(function).return_annotation
+    tail = (
+        ""
+        if returns is inspect.Signature.empty
+        else f" -> {returns if isinstance(returns, str) else inspect.formatannotation(returns)}"
+    )
+    return f"({', '.join(parts)}){tail}"
 
 
 def verifiers_page() -> str:
@@ -162,7 +195,7 @@ def verifiers_page() -> str:
         function = getattr(verify, name)
         module = function.__module__.rsplit(".", 1)[-1]
         summary = (inspect.getdoc(function) or "").split("\n\n")[0].replace("\n", " ")
-        signature = re.sub(r"<(\w+\.\w+): [^>]+>", r"\1", str(inspect.signature(function)).replace("'", ""))
+        signature = render_signature(function)
         groups.setdefault(module, []).append(f"### `{name}`\n\n```python\n{name}{signature}\n```\n\n{summary}\n")
     lines = [
         "# Verifiers",
@@ -171,6 +204,8 @@ def verifiers_page() -> str:
         "Import every name from there: `from pytest_xharness_eval.verify import check_rollout`.",
         "Each one returns when its claim holds, and raises `AssertionError` naming what went wrong when it does not.",
         "A verifier that cannot measure its claim raises `Unmeasurable`, which grades `error`.",
+        "An argument typed with an enum, such as `Threads` or `CostKind`, also takes the enum's string value:",
+        '`threads="primary"` is the same as `threads=Threads.PRIMARY`.',
         "",
     ]
     for module in sorted(groups):
@@ -179,7 +214,7 @@ def verifiers_page() -> str:
 
 
 def decisions_page() -> str:
-    """The decision index, minus the report page's records, each row linking to its record on GitHub."""
+    """The live decision index, minus the report page's records but 0071, each row linking to its record on GitHub."""
     index = (ROOT / "docs" / "adrs" / "README.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| \[(\d{4})\]\(([^)]+)\) \| (.+?) \| (\w[\w ]*) \| (\w+) \|$", index, re.MULTILINE)
     if not rows:
@@ -226,12 +261,15 @@ def public_names() -> dict[str, list[str]]:
 
 
 def check_grader_surface(text: str) -> None:
-    """Fail the build when the published grader surface no longer names something public."""
+    """Fail the build when the published grader surface no longer names something public in code."""
+    spans = re.findall(r"`([^`\n]+)`", re.sub(r"```.*?```", "", text, flags=re.DOTALL)) + re.findall(
+        r"```.*?```", text, flags=re.DOTALL
+    )
     missing = [
         f"{kind} `{name}`"
         for kind, names in public_names().items()
         for name in names
-        if not re.search(rf"`[^`]*\b{re.escape(name)}\b[^`]*`", text)
+        if not any(re.search(rf"\b{re.escape(name)}\b", span) for span in spans)
     ]
     if missing:
         raise ValueError("docs/rollout.md does not mention: " + ", ".join(missing))

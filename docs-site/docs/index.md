@@ -68,8 +68,8 @@ Preview the cells with `--dry-run` first: it checks every model is priced and in
 ## What it does NOT do
 
 - **It never grades a run that did not happen.**
-  A cell with no session log never passes: it grades `error`.
-  `check_rollout` fails a run with a mismatched session or zero billed tokens.
+  A cell with no session log, or a mismatched session id, errors.
+  `check_rollout` fails a run with a non-zero exit or zero billed tokens.
 - **It never prices an unknown model as zero.**
   A model with no price row is priced from LiteLLM's feed at collection.
   One the feed lacks stops the sweep before anything is spent.

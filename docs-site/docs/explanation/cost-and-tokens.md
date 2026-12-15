@@ -1,7 +1,7 @@
 # Cost and tokens
 
 Every cell reports what it cost in USD, and two token figures that are easy to confuse.
-A `kiro` cell reports credits instead, and both token figures read 0.
+A `kiro` cell's USD comes from the credits it metered, and both its token figures read 0.
 This page explains where each comes from.
 
 ## Why the plugin prices runs itself
@@ -12,7 +12,7 @@ The CLIs do not agree on cost:
 | --- | --- |
 | `claude` | Yes, as `harness_reported_cost_usd`. Kept for comparison, never used to price |
 | `codex` | No; it reports tokens |
-| `kiro` | No; it meters credits, per request on 3.10.2 and later, per prompt turn before |
+| `kiro` | No; it meters credits, per request where its log splits them (seen on 3.10.2), else per prompt turn |
 
 So the plugin prices every run itself, from dated price records: the bundled ones, your `xharness_prices` lines, and any priced live from the feed.
 The rates applied are the ones in effect on the day the run happened.

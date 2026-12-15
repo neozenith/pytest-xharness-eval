@@ -10,6 +10,14 @@ You will want it after upgrading the plugin, so old runs gain its new fields and
 uv run -m pytest_xharness_eval.replay .xharness_eval_cache
 ```
 
+Output (abridged, ids shortened):
+
+```text
+rebuilt results/relay/claude/claude-haiku-5-5/20261214T111831Z/fa6f5409-…: 3 turns, CoverageSummary(files=0, …)
+rebuilt results/relay/codex/gpt-6-luna/20261214T111840Z/01a27446-…: 5 turns, CoverageSummary(files=0, …)
+rebuilt 2 result(s) under .xharness_eval_cache
+```
+
 For every captured session, it:
 
 - folds `log.jsonl` into a fresh `RunResult`

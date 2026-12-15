@@ -1,8 +1,9 @@
 """Draw the documentation site's logo, wordmarks and animated architecture diagram.
 
 Run as ``uv run --no-project docs-site/art.py <out dir>``; ``make site-assets`` does, and
-``hooks.py`` publishes whatever lands there under ``assets/``. Every colour lives in
-``PALETTES`` below, so the light and dark variants of each drawing cannot drift apart.
+``hooks.py`` publishes whatever lands there under ``assets/``. Every colour that differs
+between the light and dark scheme lives in ``PALETTES`` below, so the variants cannot drift apart.
+The mark's own colours are fixed, because it sits on its own ink tile in both schemes.
 
 The mark is the name: an **X** made of two harness lanes that cross, with a check at the
 crossing. XHarness is short for *cross harness*: one eval, crossed with every harness.
@@ -206,8 +207,7 @@ analyzers then ask questions across all the samples.</desc>
 
 
 EVIDENCE = (
-    "evidence kept in .xharness_eval_cache/results/"
-    "{skill}/{harness}/{model}[--{effort}][+{treatment}]/{run}/{session}/"
+    "evidence kept in .xharness_eval_cache/results/{skill}/{harness}/{model}[--{effort}][+{treatment}]/{run}/{session}/"
 )
 
 

@@ -22,7 +22,7 @@ Both the file and the function carry the `eval_` prefix, as `test_` does for pyt
 | --- | --- |
 | `task` | What a user types *after* naming the skill. Never name the skill, a CLI or a `SKILL.md`. Required, unless a generator gives each scenario its own |
 | `skill` | The skill's directory name under `skills/`. Leave it out to test a tool instead |
-| `fixture` | A directory under `evals/<skill>/fixtures/`, or a generator |
+| `fixture` | A directory under `evals/<skill>/fixtures/`, or a generator. Required |
 | `models` | `harness/model` entries, when this case needs its own matrix |
 | `treatments` | Treatment names to sweep beside the control |
 | `tracks` | Paths whose digest is recorded as the version under test ([add a fixture](add-a-fixture.md)) |
@@ -54,14 +54,8 @@ A case that only checks `exists` passes for a run that did nothing.
 
 ## 4. Reach for a shared check before writing your own
 
-The `check_*` functions in `pytest_xharness_eval.verify` cover what most graders need:
-
-- cost and wall clock
-- context and tool use
-- skill coverage
-- content kept from the seed
-
-See the [verifiers](../reference/verifiers.md) for the full list.
+The `check_*` functions in `pytest_xharness_eval.verify` cover what most graders need.
+The [verifiers](../reference/verifiers.md) page lists every one, generated from the code.
 When two suites need the same check, it belongs there, not copied between suites.
 
 ```python
@@ -88,6 +82,14 @@ Import it from `pytest_xharness_eval.model.verdict`.
 ```sh
 uv run pytest evals/release-notes --dry-run   # free: collects and prices every cell
 uv run pytest evals/release-notes -v          # paid: runs every cell
+```
+
+The dry run prints one line per cell, then the total (abridged, from the [tutorial](../tutorial/index.md) project):
+
+```text
+  dry-run          -  evals/release-notes/eval_notes.py::eval_every_change_is_noted[claude/claude-haiku-5-5]
+  dry-run          -  evals/release-notes/eval_notes.py::eval_every_change_is_noted[codex/gpt-6-luna]
+  total estimated spend: $0.0000 across 2 cell(s)
 ```
 
 The [grader surface](../reference/grader-surface.md) lists every field of `output.run` you can assert on.

@@ -1,7 +1,7 @@
 # Run your first eval
 
 In this tutorial you build a repository with one skill and one eval, preview it for free, then run it live.
-The live step costs under a cent at the bundled rates.
+The live step costs about one cent for both cells at the bundled rates.
 
 You will want these first:
 
@@ -39,10 +39,12 @@ The matrix names one cheap model per harness:
 --8<-- "pyproject.toml"
 ```
 
-Then install, from `my-skills/`:
+Then install from inside it, and keep the plugin's cache out of git, because it holds every run's evidence:
 
 ```sh
+cd my-skills
 uv sync
+echo .xharness_eval_cache/ >> .gitignore
 ```
 
 ## 3. Write the skill
@@ -111,12 +113,6 @@ uv run pytest evals -v
 
 Each cell prints its verdict, then what it cost, the tokens it was billed, its wall clock, its turns (model calls) and its tool calls.
 Your figures will differ from run to run, because each one is a new session.
-
-Add the cache to `.gitignore`, because it holds every run's evidence:
-
-```sh
-echo .xharness_eval_cache/ >> .gitignore
-```
 
 Every cell leaves its evidence in its own directory under `.xharness_eval_cache/results/`:
 

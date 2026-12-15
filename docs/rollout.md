@@ -51,6 +51,7 @@ itself; the artifact is the directory it worked in.
 | `output.written` | `list[str]` | Every path the run created or modified. |
 | `output.added` | `list[str]` | Written paths the fixture did **not** seed: what this rollout brought into being. A treatment's files count as seeded (ADR 0055). |
 | `output.changed` | `list[str]` | Written paths the fixture or treatment did seed: what it edited in place. |
+| `output.seeded` | `frozenset[str]` | Every path the fixture or treatment put in the workspace before the run. |
 | `output.scenario` | `Scenario \| None` | The generated scenario this rollout ran on: `.id`, `.params`, `.expect`, `.files` (the seed exactly as the agent first saw it), `.task`, `.fingerprint`. `None` for a committed fixture directory (ADR 0074). |
 | `output.params` | `dict` | The scenario's `params` and `expect` merged: what it is, and the knobs the grader holds it to. **Raises `ValueError`** on a committed fixture, which has none, so the cell grades `error`: asking is a suite bug. |
 | `output.seed(rel)` | `str` | The text `rel` had before the agent touched it, read from the scenario. **Raises `ValueError`** when the scenario did not seed `rel`, or on a committed fixture, so the cell grades `error`. |
