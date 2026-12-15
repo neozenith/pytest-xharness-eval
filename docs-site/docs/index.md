@@ -36,15 +36,17 @@ It drives three agent CLIs headlessly:
 Each **cell** is one harness, one model, one effort rung and one treatment.
 Every cell runs the real CLI and **spends real money**, so preview with `--dry-run` first.
 
-## Install
+## Run it with no install
 
-Add the plugin as a dev dependency of the repository that holds your skills:
+`uvx` fetches pytest with the plugin beside it, installing nothing into your project:
 
 ```sh
-uv add --dev pytest-xharness-eval
+uvx --with pytest-xharness-eval pytest evals --dry-run
 ```
 
-It registers itself through pytest's entry point, with no `conftest.py`.
+`--with` adds the plugin to the `pytest` tool's environment, where pytest's entry point registers it with no `conftest.py`.
+To pin it in a project instead, run `uv add --dev pytest-xharness-eval`.
+
 Name the models to sweep in `pyproject.toml`, or leave it out to sweep the plugin default:
 
 ```toml
@@ -55,7 +57,7 @@ xharness_matrix = ["claude/claude-haiku-5-5", "codex/gpt-6-luna"]
 ## Write a case
 
 A case lives in `evals/<skill>/eval_*.py`.
-It names a task, the skill under test and the fixture the agent starts in, then grades what the agent left behind:
+It names a task, the skill under test and the starting fixture, then grades what the agent left behind:
 
 ```python
 --8<-- "evals/release-notes/eval_notes.py"
@@ -64,7 +66,7 @@ It names a task, the skill under test and the fixture the agent starts in, then 
 ## Preview for $0
 
 ```sh
-uv run pytest evals --dry-run
+uvx --with pytest-xharness-eval pytest evals --dry-run
 ```
 
 Output (abridged):
@@ -80,17 +82,23 @@ A dry run collects every cell and checks each model is priced, then invokes noth
 ## Run it live
 
 ```sh
-uv run pytest evals -v
+uvx --with pytest-xharness-eval pytest evals -v
 ```
 
-Each cell prints its verdict, its cost, the tokens it was billed, its wall clock and its turns.
-Its evidence stays under `.xharness_eval_cache/results/`, one directory per session:
+Each cell prints its verdict, cost, billed tokens, wall clock and turns.
+Its evidence stays on disk, one directory per session:
 
-| File | What it is |
-| --- | --- |
-| `log.jsonl` | The CLI's own session log, verbatim |
-| `result.json` | That log folded into a `RunResult`, priced |
-| `history.json` | One metrics record, with the verdict |
+```mermaid
+flowchart LR
+    R[".xharness_eval_cache/results/"]:::dir --> K["{skill}/{harness}/"]:::dir
+    K --> M["{model}[--{effort}][+{treatment}]/"]:::dir
+    M --> S["{run}/{session}/"]:::dir
+    S --> L["log.jsonl<br/>the CLI's session log, verbatim"]:::file
+    S --> J["result.json<br/>the log as a priced RunResult"]:::file
+    S --> H["history.json<br/>one metrics record, with the verdict"]:::file
+    classDef dir fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef file fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+```
 
 ## What it does NOT do
 
@@ -101,7 +109,7 @@ Its evidence stays under `.xharness_eval_cache/results/`, one directory per sess
   A catalogued model with no price row is priced from LiteLLM's feed at collection.
   One the feed lacks stops the sweep before anything is spent.
 - **It does not prescribe grading.**
-  You write the grader; the plugin hands you the run record and the workspace.
+  You write the grader, from the run record and the workspace.
 - **It does not give an agent git history.**
   A workspace is a plain copy of the fixture, so a skill that needs a diff is out of scope.
 

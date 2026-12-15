@@ -40,14 +40,17 @@ We prefer it over Sphinx, and over a JavaScript site generator.
 
 - The site lives in `docs-site/`: its config, its hand-written pages and `hooks.py`.
 - `hooks.py` publishes repository documents rather than copying them.
-  It generates the options, verifiers and decision index pages from the code and the records.
+  It generates the options and verifiers pages from the code.
 - The build is `mkdocs build --strict`.
   A broken link, a missing snippet, or a grader surface that stopped naming a public symbol fails it.
 - The tutorial project is real files in `docs-site/tutorial/`, collected by the plugin in `tests/test_docs_tutorial.py`.
 - `.github/workflows/docs.yml` builds on every pull request and publishes on a push to `main`.
-- The report page's options and its `report`-domain records stay off the site until the report is documented.
-  Record 0071 is the exception: it says how a cell is judged, not how the page draws it.
+- The report page's options stay off the site until the report is documented.
   The filter lives in `hooks.py` only, and other text is quoted as the repository has it.
+- The decision records stay in the repository, where each is maintained; the site links to them.
+- `docs-site/package.json` pins Mermaid 12.4 and `remark-lint-slopstopper`.
+  The site renders its diagrams with the Mermaid the linter models.
+  `docs-site/slopstopper.config.mjs` gives the linter the site's measured Material colours, so contrast is checked as readers see it.
 
 #### Because
 

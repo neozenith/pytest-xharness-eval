@@ -59,7 +59,10 @@ extra:
 extra_css:
   - assets/site.css
 
+# Material draws Mermaid fences with a global mermaid when the page defines one, so the
+# Mermaid 12.4 the diagram lint models (docs-site/package.json) replaces Material's CDN copy.
 extra_javascript:
+  - assets/mermaid.min.js
   - assets/sidebar.js
 
 markdown_extensions:
@@ -116,4 +119,3 @@ nav:
       - Architecture: explanation/architecture.md
       - A cell's life: explanation/cell-lifecycle.md
       - Cost and tokens: explanation/cost-and-tokens.md
-      - Decision records: explanation/decisions.md

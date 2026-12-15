@@ -1,7 +1,17 @@
 # Add a fixture
 
 A fixture is the workspace the agent starts in.
-The plugin copies it fresh for every cell, so no run sees another run's output.
+Every cell gets a fresh copy, so no run sees another run's output:
+
+```mermaid
+flowchart LR
+    fx["fixtures/three-changes/"] -->|copy| w1["claude cell's workspace"]
+    fx -->|copy| w2["codex cell's workspace"]
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+    class fx author
+    class w1,w2 cell
+```
 
 ## Commit a fixture directory
 
@@ -24,7 +34,7 @@ A skill that needs a diff or a log is out of scope for now.
 
 ## Generate fixtures from a table
 
-When one task should run on many inputs, give `fixture=` a generator instead.
+To run one task on many inputs, give `fixture=` a generator.
 Each row becomes its own scenario, with its own cells.
 
 ```python
@@ -47,18 +57,16 @@ def eval_lint_fix(output):
     assert "  \n" not in output.read(output.params["target"])
 ```
 
-This case names no `skill=`, so it is a **scenario case**.
-Its task goes to every harness verbatim.
-`tracks=` names the paths, from the project root, whose digest is recorded as the version under test.
+This case names no `skill=`, so it is a **scenario case**, and every harness gets its task verbatim.
+`tracks=` names paths from the project root whose digest is recorded as the version under test.
 Each must exist.
 
-Each scenario id is a slug plus a digest of its generator's name and `version`, and the row, leaving out any `expect=` keys.
+A scenario id is a slug plus a digest of the generator's name and `version` and the row, leaving out any `expect=` keys.
 Inserting a row renumbers nothing.
 
 ## Refuse a seed before it costs anything
 
-A `precheck=` runs on the seed after the workspace is built and before the paid run.
-It runs under `--dry-run` too.
+A `precheck=` gates the built workspace, the seed, before anything spends:
 
 ```python
 def seed_has_findings(seed):
@@ -69,7 +77,19 @@ def seed_has_findings(seed):
 def eval_lint_fix(output): ...
 ```
 
-A precheck that raises grades the cell `error`, and nothing is billed.
+```mermaid
+flowchart LR
+    ws["seed workspace"] --> pc{"precheck"}
+    pc -->|raises| err["error, nothing billed"]
+    pc -->|passes, --dry-run| sk["skipped"]
+    pc -->|passes, live| run["paid run"]
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef broke fill:#e9b26a29,stroke:#e9b26a,stroke-width:2px
+    classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+    class ws,pc author
+    class err broke
+    class sk,run cell
+```
 
 The [grader surface](../reference/grader-surface.md#what-a-case-declares) documents the other generators:
 

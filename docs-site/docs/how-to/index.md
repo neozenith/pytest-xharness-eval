@@ -1,8 +1,21 @@
 # How-to guides
 
 Each guide solves one task, in order.
-The [explanation](../explanation/index.md) pages say why it works that way.
 You will want a repository that already runs [the tutorial](../tutorial/index.md).
+The [explanation](../explanation/index.md) pages say why it works that way.
+
+Each guide changes one part of a sweep:
+
+```mermaid
+flowchart LR
+    eval["<b>what you author</b><br/>a case, a fixture,<br/>a treatment, a golden"]:::author
+    sweep["<b>what runs</b><br/>the matrix,<br/>its prices"]:::cell
+    after["<b>after the sweep</b><br/>a replay"]:::out
+    eval --> sweep --> after
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+    classDef out fill:#adca7b29,stroke:#adca7b,stroke-width:2px
+```
 
 | Guide | Use it when you want to |
 | --- | --- |

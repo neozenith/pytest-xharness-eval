@@ -1,6 +1,6 @@
 # Add a treatment
 
-A treatment is a directory of files copied over a case's fixture, such as an `AGENTS.md`.
+A treatment is a directory of files, such as an `AGENTS.md`, copied over a case's fixture.
 It answers one question: does this change to the agent's standing instructions change what a cell costs, and how well it does?
 
 ## 1. Create the treatment
@@ -10,9 +10,31 @@ evals/<skill>/treatments/terse/AGENTS.md          # every harness gets this
 evals/<skill>/treatments/terse__claude/CLAUDE.md  # claude also gets this
 ```
 
-The `__<harness>` directory exists because the CLIs read different files.
-`codex` and `kiro` read `AGENTS.md`, and `kiro` also reads `.kiro/steering/`.
-`claude` reads `CLAUDE.md`.
+Each harness's workspace is built in layers, the `__<harness>` directory last, so its files win:
+
+```mermaid
+flowchart LR
+    fx["fixture"] --> cw["claude workspace"]
+    tr["terse/"] --> cw
+    tc["terse__claude/"] --> cw
+    fx --> xw["codex workspace"]
+    tr --> xw
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef treat fill:#e9b26a29,stroke:#e9b26a,stroke-width:2px
+    classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+    class fx author
+    class tr,tc treat
+    class cw,xw cell
+```
+
+The `__<harness>` directory exists because the CLIs read different files:
+
+| Harness | Reads |
+| --- | --- |
+| `claude` | `CLAUDE.md` |
+| `codex` | `AGENTS.md` |
+| `kiro` | `AGENTS.md` and `.kiro/steering/` |
+
 The suffix is the harness name, so the `kiro` directory is `terse__kiro`.
 A `CLAUDE.md` that holds only `@AGENTS.md` points `claude` at the shared file.
 
@@ -53,10 +75,8 @@ Narrow to one arm with `--treatment control` or `--treatment terse`.
 
 ## What stops collection
 
-A treatment with no files for a harness the case sweeps stops collection, before anything is spent.
-That cell would be its own control, billed twice under a second name.
+Each of these stops collection, before anything is spent:
 
-Two names stop it too:
-
+- a treatment with no files for a harness the case sweeps, because that cell would be its control, billed twice under a second name
 - a name that is not lowercase words joined by `_` or `-`
 - the reserved name `control`

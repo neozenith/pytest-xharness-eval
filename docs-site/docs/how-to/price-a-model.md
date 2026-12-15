@@ -1,19 +1,35 @@
 # Price a model
 
-The plugin prices every run itself, from dated records, at the rates in effect on the day the run happened.
+The plugin prices every run from dated records, at the rates in effect on the run's day.
 It never prices an unknown model as zero.
-A model neither the records nor the feed can price stops the sweep at collection, before anything is spent.
+
+```mermaid
+flowchart TD
+    E["matrix entry"] --> R{"a row for today?<br/>xharness_prices, bundled<br/>or cache record"}
+    R -->|no| F{"LiteLLM feed has<br/>its exact id?"}
+    F -->|yes| W["write a dated record<br/>under the cache's pricing/"]
+    R -->|yes| K{"catalogued?"}
+    W --> K
+    K -->|yes| OK["cell collected"]
+    F -->|no| S["sweep stops at collection,<br/>nothing spent"]
+    K -->|no| S
+    classDef ask fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef act fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef pass fill:#adca7b29,stroke:#adca7b,stroke-width:2px
+    classDef stop fill:#fba58729,stroke:#fba587,stroke-width:2px
+    class E,R,F,K ask
+    class W act
+    class OK pass
+    class S stop
+```
 
 ## Use a catalogued model
 
 Most models need nothing from you.
-A catalogued model with no bundled price row is **priced live** at collection.
-The plugin looks up its exact first-party id in LiteLLM's price feed, and saves a dated record under `.xharness_eval_cache/pricing/`.
-Every later replay reads that same record.
+A catalogued model with no bundled row is **priced live** into `.xharness_eval_cache/pricing/`, and every later replay reads that same record.
 
 ## Add a model the catalogue does not list yet
 
-A matrix entry naming an uncatalogued model stops collection.
 Catalogue it with one ini line until a plugin release does:
 
 ```toml
@@ -31,7 +47,7 @@ xharness_models = [
 
 ## Override a price
 
-Add your own row in USD per million tokens.
+Add a row in USD per million tokens.
 A credit-metered harness (`kiro`) takes `credit=`, in USD per credit, instead:
 
 ```toml
@@ -42,9 +58,7 @@ xharness_prices = [
 ```
 
 A line with no `from=` applies to every date, so a replay re-prices every past run at it.
-Bound it when the price can change.
-`from=` is inclusive and `to=` is exclusive.
-
+Bound it when the price can change: `from=` is inclusive and `to=` is exclusive.
 To change a price, close the old line and open a new one on the same date:
 
 ```toml

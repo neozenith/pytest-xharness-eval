@@ -1,7 +1,7 @@
 # What a rollout leaves you: the grader's surface
 
-This is the reference for **what you can assert** in an `eval_*.py` case. A grader is
-handed exactly one argument, a `CaseOutput`, and everything below hangs off it.
+This is the reference for **what you can assert** in an `eval_*.py` case.
+A grader is handed exactly one argument, a `CaseOutput`, and everything below hangs off it.
 
 ```python
 from pytest_xharness_eval import CaseOutput, evalcase
@@ -14,14 +14,13 @@ def eval_palette_mandate(output: CaseOutput) -> None:
     assert output.wrote("ARCHITECTURE.md")      # ... and that this run is what produced it
 ```
 
-Three ADRs govern this page: [0044](adrs/0044-a-skill-is-invoked-the-way-its-user-invokes-it.md)
-(a case declares a *task*, the harness renders the invocation),
-[0045](adrs/0045-the-verifiers-ship-with-the-plugin.md) (the shared checks, and this
-surface) and [0046](adrs/0046-a-golden-is-compared-facet-by-facet-within-a-declared-tolerance.md)
-(goldens). [0074](adrs/0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md)
-adds scenario cases, generated fixtures and the precheck, and
-[0075](adrs/0075-an-analyzer-is-a-checker-over-every-sample.md) adds analyzers: checks
-over every sample rather than one rollout.
+Three ADRs govern this page:
+
+- [0044](adrs/0044-a-skill-is-invoked-the-way-its-user-invokes-it.md): a case declares a *task*, the harness renders the invocation.
+- [0045](adrs/0045-the-verifiers-ship-with-the-plugin.md): the shared checks, and this surface.
+- [0046](adrs/0046-a-golden-is-compared-facet-by-facet-within-a-declared-tolerance.md): goldens.
+
+[0074](adrs/0074-a-case-may-be-a-scenario-and-its-fixtures-may-be-generated.md) adds scenario cases, generated fixtures and the precheck, and [0075](adrs/0075-an-analyzer-is-a-checker-over-every-sample.md) adds analyzers: checks over every sample rather than one rollout.
 
 ## Contents
 
@@ -36,8 +35,8 @@ over every sample rather than one rollout.
 
 ## `CaseOutput`: the two halves
 
-A rollout is a **record** and an **artifact**. The record is what the CLI reported about
-itself; the artifact is the directory it worked in.
+A rollout is a **record** and an **artifact**.
+The record is what the CLI reported about itself; the artifact is the directory it worked in.
 
 | Member | Type | What it is |
 |---|---|---|
@@ -56,9 +55,9 @@ itself; the artifact is the directory it worked in.
 | `output.params` | `dict` | The scenario's `params` and `expect` merged: what it is, and the knobs the grader holds it to. **Raises `ValueError`** on a committed fixture, which has none, so the cell grades `error`: asking is a suite bug. |
 | `output.seed(rel)` | `str` | The text `rel` had before the agent touched it, read from the scenario. **Raises `ValueError`** when the scenario did not seed `rel`, or on a committed fixture, so the cell grades `error`. |
 
-The `exists` / `wrote` distinction is the one worth internalising. A fixture file the
-agent never touched **exists**; it was not **written**. A case about editing something
-that only checks `exists` passes for a run that did nothing at all.
+The `exists` / `wrote` distinction is the one worth internalising.
+A fixture file the agent never touched **exists**; it was not **written**.
+A case about editing something that only checks `exists` passes for a run that did nothing at all.
 
 ## What a case declares
 
@@ -72,8 +71,8 @@ that only checks `exists` passes for a run that did nothing at all.
 | `tracks` | Paths, relative to the project root, absolute, or outside it, whose content digest is recorded as `subject_version`. A skill case tracks its whole skill directory by default (ADR 0083). |
 | `precheck` | A function over the [`Seed`](#seed-what-a-precheck-is-handed) that raises when the input no longer sets up what the case is about. It runs before the paid invoke, and under `--dry-run`. |
 
-The generators ship in `pytest_xharness_eval.model.generators`. Generation runs at
-collection on every xdist worker, so a generator and its oracle must be deterministic.
+The generators ship in `pytest_xharness_eval.model.generators`.
+Generation runs at collection on every xdist worker, so a generator and its oracle must be deterministic.
 
 | Generator | Yields |
 |---|---|
@@ -83,14 +82,12 @@ collection on every xdist worker, so a generator and its oracle must be determin
 | `Promoted(name, source=None, task=None)` | Every promoted fixture under `evals/<skill>/fixtures/` (of generator `source`). None found collects no cells and warns by name, so a regression case may exist before its first promotion. `task` is a format string over each scenario's params and expectations that replaces its frozen task, so a task naming one machine's path (the tool under test) is rendered afresh; the bytes and the id are untouched. |
 | `Adversarial(name, seeds, mutators, budget, seed=0, depth=2, oracle=None, version=1, attempts=20)` | Re-runs stored mutants that failed, up to half the budget, then new mutants of `seeds`' scenarios, screened by the free `oracle`. Each mutant's params are its parent's plus a `mutation` record (parent, mutators, generation, attempt); its `expect` is its parent's. A search that finds nothing new warns rather than failing collection. [Its fields](#adversarial-field-by-field) and [the mutators](#mutators) are below. |
 
-A failing scenario is frozen into a regression fixture with
-`uv run -m pytest_xharness_eval.promote <scenario or session dir> <suite dir> [--name NAME]`.
+A failing scenario is frozen into a regression fixture with `uv run -m pytest_xharness_eval.promote <scenario or session dir> <suite dir> [--name NAME]`.
 
 ### Writing your own generator
 
-`@evalcase(fixture=)` takes anything that satisfies the `FixtureGenerator` protocol
-(`from pytest_xharness_eval import FixtureGenerator`). It is runtime-checkable, so
-`@evalcase` refuses a class that lacks any of its three members:
+`@evalcase(fixture=)` takes anything that satisfies the `FixtureGenerator` protocol (`from pytest_xharness_eval import FixtureGenerator`).
+It is runtime-checkable, so `@evalcase` refuses a class that lacks any of its three members:
 
 | Member | What it must be |
 |---|---|
@@ -144,10 +141,9 @@ def eval_rewrap(output: CaseOutput) -> None:
     assert all(len(line) <= limit for line in output.read("notes.md").splitlines())
 ```
 
-A module beside the suite (a `_shared.py` holding the seed table, the oracle and the
-command a check runs) is imported by bare name: the plugin puts the suite's directory on
-`sys.path` before it imports a suite, so it needs no `conftest.py` (ADR 0074). Its name
-must not start with `eval_`, or it is collected as a suite.
+A module beside the suite (a `_shared.py` holding the seed table, the oracle and the command a check runs) is imported by bare name.
+The plugin puts the suite's directory on `sys.path` before it imports a suite, so it needs no `conftest.py` (ADR 0074).
+Its name must not start with `eval_`, or it is collected as a suite.
 
 #### `GenerationContext`: what collection hands `scenarios`
 
@@ -161,8 +157,7 @@ must not start with `eval_`, or it is collected as a suite.
 
 #### `Scenario`: one generated fixture
 
-`Scenario(generator, params, files, version=1, label=None, task=None, expect={})`, frozen
-and keyword-only.
+`Scenario(generator, params, files, version=1, label=None, task=None, expect={})`, frozen and keyword-only.
 
 | Field | What it is | In the id? |
 |---|---|---|
@@ -176,28 +171,32 @@ and keyword-only.
 
 The rules that follow from those columns:
 
-- **The id is `<slug>--<8 hex>`.** The slug is `label` (or the params) lowercased to
-  `[a-z0-9-]`; the hex is the start of `scenario.key`, the digest of generator, version and
-  canonical params. It never depends on a list position, so inserting a row renumbers
-  nothing. Renaming a label or the generator starts a new history.
-- **The fingerprint is the digest of `files`.** Two records of one id with different
-  fingerprints measured different inputs, and the Analyzer never pools them. That is the
-  signal to bump `version`.
-- **The grader reads `params` and `expect` merged** as `output.params` (`scenario.merged`);
-  a precheck reads the same as `seed.params`.
-- **A bad scenario fails at construction.** A non-JSON param or expectation raises
-  `TypeError`; empty `files` or a key in both `params` and `expect` raises `ValueError`.
+- **The id is `<slug>--<8 hex>`.**
+  The slug is `label` (or the params) lowercased to   `[a-z0-9-]`; the hex is the start of `scenario.key`, the digest of generator, version and canonical params.
+  It never depends on a list position, so inserting a row renumbers nothing.
+  Renaming a label or the generator starts a new history.
+- **The fingerprint is the digest of `files`.**
+  Two records of one id with different fingerprints measured different inputs, and the Analyzer never pools them.
+  That is the signal to bump `version`.
+- **The grader reads `params` and `expect` merged** as `output.params` (`scenario.merged`); a precheck reads the same as `seed.params`.
+- **A bad scenario fails at construction.**
+  A non-JSON param or expectation raises   `TypeError`; empty `files` or a key in both `params` and `expect` raises `ValueError`.
 
-`scenario.write(dest)` writes the tree, `scenario.provenance()` is the `Provenance` record
-kept beside a stored copy, and `Scenario.promoted(dir)` reads a stored or promoted tree
-back, refusing one whose bytes no longer match its recorded fingerprint.
+- `scenario.write(dest)` writes the tree.
+- `scenario.provenance()` is the `Provenance` record kept beside a stored copy.
+- `Scenario.promoted(dir)` reads a stored or promoted tree back.
+  It refuses one whose bytes no longer match its recorded fingerprint.
 
 #### `Draw`, `read_tree` and `write_tree`
 
-`Draw(*seed)` is a seeded source of choices that stays reproducible across Python versions:
-`.random()`, `.integer(low, high)` (both ends included), `.choice(options)`, `.chance(p)`,
-`.shuffled(items)` and `.sample(items, k)`. Seed it from the generator's name, version and
-an index, as `Generated` does, never from `hash()`.
+`Draw(*seed)` is a seeded source of choices that stays reproducible across Python versions: `.random()`, `.integer(low, high)` (both ends included):
+
+- `.choice(options)`
+- `.chance(p)`
+- `.shuffled(items)`
+- `.sample(items, k)`
+
+Seed it from the generator's name, version and an index, as `Generated` does, never from `hash()`.
 
 `from pytest_xharness_eval.model.scenario import Files, read_tree, write_tree`:
 
@@ -207,18 +206,22 @@ an index, as `Generated` does, never from `hash()`.
 | `read_tree(root)` | Every file under `root` as `Files` with **`bytes`** values, skipping `__pycache__`, `node_modules` and `.git`. Raises `FileNotFoundError` for a missing directory. The way to start from material already on disk, such as a linter's own rule fixtures. |
 | `write_tree(files, dest)` | Writes `files` under `dest`, emptying it first, and raises `ValueError` for a path that escapes it. What an oracle uses to put a candidate on disk for the subject's own tool. |
 
-An oracle runs on every xdist worker at once, so it writes to a directory per process
-(`<project>/tmp/oracle/<pid>/`, say), and never under `evals/<skill>/fixtures/`, which is copied
-into every workspace.
+An oracle runs on every xdist worker at once, so it writes to a directory per process (`<project>/tmp/oracle/<pid>/`, say).
+It never writes under `evals/<skill>/fixtures/`, which is copied into every workspace.
 
 #### Mutators
 
-A mutator is any `Callable[[Files, Draw], Files]` that returns a new tree and leaves its
-input alone; the name the mutant records is its `__name__`. The shipped ones are
-`TextMutator`s in `pytest_xharness_eval.model.generators`. Each rewrites one drawn file
-ending in `.md`, `.mmd`, `.markdown` or `.txt` (`TEXT_SUFFIXES`) whose content is text:
-a `str`, or `bytes` that decode as UTF-8 (so a tree read with `read_tree` mutates as it is);
-a binary file is never touched, and the mutated file is written back as a `str`.
+A mutator is any `Callable[[Files, Draw], Files]` that returns a new tree and leaves its input alone; the name the mutant records is its `__name__`.
+The shipped ones are `TextMutator`s in `pytest_xharness_eval.model.generators`.
+Each rewrites one drawn file whose suffix is in `TEXT_SUFFIXES`:
+
+- `.md`
+- `.mmd`
+- `.markdown`
+- `.txt`
+
+The file's content must be text: a `str`, or `bytes` that decode as UTF-8 (so a tree read with `read_tree` mutates as it is).
+A binary file is never touched, and the mutated file is written back as a `str`.
 
 | Constant | What it does to the drawn file |
 |---|---|
@@ -231,8 +234,7 @@ a binary file is never touched, and the mutated file is written back as a `str`.
 | `NBSP` | Turns some spaces into non-breaking spaces. |
 | `TEXT_MUTATORS` | The tuple of all of the above. |
 
-Write your own as `TextMutator(name, apply, suffixes=TEXT_SUFFIXES)`, where
-`apply(text, draw)` returns the new text:
+Write your own as `TextMutator(name, apply, suffixes=TEXT_SUFFIXES)`, where `apply(text, draw)` returns the new text:
 
 ```python
 from pytest_xharness_eval.model.generators import TextMutator
@@ -260,18 +262,16 @@ TABS = TextMutator("tabs", _tabs)
 | `version` | `1` | Digested into each mutant's id, like a scenario's. |
 | `attempts` | `20` | Mutants drawn per kept scenario before the search gives up. |
 
-A parent is drawn with weight `(f + 1) / (n + 2)` over its mutants' stored outcomes, so a
-seed whose offspring broke the subject is mutated more. A mutant's `params` carry
-`MUTATION_KEY` (`"mutation"`, importable from `model.scenario`): a precheck that tests the
-seed for exactly one rule may relax to `exactly=False` when that key is present, since a
-mutation can add findings.
+A parent is drawn with weight `(f + 1) / (n + 2)` over its mutants' stored outcomes, so a seed whose offspring broke the subject is mutated more.
+A mutant's `params` carry `MUTATION_KEY` (`"mutation"`, importable from `model.scenario`).
+A precheck that tests the seed for exactly one rule may relax to `exactly=False` when that key is present, since a mutation can add findings.
 
 ## `Seed`: what a precheck is handed
 
-A precheck gates the *input*. A grader asks whether the agent did the task; a precheck asks
-whether the task is still there to do. It is handed a `Seed`, the workspace as the agent
-will first find it: the fixture or scenario materialised, any treatment copied over it,
-and nothing run yet.
+A precheck gates the *input*.
+A grader asks whether the agent did the task; a precheck asks whether the task is still there to do.
+It is handed a `Seed`, the workspace as the agent will first find it.
+That is the fixture or scenario materialised, any treatment copied over it, and nothing run yet.
 
 | Member | Type | What it is |
 |---|---|---|
@@ -281,8 +281,8 @@ and nothing run yet.
 | `seed.read(rel)` | `str` | The seeded text of `rel`. |
 | `seed.params` | `dict` | The scenario's params and expectations merged. Raises `ValueError` on a committed fixture. |
 
-Anything a precheck raises, a failed assertion included, is the fixture's fault rather than
-the agent's: the cell errors as a `RunError`, nothing is billed and no record is written.
+Anything a precheck raises, a failed assertion included, is the fixture's fault rather than the agent's.
+The cell errors as a `RunError`, nothing is billed and no record is written.
 `require_seed_fails` and `scratch_dir` accept a `Seed` as well as a `CaseOutput`:
 
 ```python
@@ -297,8 +297,7 @@ def seed_reproduces(seed: Seed) -> None:
 def eval_lint_fix(output: CaseOutput) -> None: ...
 ```
 
-`pytest --dry-run` materialises every seed and runs its precheck, so a fixture that has
-drifted from its rule is found for free.
+`pytest --dry-run` materialises every seed and runs its precheck, so a fixture that has drifted from its rule is found for free.
 
 ## `output.run`: what the CLI did
 
@@ -339,7 +338,8 @@ drifted from its rule is found for free.
 
 ### Tokens
 
-`run.usage` is a frozen `Usage`. The tiers are disjoint and priced separately.
+`run.usage` is a frozen `Usage`.
+The tiers are disjoint and priced separately.
 
 | Field | Notes |
 |---|---|
@@ -377,53 +377,89 @@ drifted from its rule is found for free.
 | `call.records` | The 1-based session-log lines this turn owns. |
 | `call.latency_ms`, `call.output_tokens_per_sec`, `call.context_tokens` | Per-turn timing and prompt size. |
 
-`run.turns` is `len(run.calls)`. `run.tool_calls` is a `{name: count}` roll-up across
-every turn of the primary thread, the quick way to ask "did it ever call Bash".
+`run.turns` is `len(run.calls)`.
+`run.tool_calls` is a `{name: count}` roll-up across every turn of the primary thread, the quick way to ask "did it ever call Bash".
 
-`run.subagents` is a `list[Subagent]`, one per parallel thread the session spawned, each
-with its own `.id`, `.agent` (its type), `.description`, `.turns`, `.calls`, `.usage`,
-`.parent_turn` and captured `.log`. Their usage is
-already folded into `run.usage`, so the run's bill is the whole bill. Each also names the
-`.model` that answered it and carries its own `.estimated_cost_usd`, priced at that model's
-rates rather than its parent's (ADR 0065). `run.subagent_token_share` and
-`run.subagent_cost_share` are their part of the billed tokens and of the estimate, in
-`[0, 1]`; the cost share is `None` while the run is unpriced or a subagent carries no
-estimate (ADR 0071).
+`run.subagents` is a `list[Subagent]`, one per parallel thread the session spawned, each with its own:
 
-`run.approval` is the approval mode the cell ran under, or `None`, and `run.rules` is a
-`list[str]` of the rules files it was given, each `<name>@<digest>`. `run.reviewers` is a
-`list[Reviewer]`, one per automatic approval reviewer thread, with `.id`, `.parent`,
-`.model`, `.reviews`, `.usage`, `.log`, `.started_at` and `.ended_at`. A reviewer is not a
-subagent, and its usage is in no total (ADR 0086).
+- `.id`
+- `.agent` (its type)
+- `.description`
+- `.turns`
+- `.calls`
+- `.usage`
+- `.parent_turn`
+- captured `.log`
 
-Every subagent is linked to the record that spawned it, at any depth, or the run fails
-with `SubagentMismatch` rather than grading (ADR 0072). `.spawned_by` is that record's id,
-`.parent` the spawning thread's id (empty for the primary), `.depth` 1 for a thread the
-primary spawned, and `.parent_turn` the primary turn it descends from. `.started_at` and
-`.ended_at` are its transcript's earliest and latest timestamps; `.duration_ms` is the span
-and `.output_tokens_per_sec` its output tokens over the summed latency of its timed calls.
+Their usage is already folded into `run.usage`, so the run's bill is the whole bill.
+Each also names the `.model` that answered it and carries its own `.estimated_cost_usd`, priced at that model's rates rather than its parent's (ADR 0065).
+`run.subagent_token_share` and `run.subagent_cost_share` are their part of the billed tokens and of the estimate, in `[0, 1]`.
+The cost share is `None` while the run is unpriced or a subagent carries no estimate (ADR 0071).
+
+`run.approval` is the approval mode the cell ran under, or `None`, and `run.rules` is a `list[str]` of the rules files it was given, each `<name>@<digest>`.
+`run.reviewers` is a `list[Reviewer]`, one per automatic approval reviewer thread, with:
+
+- `.id`
+- `.parent`
+- `.model`
+- `.reviews`
+- `.usage`
+- `.log`
+- `.started_at`
+- `.ended_at`
+
+A reviewer is not a subagent, and its usage is in no total (ADR 0086).
+
+Every subagent is linked to the record that spawned it, at any depth, or the run fails with `SubagentMismatch` rather than grading (ADR 0072).
+
+- `.spawned_by` is that record's id
+- `.parent` the spawning thread's id (empty for the primary)
+- `.depth` 1 for a thread the primary spawned
+- `.parent_turn` the primary turn it descends from
+
+`.started_at` and `.ended_at` are its transcript's earliest and latest timestamps.
+`.duration_ms` is the span and `.output_tokens_per_sec` its output tokens over the summed latency of its timed calls.
 
 ### Tool calls and skill use
 
-Each `ToolCall` carries `.started_at`, `.ended_at` and `.duration_ms`, read off the records
-that issued it and answered it (ADR 0073). `run.tool_costs` is one `ToolCost` per tool
-call of every thread (`.thread` empty for the primary): `.issuing_cost_usd` is the issuing
-call's cost split across its tools, and `.context_cost_usd` is its result's share of every
-later prompt that carried it, with `.trace` per turn, `.cache_rereads` and the estimated
-`.result_tokens`. Both are attributions, never part of `run.estimated_cost_usd`. On Kiro,
-which bills credits and logs no tokens, the issuing cost is the credits of the request that
-issued the tool (ADR 0090) and the context cost is `None`. The issuing cost is `None` too for
-the tools of Kiro subagents that ran at the same time, because the log does not say which one
-spent what. An older Kiro log (3.2.1) meters whole turns, so a turn's credits are split across
-its tools and no subagent's tool has a cost. A check that needs an unknown cost raises `Unmeasurable`, so the cell errors instead of passing.
-`run.skill_use` is the skill under test's `SkillUse` (`None` when nothing triggered it):
-`.trigger`, `.triggered_turn`, `.last_turn`, `.duration_ms`, `.tool_calls`, both costs,
-and `.events`, one per skill file access.
+Each `ToolCall` carries:
+
+- `.started_at`
+- `.ended_at`
+- `.duration_ms`
+
+They are read off the records that issued it and answered it (ADR 0073).
+
+`run.tool_costs` is one `ToolCost` per tool call of every thread (`.thread` empty for the primary):
+
+- `.issuing_cost_usd` is the issuing call's cost split across its tools.
+- `.context_cost_usd` is its result's share of every later prompt that carried it.
+  It comes with `.trace` per turn, `.cache_rereads` and the estimated `.result_tokens`.
+
+Both are attributions, never part of `run.estimated_cost_usd`.
+
+On Kiro, which bills credits and logs no tokens, the issuing cost is the credits of the request that issued the tool (ADR 0090).
+The context cost is `None`.
+The issuing cost is `None` too for the tools of Kiro subagents that ran at the same time.
+That is because the log does not say which one spent what.
+An older Kiro log (3.2.1) meters whole turns, so a turn's credits are split across its tools and no subagent's tool has a cost.
+
+A check that needs an unknown cost raises `Unmeasurable`, so the cell errors instead of passing.
+
+`run.skill_use` is the skill under test's `SkillUse` (`None` when nothing triggered it), with:
+
+- `.trigger`
+- `.triggered_turn`
+- `.last_turn`
+- `.duration_ms`
+- `.tool_calls`
+- both costs
+- `.events`, one per skill file access
 
 ### Skill coverage
 
-`run.skill_coverage` is a `SkillCoverage` **dataclass** (`None` only if the pipeline never
-annotated it). Reach it by attribute:
+`run.skill_coverage` is a `SkillCoverage` **dataclass** (`None` only if the pipeline never annotated it).
+Reach it by attribute:
 
 | Member | Notes |
 |---|---|
@@ -432,22 +468,33 @@ annotated it). Reach it by attribute:
 | `.files` | `list[FileCoverage]`, per-file and per-turn detail. |
 | `.summary` | The counts behind each run's skill coverage figures. |
 
-> `run.skill_coverage.get("run")` raises `AttributeError`. Four suites in one repository
-> had drifted into exactly that, so those cells were *erroring*, not grading, which is
-> the reason `verify/` exists at all (ADR 0045).
+> `run.skill_coverage.get("run")` raises `AttributeError`.
+> Four suites in one repository had drifted into exactly that, so those cells were *erroring*, not grading.
+> That is the reason `verify/` exists at all (ADR 0045).
 
 ### Provenance
 
-`run.case` is a `CaseRef` naming what produced the run: `.suite`, `.name`, `.subject` (the
-skill, or the directory a scenario case lives under; `skill` in `result.json`),
-`.skill_under_test` (`None` for a scenario case), `.fixture`, `.task` (what the case declared) and `.prompt` (what this harness
-actually sent), `.kind` (`skill` or `scenario`), `.scenario`, `.scenario_fingerprint`,
-`.scenario_params` and `.subject_version` (ADR 0074). `run.record_kinds` is the census of session-log record kinds.
+`run.case` is a `CaseRef` naming what produced the run (ADR 0074):
+
+- `.suite`
+- `.name`
+- `.subject`: the skill, or the directory a scenario case lives under; `skill` in `result.json`
+- `.skill_under_test`: `None` for a scenario case
+- `.fixture`
+- `.task`: what the case declared
+- `.prompt`: what this harness actually sent
+- `.kind`: `skill` or `scenario`
+- `.scenario`
+- `.scenario_fingerprint`
+- `.scenario_params`
+- `.subject_version`
+
+`run.record_kinds` is the census of session-log record kinds.
 
 ## The bundled verifiers
 
-`from pytest_xharness_eval.verify import ...`. Each returns on success and raises
-`AssertionError` naming what went wrong, in the agent's terms.
+`from pytest_xharness_eval.verify import ...`.
+Each returns on success and raises `AssertionError` naming what went wrong, in the agent's terms.
 
 | Verifier | Asserts |
 |---|---|
@@ -465,8 +512,8 @@ actually sent), `.kind` (`skill` or `scenario`), `.scenario`, `.scenario_fingerp
 
 ### Budgets and behaviours (`verify.conduct`)
 
-Read off the run's measured fields. A figure the pipeline never attached (an unpriced run,
-no tool costs, no skill use) fails the check rather than passing it.
+Read off the run's measured fields.
+A figure the pipeline never attached (an unpriced run, no tool costs, no skill use) fails the check rather than passing it.
 
 | Verifier | Asserts |
 |---|---|
@@ -489,10 +536,9 @@ no tool costs, no skill use) fails the check rather than passing it.
 
 ### Content kept (`verify.content`)
 
-The other half of every fixer's verdict: a quiet tool alone is reachable by deleting the
-text. Each takes the seed explicitly as `seed_text`; for a generated scenario that is
-`seed_text=output.seed("doc.md")`. "Prose" is the document minus fenced code, inline
-code spans and HTML comments; words are lowercased, stopwords dropped, crudely stemmed.
+The other half of every fixer's verdict: a quiet tool alone is reachable by deleting the text.
+Each takes the seed explicitly as `seed_text`; for a generated scenario that is `seed_text=output.seed("doc.md")`.
+"Prose" is the document minus fenced code, inline code spans and HTML comments; words are lowercased, stopwords dropped, crudely stemmed.
 
 | Verifier | Asserts |
 |---|---|
@@ -506,13 +552,13 @@ code spans and HTML comments; words are lowercased, stopwords dropped, crudely s
 
 ### The tool under test (`verify.tool`)
 
-Runs the *user's* tool on the workspace, never an agent CLI. A tool that cannot start,
-hangs past `timeout_s`, exits outside `ok_codes`, or prints no parseable report raises
-`Unmeasurable` (a `RuntimeError`, from `model.verdict`), which grades `error`, never `fail`: lint-style CLIs exit 1 for findings
-and for some crashes alike, and only a report tells them apart.
+Runs the *user's* tool on the workspace, never an agent CLI.
+A tool that cannot start, hangs past `timeout_s`, exits outside `ok_codes`, or prints no parseable report raises `Unmeasurable`.
+That is a `RuntimeError`, from `model.verdict`, which grades `error`, never `fail`.
+Lint-style CLIs exit 1 for findings and for some crashes alike, and only a report tells them apart.
 
-Every name below except `scratch_dir` also takes `env=None` and `timeout_s=120`. All but
-`require_seed_fails`, which runs beside the seed, take `cwd=None` (the workspace).
+Every name below except `scratch_dir` also takes `env=None` and `timeout_s=120`.
+All but `require_seed_fails`, which runs beside the seed, take `cwd=None` (the workspace).
 
 | Name | What it does |
 |---|---|
@@ -525,13 +571,14 @@ Every name below except `scratch_dir` also takes `env=None` and `timeout_s=120`.
 
 ### Many at once (`verify.combine`)
 
-`check_all(output, *checkers)` runs every `Checker` (`Callable[[CaseOutput], None]`) and
-raises one `AssertionError` listing each failure under the checker's name, so one failure
-never masks another. Any other exception propagates at once, unchanged. The output is
-passed first, so bind keywords with `functools.partial` and positionals with a lambda. A
-partial is named by its function and bound arguments; a bare lambda has no readable name,
-so its failure is reported by its own message alone, or under a label you give it as a
-`(label, checker)` pair:
+`check_all(output, *checkers)` runs every `Checker` (`Callable[[CaseOutput], None]`).
+It raises one `AssertionError` listing each failure under the checker's name, so one failure never masks another.
+Any other exception propagates at once, unchanged.
+
+The output is passed first, so bind keywords with `functools.partial` and positionals with a lambda.
+A partial is named by its function and bound arguments.
+A bare lambda has no readable name.
+So its failure is reported by its own message alone, or under a label you give it as a `(label, checker)` pair:
 
 ```python
 check_all(
@@ -544,14 +591,13 @@ check_all(
 )
 ```
 
-Anything else is a plain function beside your case. That has always been the contract
-(ADR 0013), and these are only the ones everybody was writing anyway.
+Anything else is a plain function beside your case.
+That has always been the contract (ADR 0013), and these are only the ones everybody was writing anyway.
 
 ## Goldens
 
-When you can write down what a correct answer looks like, commit one at
-`evals/<skill>/goldens/<name>/<path>`, mirroring `evals/<skill>/fixtures/<name>/<path>`, and compare
-facet by facet, each with a declared tolerance.
+When you can write down what a correct answer looks like, commit one at `evals/<skill>/goldens/<name>/<path>`, mirroring `evals/<skill>/fixtures/<name>/<path>`.
+Then compare facet by facet, each with a declared tolerance.
 
 ```python
 from pytest_xharness_eval.verify import Count, Exact, Facet, GoldenCase, Jaccard, facets
@@ -578,24 +624,54 @@ GOLDEN = GoldenCase.at(
 | `Count(delta=)` / `Count(lo=, hi=)` | count near the golden's, or in a range | structure with legitimate slack |
 | `Within(lo=, hi=)` | a number in a closed range | a measure with a defensible band |
 
-Extractors in `verify.facets`: `fence_count`, `fences`, `visible_fences`,
-`collapsed_fences`, `node_ids`, `edges`, `classdef_names`, `classdef_count`,
-`fill_colours`, `text_colours`, `unstyled_nodes`, `headings`, `headings_at(n)`,
-`hex_colours`, `body_text`, `code_fences(doc, lang=None)` (every fenced block, where
-`fences` is mermaid only), `entities` and `relationships` (`erDiagram` fences, as
-`"LEFT ||--o{ RIGHT"`), `sections(doc, level=2)` (heading to body, headings inside code
-ignored) and `section(doc, heading_prefix, level=2)` (case-insensitive prefix; fails as an
-assertion naming the headings present). Any `str -> object` works.
+Extractors in `verify.facets`:
 
-`node_ids`, `edges` and `unstyled_nodes` read flowchart fences only, one fence at a time,
-because a class applies only within the diagram that assigns it. Front matter, `%%`
-comment lines, node labels of every shape and edge labels (`|x|`, `-- x -->`,
-`-. x .->`, `== x ==>`) are dropped before anything is read as an id, and a `subgraph`
-id is a container rather than a node.
+- `fence_count`
+- `fences`
+- `visible_fences`
+- `collapsed_fences`
+- `node_ids`
+- `edges`
+- `classdef_names`
+- `classdef_count`
+- `fill_colours`
+- `text_colours`
+- `unstyled_nodes`
+- `headings`
+- `headings_at(n)`
+- `hex_colours`
+- `body_text`
+- `code_fences(doc, lang=None)`: every fenced block, where `fences` is mermaid only
+- `entities` and `relationships`: `erDiagram` fences, as `"LEFT ||--o{ RIGHT"`
+- `sections(doc, level=2)`: heading to body, headings inside code ignored
+- `section(doc, heading_prefix, level=2)`: case-insensitive prefix; fails as an assertion naming the headings present
 
-`GOLDEN.assert_matches(output)` raises `GoldenMismatch` (an `AssertionError`, so the cell
-grades `fail`, not `error`) carrying one row per facet, passing ones included, with what
-was missing and what was extra:
+Any `str -> object` works.
+
+Three extractors read flowchart fences only, one fence at a time, because a class applies only within the diagram that assigns it:
+
+- `node_ids`
+- `edges`
+- `unstyled_nodes`
+
+These are dropped before anything is read as an id:
+
+- front matter
+- `%%` comment lines
+- node labels of every shape
+- edge labels
+
+Edge labels are dropped in these forms:
+
+- `|x|`
+- `-- x -->`
+- `-. x .->`
+- `== x ==>`
+
+A `subgraph` id is a container rather than a node.
+
+`GOLDEN.assert_matches(output)` raises `GoldenMismatch` (an `AssertionError`, so the cell grades `fail`, not `error`).
+It carries one row per facet, passing ones included, with what was missing and what was extra:
 
 ```
 ARCHITECTURE.md is outside the golden's tolerances (1 of 3 facets failed)
@@ -610,15 +686,19 @@ ARCHITECTURE.md is outside the golden's tolerances (1 of 3 facets failed)
   [ok  ] unstyled  (count in [0, 0]: 0)
 ```
 
-`GOLDEN.record(output)` writes a run's output into the golden path, for creating or
-deliberately regenerating a reference. It is never called during grading, a run that
-could launder its own output into the reference would make every later comparison vacuous.
+`GOLDEN.record(output)` writes a run's output into the golden path, for creating or deliberately regenerating a reference.
+It is never called during grading, a run that could launder its own output into the reference would make every later comparison vacuous.
 
 ## Analyzers: checks over every sample
 
-A grader judges one rollout. An analyzer judges every sample the cache holds for its
-suite, after the sweep: has the new tool version regressed a cell, which model tier
-carries the skill, where is the cost-quality front. Declare one beside the cases:
+A grader judges one rollout.
+An analyzer judges every sample the cache holds for its suite, after the sweep:
+
+- has the new tool version regressed a cell
+- which model tier carries the skill
+- where is the cost-quality front
+
+Declare one beside the cases:
 
 ```python
 from pytest_xharness_eval import Analysis, analyzer
@@ -630,17 +710,22 @@ def analyze_versions(a: Analysis) -> None:
     a.expect_no_regression("verdict")        # the current subject version against the one before
 ```
 
-`expect_no_regression` never passes on no evidence. With fewer than two subject versions
-recorded, or no matched cell at `min_n` samples on both sides, it fails, so the gate stays
-red until the subject has changed and been swept again. To publish without gating on a
-first sweep, record why with `a.note("skipped", "one subject version so far")` instead of
-calling it.
+`expect_no_regression` never passes on no evidence.
+With fewer than two subject versions recorded, or no matched cell at `min_n` samples on both sides, it fails.
+So the gate stays red until the subject has changed and been swept again.
+To publish without gating on a first sweep, record why with `a.note("skipped", "one subject version so far")` instead of calling it.
 
-The function is named `analyze_*`, takes one `Analysis`, returns nothing, and fails by
-raising `AssertionError`. It sees only its own suite's records, matched by the suite
-file's path relative to the project root. Its `Analysis` holds `a.history` (the cache),
-`a.current` (this sweep's records, empty when rerun from the CLI) and `a.samples` (both,
-each session once), plus `seed`, `min_n` (3) and `confidence` (0.95).
+The function is named `analyze_*`, takes one `Analysis`, returns nothing, and fails by raising `AssertionError`.
+It sees only its own suite's records, matched by the suite file's path relative to the project root.
+Its `Analysis` holds:
+
+- `a.history`: the cache
+- `a.current`: this sweep's records, empty when rerun from the CLI
+- `a.samples`: both, each session once
+- `seed`
+- `min_n` (3)
+- `confidence` (0.95)
+
 
 | Family | Call | Returns |
 |---|---|---|
@@ -663,34 +748,42 @@ each session once), plus `seed`, `min_n` (3) and `confidence` (0.95).
 | verdict | `a.expect_no_regression(...)`, `a.expect_at_least(metric, value, by=(), bound="low")`, `a.expect_at_most(metric, value, by=(), bound="high")`, `a.expect_pareto_contains(match)` | Raise `AnalysisFailure` (an `AssertionError`) with the comparisons and details attached |
 | publish | `a.note(key, value)` | Stores `value` on the finding (an `Estimate` or `Comparison` as its dict) and returns it |
 
-A metric is an Important Metric id (`cost`, `verdict`, ...), `passed`, a group statistic
-(`cost_per_pass`, `wasted_cost`), `tool_time_share`, `context_cost_share`, or any numeric
-`CellMetrics` field. `a.samples.where(**fields)` and `.group(*fields)` filter and split by
-any record field; grouping by `scenario` splits by fingerprint too.
+A metric is an Important Metric id (`cost`, `verdict`, ...), `passed`, a group statistic (`cost_per_pass`, `wasted_cost`), `tool_time_share`, `context_cost_share`, or any numeric `CellMetrics` field.
+`a.samples.where(**fields)` and `.group(*fields)` filter and split by any record field; grouping by `scenario` splits by fingerprint too.
 
-**Versions pool unless narrowed.** `summarise`, `best`, `pareto`, `tiers` and
-`reliability` read every sample, whatever subject version it measured. To ask about the
-subject as it now stands, narrow first: `a.at_version().pareto()`.
+**Versions pool unless narrowed.**
+These read every sample, whatever subject version it measured:
+
+- `summarise`
+- `best`
+- `pareto`
+- `tiers`
+- `reliability`
+
+To ask about the subject as it now stands, narrow first: `a.at_version().pareto()`.
 
 How the answers are reached, so you can read them:
 
 - **A rate is Wilson; anything else is a seeded bootstrap** of its kind's centre.
-- **A comparison is cell by matched cell.** A cell one side never ran is not compared.
+- **A comparison is cell by matched cell.**
+  A cell one side never ran is not compared.
 - **Each cell is tested two-sided**, Fisher exact for a rate, a permutation test otherwise.
   The p-values are Benjamini-Hochberg adjusted together.
-- **`improved` or `regressed` needs both** a q-value within `1 - confidence` and a
-  difference interval that excludes zero. Below `min_n` on either side is `insufficient`.
+- **`improved` or `regressed` needs both** a q-value within `1 - confidence` and a difference interval that excludes zero.
+  Below `min_n` on either side is `insufficient`.
   Everything else is `inconclusive`.
-- **No pass on zero evidence.** A bound asked of no samples fails.
-- **Errors are not attempts.** A sample graded `error` is left out of every pass rate.
-- **Three samples per arm cannot reach significance.** The smallest two-sided p-value at
-  n = 3 is 0.1. Run `--xharness-repeat 5` for a comparison that can decide.
+- **No pass on zero evidence.**
+  A bound asked of no samples fails.
+- **Errors are not attempts.**
+  A sample graded `error` is left out of every pass rate.
+- **Three samples per arm cannot reach significance.**
+  The smallest two-sided p-value at n = 3 is 0.1.
+  Run `--xharness-repeat 5` for a comparison that can decide.
 
-A finding passes, fails, or is an `ERROR` finding when the analyzer raised anything but an
-assertion. All of them land in `report/analysis.json`, named `<suite path>::<analyzer>`,
-and a failed one fails the session. Rerun every analyzer for free over the cache, with
-`--suite` to narrow and `--seed` to reseed. It exits 1 when one fails, and 2 when there was
-nothing to analyze: no cache, no such suite, or no analyzer declared.
+A finding passes, fails, or is an `ERROR` finding when the analyzer raised anything but an assertion.
+All of them land in `report/analysis.json`, named `<suite path>::<analyzer>`, and a failed one fails the session.
+Rerun every analyzer for free over the cache, with `--suite` to narrow and `--seed` to reseed.
+It exits 1 when one fails, and 2 when there was nothing to analyze: no cache, no such suite, or no analyzer declared.
 
 ```bash
 uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite evals/x/eval_x.py] [--seed N]
@@ -698,8 +791,8 @@ uv run -m pytest_xharness_eval.analysis .xharness_eval_cache [--suite evals/x/ev
 
 ### Scripted hill-climbing
 
-An `Analysis` needs no sweep. Build one over the cache from a script, free, to decide
-whether the last edit to the subject was worth keeping:
+An `Analysis` needs no sweep.
+Build one over the cache from a script, free, to decide whether the last edit to the subject was worth keeping:
 
 ```python
 from collections import Counter
@@ -728,9 +821,8 @@ for version in (before, after):
     print(version, "pass^3 by model", at.reliability(3, by=("model",)))
 ```
 
-`Samples.stored(CacheLayout(root))` reads every graded sample the cache holds, oldest
-first; `Analysis(history=..., min_n=5)` matches a `--xharness-repeat 5` sweep. The
-`Samples` surface a script filters with:
+`Samples.stored(CacheLayout(root))` reads every graded sample the cache holds, oldest first; `Analysis(history=..., min_n=5)` matches a `--xharness-repeat 5` sweep.
+The `Samples` surface a script filters with:
 
 | Call | Returns |
 |---|---|
@@ -747,25 +839,27 @@ first; `Analysis(history=..., min_n=5)` matches a `--xharness-repeat 5` sweep. T
 
 ## What you may not assume
 
-- **Not that the artifact is there.** `output.read` fails as an assertion for exactly this
-  reason; say `check_files_written` when you mean the run produced it.
-- **Not that `final_text` says anything.** A skill's contract is almost always about the
-  file. Grade the file.
-- **Not that the harnesses look alike in the ledger.** Tool *names* differ per dialect,
-  prefer `check_subagents_spawned` over counting `Task` calls, and reach a provider's shell
-  vocabulary through the registry rather than a set union.
-- **Not that a fixture file is pristine.** The agent may have edited anything in the
-  workspace; `check_file_unchanged` is how you say it must not have.
-- **Not that a passing run read the skill.** Getting the right answer without loading the
-  skill under test is a real outcome, and `check_skill_was_loaded` is how you distinguish
-  it from the one you meant to measure.
-- **Not that `SKILL.md` appears in coverage.** The dialects disagree, and not about
-  the skill. `claude` resolves `/<skill>` by *injecting* `SKILL.md`, so the agent never
-  reads it and it never appears in `loaded`; `codex` is told to read the file itself, so
-  it does. Asserting it passes on one arm and fails on the other for a harness reason,
-  the "two different experiments" failure ADR 0044 exists to end. Name the `resources/`
-  and `scripts/` files it points at instead: an agent on any harness reaches those when it
-  follows the skill. `check_skill_was_loaded` has no default and refuses an empty call.
-- **Not that the answer key is out of reach by accident.** Suites, fixtures and goldens
-  live under the evals root, never in the skill folder a harness ships to the agent
-  (ADR 0083); a file placed inside `skills/<skill>/` ships with the skill.
+- **Not that the artifact is there.**
+  `output.read` fails as an assertion for exactly this reason; say `check_files_written` when you mean the run produced it.
+- **Not that `final_text` says anything.**
+  A skill's contract is almost always about the file.
+  Grade the file.
+- **Not that the harnesses look alike in the ledger.**
+  Tool *names* differ per dialect, prefer `check_subagents_spawned` over counting `Task` calls, and reach a provider's shell vocabulary through the registry rather than a set union.
+- **Not that a fixture file is pristine.**
+  The agent may have edited anything in the workspace; `check_file_unchanged` is how you say it must not have.
+- **Not that a passing run read the skill.**
+  Getting the right answer without loading the skill under test is a real outcome.
+  `check_skill_was_loaded` is how you distinguish it from the one you meant to measure.
+- **Not that `SKILL.md` appears in coverage.**
+  The dialects disagree, and not about the skill.
+  `claude` resolves `/<skill>` by *injecting* `SKILL.md`, so the agent never reads it and it never appears in `loaded`.
+  `codex` is told to read the file itself, so it does.
+
+  Asserting it passes on one arm and fails on the other for a harness reason.
+  That is the "two different experiments" failure ADR 0044 exists to end.
+  Name the `resources/` and `scripts/` files it points at instead: an agent on any harness reaches those when it follows the skill.
+  `check_skill_was_loaded` has no default and refuses an empty call.
+- **Not that the answer key is out of reach by accident.**
+  Suites, fixtures and goldens live under the evals root, never in the skill folder a harness ships to the agent (ADR 0083).
+  A file placed inside `skills/<skill>/` ships with the skill.

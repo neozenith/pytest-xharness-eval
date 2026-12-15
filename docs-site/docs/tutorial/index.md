@@ -1,8 +1,8 @@
 # Run your first eval
 
-In this tutorial you build a repository with one skill and one eval, preview it for free, then run it live.
-Earlier runs of these two models cost about one cent for both cells, at the bundled rates.
-Your run will differ.
+You build a repository with one skill and one eval, preview it for free, then run it live.
+Earlier runs of both cells cost about one cent at the bundled rates.
+Yours will differ.
 
 You will want these first:
 
@@ -11,17 +11,13 @@ You will want these first:
 
 ## 1. Lay out the repository
 
-Create the directories:
-
 ```sh
 mkdir -p my-skills/skills/release-notes my-skills/evals/release-notes/fixtures/three-changes
 ```
 
-By the end of the tutorial, `my-skills/` holds these files, plus the `uv.lock` and `.gitignore` that step 2 creates:
+By the end, `my-skills/` holds these files, plus the `uv.lock` and `.gitignore` from step 2:
 
 <!-- tutorial-tree -->
-
-Three directories matter:
 
 | Directory | Holds | Rule |
 | --- | --- | --- |
@@ -32,13 +28,13 @@ Three directories matter:
 ## 2. Install the plugin
 
 Create `my-skills/pyproject.toml`.
-The matrix names one cheap model per harness:
+Its matrix names one cheap model per harness:
 
 ```toml
 --8<-- "pyproject.toml"
 ```
 
-Then install from inside it, and keep the plugin's cache out of git, because it holds every run's evidence:
+Install from inside it, and keep the plugin's cache out of git, because it holds every run's evidence:
 
 ```sh
 cd my-skills
@@ -54,8 +50,7 @@ Create `skills/release-notes/SKILL.md`, an ordinary agent skill:
 --8<-- "skills/release-notes/SKILL.md"
 ```
 
-Give it a workspace to work in.
-Create `evals/release-notes/fixtures/three-changes/CHANGES.txt`:
+Create its fixture, `evals/release-notes/fixtures/three-changes/CHANGES.txt`:
 
 ```text
 --8<-- "evals/release-notes/fixtures/three-changes/CHANGES.txt"
@@ -66,7 +61,6 @@ Create `evals/release-notes/fixtures/three-changes/CHANGES.txt`:
 Create `evals/release-notes/eval_notes.py`.
 A case is a function decorated with `@evalcase`.
 Its `task` is what a user types after naming the skill, so it never names the skill or a CLI.
-The plugin renders that per harness: `/release-notes for this release` for `claude`, `$release-notes for this release` for `codex`.
 
 ```python
 --8<-- "evals/release-notes/eval_notes.py"
@@ -98,19 +92,47 @@ evals/release-notes/eval_notes.py ss                                     [100%]
   total estimated spend: $0.0000 across 2 cell(s)
 ```
 
-One case crossed with two harnesses is two **cells**.
-A dry run collects them and validates their pricing, then skips them, so nothing is invoked.
+One case crossed with two harnesses is two **cells**, and each harness gets the task in its own invocation:
+
+```mermaid
+flowchart LR
+    case["eval_every_change_is_noted<br/>task: for this release"]
+    c1["claude/claude-haiku-5-5<br/>/release-notes for this release"]
+    c2["codex/gpt-6-luna<br/>$release-notes for this release"]
+    case --> c1
+    case --> c2
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+    class case author
+    class c1,c2 cell
+```
+
+A dry run collects each cell and validates its pricing, then skips it, so nothing is invoked.
 
 ## 6. Run it live
 
-This step **spends money**.
-Each cell starts its CLI in a fresh copy of the fixture, then grades what the agent left behind:
+This step **spends money**:
 
 ```sh
 uv run pytest evals -v
 ```
 
-Each cell prints its verdict, then what it cost, the tokens it was billed, its wall clock, its turns (model calls) and its tool calls.
+Each cell runs this sequence:
+
+```mermaid
+flowchart LR
+    fx["fixture"] -->|fresh copy| ws["workspace"]
+    ws -->|CLI runs the skill, paid| gr["grader"]
+    gr -->|verdict| ev["evidence directory"]
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef cell fill:#c3affd29,stroke:#c3affd,stroke-width:2px
+    classDef out fill:#adca7b29,stroke:#adca7b,stroke-width:2px
+    class fx author
+    class ws,gr cell
+    class ev out
+```
+
+Each cell prints its verdict, cost, billed tokens, wall clock, turns (model calls) and tool calls.
 
 Output, from an earlier paid run of the same two models on a different suite (abridged):
 
@@ -119,10 +141,11 @@ evals/relay/eval_relay.py::eval_relay[claude/claude-haiku-5-5] PASSED  est $0.00
 evals/relay/eval_relay.py::eval_relay[codex/gpt-6-luna] PASSED  est $0.0030  105,950 accumulative_billed_tokens  12,888 baseline_tokens  18.3s  5 turns  2 tools  ctx 5.2%  skill 0/1 loaded 0/0 run
 ```
 
-Only `claude` reports its own cost, shown as `harness`; the `est` figure is the plugin's.
-Your figures will differ from run to run, because each one is a new session.
+The `est` figure is the plugin's.
+Only `claude` reports its own cost, shown as `harness`.
+Your figures differ on every run, because each run is a new session.
 
-Every cell leaves its evidence in its own directory under `.xharness_eval_cache/results/`:
+Each cell's evidence directory sits under `.xharness_eval_cache/results/`:
 
 | File | What it is |
 | --- | --- |
@@ -132,7 +155,7 @@ Every cell leaves its evidence in its own directory under `.xharness_eval_cache/
 
 ## What you built
 
-You have a skill, a fixture, a case that grades the workspace, and two cells across two harnesses.
+A skill, a fixture, a case that grades the workspace, and two cells across two harnesses.
 
 Where next:
 

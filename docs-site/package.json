@@ -1,0 +1,9 @@
+{
+  "name": "xharness-eval-docs-site",
+  "private": true,
+  "description": "The documentation site's JavaScript: the Mermaid it renders with, and the linter that checks its diagrams against that Mermaid (ADR 0091).",
+  "dependencies": {
+    "@jpeakai/remark-lint-slopstopper": "0.4.0",
+    "mermaid": "12.4.0"
+  }
+}

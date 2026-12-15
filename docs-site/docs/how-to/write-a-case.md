@@ -1,7 +1,7 @@
 # Write a case
 
-A case is one Python function under `evals/<skill>/eval_<suite>.py`.
-The plugin crosses it with every cell of the matrix and hands your grader a `CaseOutput` for each run.
+A case is one Python function in `evals/<skill>/eval_<suite>.py`.
+The plugin crosses it with every cell of the matrix, and hands your grader a `CaseOutput` for each run.
 
 ## 1. Declare the case
 
@@ -16,8 +16,8 @@ def eval_every_change_is_noted(output: CaseOutput) -> None:
     check_files_written(output, "RELEASE_NOTES.md")
 ```
 
-Both the file and the function carry the `eval_` prefix, as `test_` does for pytest.
-Unlike pytest, which skips a misnamed function, a misnamed `@evalcase` function stops collection.
+The file and the function both carry the `eval_` prefix, as `test_` does for pytest.
+Pytest skips a misnamed test, but a misnamed `@evalcase` function stops collection.
 
 | Argument | What to give it |
 | --- | --- |
@@ -30,12 +30,11 @@ Unlike pytest, which skips a misnamed function, a misnamed `@evalcase` function 
 | `precheck` | A function that refuses an unfit seed before the paid run ([add a fixture](add-a-fixture.md)) |
 
 `prompt=` is **not** an alias for `task=`.
-Passing it raises a `TypeError`, because the invocation is the harness's job.
+It raises a `TypeError`, because the invocation is the harness's job.
 
-## 2. Start with the gate every case owes
+## 2. Call `check_rollout` first
 
-Call `check_rollout(output)` first.
-It fails the cell when the session is not real or the run is not priced.
+`check_rollout(output)` fails the cell when the session is not real or the run is not priced.
 So no later check can pass on an empty run.
 
 ## 3. Grade what the agent left
@@ -49,15 +48,15 @@ Read the workspace through `output`:
 | What does it say? | `output.read("NOTES.md")` |
 | What did this run bring into being? | `output.added` |
 
-`exists` and `wrote` are **not** the same question.
+`exists` is **not** `wrote`.
 A fixture file the agent never touched exists, but this run did not write it.
-A case that only checks `exists` passes for a run that did nothing.
+A case that checks only `exists` passes a run that did nothing.
 
-## 4. Reach for a shared check before writing your own
+## 4. Reach for a shared check first
 
-The `check_*` functions in `pytest_xharness_eval.verify` cover what most graders need.
-The [verifiers](../reference/verifiers.md) page lists every one, generated from the code.
-When two suites need the same check, it belongs there, not copied between suites.
+The `check_*` functions in `pytest_xharness_eval.verify` cover most graders.
+The [verifiers](../reference/verifiers.md) page lists each one, generated from the code.
+A check two suites need belongs there, never copied between them.
 
 ```python
 from pytest_xharness_eval.verify import check_cost_within, check_skill_was_loaded
@@ -85,12 +84,20 @@ The [grader surface](../reference/grader-surface.md) lists every field of `outpu
 
 ## How a cell grades
 
-| Your grader | The cell grades |
-| --- | --- |
-| Returns | `pass` |
-| Raises `AssertionError` | `fail` |
-| Raises anything else | `error` |
+```mermaid
+flowchart LR
+    g["your grader"] -->|returns| p["pass"]
+    g -->|raises AssertionError| f["fail"]
+    g -->|raises anything else| e["error"]
+    classDef author fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef pass fill:#adca7b29,stroke:#adca7b,stroke-width:2px
+    classDef fail fill:#fba58729,stroke:#fba587,stroke-width:2px
+    classDef broke fill:#e9b26a29,stroke:#e9b26a,stroke-width:2px
+    class g author
+    class p pass
+    class f fail
+    class e broke
+```
 
 An `error` means the measurement broke, not the agent.
-A check that cannot measure what it was asked raises `Unmeasurable`, so it grades `error`, never `fail`.
-Import it from `pytest_xharness_eval.model.verdict`.
+A check that cannot measure raises `Unmeasurable`, from `pytest_xharness_eval.model.verdict`, so it grades `error`, never `fail`.

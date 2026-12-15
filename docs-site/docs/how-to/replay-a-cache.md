@@ -1,8 +1,28 @@
 # Replay a cache
 
-A replay rebuilds every `result.json` and `history.json` from the session logs already in your cache.
+A replay rebuilds your cache's results from the session logs it already holds.
 No CLI runs and nothing is spent.
 You will want it after upgrading the plugin, so old runs gain its new fields and fixes.
+
+```mermaid
+flowchart LR
+    L["log.jsonl"] --> RR["fresh RunResult"]
+    RR --> PR["priced at its<br/>run day's record"]
+    PR --> CV["skill coverage vs<br/>the current tree"]
+    CV --> OUT["result.json,<br/>history.json"]
+    Q["quarantined session"] -->|retried| L
+    classDef input fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef step fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef out fill:#adca7b29,stroke:#adca7b,stroke-width:2px
+    classDef warn fill:#e9b26a29,stroke:#e9b26a,stroke-width:2px
+    class L input
+    class RR,PR,CV step
+    class OUT out
+    class Q warn
+```
+
+`history.json` keeps the verdict, the timestamps and the wall clock, and recomputes every metric.
+A quarantined session that still does not fold makes the replay exit non-zero.
 
 ## Rebuild everything
 
@@ -19,14 +39,6 @@ rebuilt results/relay/kiro/claude-haiku-5.5/20261214T111859Z/sess_373bd5fa-…: 
 rebuilt 3 result(s) under .xharness_eval_cache
 ```
 
-For every captured session, it:
-
-- folds `log.jsonl` into a fresh `RunResult`
-- re-prices it at the record in effect on its run's day
-- re-reads skill coverage against the skill's current tree
-- keeps the verdict, the timestamps and the wall clock, and recomputes every metric
-- retries every quarantined session, and exits non-zero when one still does not fold
-
 ## Add a price or an ignore rule for one replay
 
 | Option | Takes | Repeatable |
@@ -39,7 +51,7 @@ The project's own pytest config lines apply as well.
 ## Re-ask the analyzers
 
 Analyzers question every stored sample after a sweep.
-A suite has none until you declare one with `@analyzer`; the [grader surface](../reference/grader-surface.md#analyzers-checks-over-every-sample) shows how.
+A suite has none until you declare one with `@analyzer`, as the [grader surface](../reference/grader-surface.md#analyzers-checks-over-every-sample) shows.
 Ask them again, for free:
 
 ```sh
@@ -51,8 +63,6 @@ Output, for the [tutorial](../tutorial/index.md) project, which declares no anal
 ```text
 nothing to analyze: no @analyzer declared in: …/evals/release-notes/eval_notes.py
 ```
-
-Its exit code says what happened:
 
 | Exit | Means |
 | --- | --- |

@@ -5,13 +5,12 @@ The site copies nothing by hand (ADR 0091). Three kinds of page come from the re
 * **Published documents.** ``docs/rollout.md`` is the grader surface, published as it is.
   Its relative links resolve to a site page when one exists, and to GitHub otherwise.
 * **Generated pages.** The options and verifiers pages are read from the plugin's own code,
-  and the decision index from ``docs/adrs/README.md``, so none can drift from its source.
+  so neither can drift from it.
 * **Checked pages.** The build fails when the published grader surface stops naming a public
   verifier, tolerance, ``CaseOutput`` member, ``@evalcase`` argument or ``RunResult`` field.
 
-Options whose name contains ``report``, and decision records in the ``report`` domain except
-0071, are left off the site until the report page is documented (ADR 0091). This module is the
-one filter.
+Options whose name contains ``report`` are left off the site until the report page is
+documented (ADR 0091). This module is the one filter.
 """
 
 from __future__ import annotations
@@ -21,6 +20,7 @@ import dataclasses
 import inspect
 import posixpath
 import re
+import sys
 from enum import Enum
 from pathlib import Path
 from typing import Any
@@ -48,10 +48,7 @@ PUBLISHED = {"docs/rollout.md": "reference/grader-surface.md"}
 SOURCE_OF = {page: source for source, page in PUBLISHED.items()}
 
 # What belongs to the report page (ADR 0091).
-REPORT_DOMAIN = "report"
 REPORT_OPTION = re.compile(r"report")
-# A report-domain record kept anyway: how a cell is judged, not how the page draws it.
-KEPT_REPORT_RECORDS = {"0071"}
 # A default an ini key states in its help, because it is applied where the key is read.
 # The page moves it to the Default column, so a row never says it twice.
 STATED_DEFAULT = re.compile(r"\(default (\d[\d.]*)\)")
@@ -111,7 +108,14 @@ class Recorder:
 def cell(text: object) -> str:
     """Text made safe for one Markdown table cell, where ``<harness>`` would otherwise parse as a tag."""
     return (
-        str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "\\|").replace("\n", " ")
+        str(text)
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("|", "\\|")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+        .replace("\n", " ")
     )
 
 
@@ -124,8 +128,9 @@ def options_page() -> str:
     lines = [
         "# Options and ini keys",
         "",
-        "This page is generated from the plugin's own `pytest_addoption`, so it lists the same options",
-        "`pytest --help` lists, minus the report page's, in the order they are registered.",
+        "This page is generated from the plugin's own `pytest_addoption`.",
+        "It lists the options `pytest --help` lists, in the order they are registered.",
+        "The report page's options are left out.",
         "Every path is relative to pytest's rootdir.",
         "",
         "## Command-line options",
@@ -200,6 +205,7 @@ def verifiers_page() -> str:
         function = getattr(verify, name)
         module = function.__module__.rsplit(".", 1)[-1]
         summary = (inspect.getdoc(function) or "").split("\n\n")[0].replace("\n", " ")
+        summary = re.sub(r"(?<=[.!?]) (?=[A-Z`*])", "\n", summary)  # one sentence per line
         signature = render_signature(function)
         groups.setdefault(module, []).append(f"### `{name}`\n\n```python\n{name}{signature}\n```\n\n{summary}\n")
     lines = [
@@ -209,8 +215,7 @@ def verifiers_page() -> str:
         "Import every verifier from there: `from pytest_xharness_eval.verify import check_rollout`.",
         "Each one returns when its claim holds, and raises `AssertionError` naming what went wrong when it does not.",
         "A verifier that cannot measure its claim raises `Unmeasurable`, which grades `error`.",
-        "The other names `verify` exports, the goldens, tolerances and tool helpers,",
-        "are on the [grader surface](grader-surface.md).",
+        "The goldens, tolerances and tool helpers in `verify` are on the [grader surface](grader-surface.md).",
         "",
         "Some signatures name a type `verify` does not export:",
         "",
@@ -227,32 +232,6 @@ def verifiers_page() -> str:
     for module in sorted(groups):
         lines += [f"## `verify.{module}`", "", *groups[module]]
     return "\n".join(lines)
-
-
-def decisions_page() -> str:
-    """The live decision index, minus the report page's records but 0071, each row linking to its record on GitHub."""
-    index = (ROOT / "docs" / "adrs" / "README.md").read_text(encoding="utf-8")
-    rows = re.findall(r"^\| \[(\d{4})\]\(([^)]+)\) \| (.+?) \| (\w[\w ]*) \| (\w+) \|$", index, re.MULTILINE)
-    if not rows:
-        raise ValueError("docs/adrs/README.md has no decision rows this hook can read")
-    # Superseded records sit in their own three-column table, which this five-column pattern never reads.
-    kept = [
-        row for row in rows if row[4] != "superseded" and (row[3] != REPORT_DOMAIN or row[0] in KEPT_REPORT_RECORDS)
-    ]
-    lines = [
-        "# Decision records",
-        "",
-        "Every binding decision in this project is an architecture decision record (ADR).",
-        "This index leaves out superseded records, and the report page's own; the repository lists every one.",
-        "This index is generated from [the repository's own](../../docs/adrs/README.md) on every build.",
-        "Each link opens the record on GitHub, where it is maintained.",
-        "",
-        "| ADR | Decision | Domain | Status |",
-        "| --- | --- | --- | --- |",
-    ]
-    for number, target, title, domain, status in kept:
-        lines.append(f"| [{number}](../../docs/adrs/{target}) | {title} | {domain} | {status} |")
-    return "\n".join(lines) + "\n"
 
 
 def tutorial_tree() -> str:
@@ -313,7 +292,6 @@ def on_files(files: Files, config: Any) -> Files:
             check_grader_surface(text)
         files.append(File.generated(config, page, content=text))
     files.append(File.generated(config, "reference/options.md", content=options_page()))
-    files.append(File.generated(config, "explanation/decisions.md", content=decisions_page()))
     files.append(File.generated(config, "reference/verifiers.md", content=verifiers_page()))
     for asset in sorted(ASSETS.iterdir()):
         files.append(File.generated(config, f"assets/{asset.name}", content=asset.read_bytes()))
@@ -322,7 +300,15 @@ def on_files(files: Files, config: Any) -> Files:
 
 def on_page_markdown(markdown: str, page: Any, files: Files, **_: Any) -> str:
     markdown = markdown.replace("<!-- tutorial-tree -->", tutorial_tree())
-    if page.file.src_uri == "explanation/decisions.md":
-        # Its links name records relative to docs/adrs/README.md, so they resolve from there.
-        return re.sub(r"\]\(\.\./\.\./docs/adrs/", f"]({REPOSITORY}/blob/main/docs/adrs/", markdown)
     return route_links(markdown, page.file.src_uri, {file.src_uri for file in files})
+
+
+def write_generated(directory: Path) -> None:
+    """Write each generated page as Markdown, so ``make site-prose`` lints what the site shows."""
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "options.md").write_text(options_page(), encoding="utf-8")
+    (directory / "verifiers.md").write_text(verifiers_page(), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    write_generated(Path(sys.argv[1]))

@@ -1,7 +1,7 @@
 # Reference
 
 These pages describe; they do not teach.
-Two are generated from the code on every build, and one is the repository's own grader document, published as it is.
+Two are generated from the code on every build; the third is the repository's grader document, published as is.
 
 | Page | What it lists | Kept true by |
 | --- | --- | --- |
@@ -9,4 +9,4 @@ Two are generated from the code on every build, and one is the repository's own 
 | [Verifiers](verifiers.md) | Every shared `check_*` function, with its signature | Generated from `pytest_xharness_eval.verify` |
 | [Grader surface](grader-surface.md) | `@evalcase`, `CaseOutput`, every `RunResult` field, tolerances, goldens and analyzers | The build fails when it stops naming a verifier, tolerance, `CaseOutput` member, `@evalcase` argument or `RunResult` field |
 
-The canonical words (*case*, *cell*, *harness*, *rung*, *treatment*, *control*) are defined in the [glossary](../../../GLOSSARY.md).
+The [glossary](../../../GLOSSARY.md) defines the canonical words this site uses, such as *cell* and *rung*.

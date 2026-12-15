@@ -1,7 +1,25 @@
 # Compare against a golden
 
 A golden is a committed known-good answer.
-You compare the agent's file against it **facet by facet**, and each facet declares how much it may vary and still be correct.
+Each facet extracts one value from the golden and one from the agent's file, and its tolerance says how far they may differ.
+
+```mermaid
+flowchart LR
+    G["golden file"] --> EG["extract facet"]
+    A["agent's file"] --> EA["extract facet"]
+    EG --> T{"within tolerance?"}
+    EA --> T
+    T -->|every facet| P["cell passes"]
+    T -->|any facet outside| F["GoldenMismatch: cell fails"]
+    classDef input fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef step fill:#9bbeff29,stroke:#9bbeff,stroke-width:2px
+    classDef pass fill:#adca7b29,stroke:#adca7b,stroke-width:2px
+    classDef fail fill:#fba58729,stroke:#fba587,stroke-width:2px
+    class G,A input
+    class EG,EA,T step
+    class P pass
+    class F fail
+```
 
 ## 1. Commit the golden
 
@@ -61,7 +79,7 @@ def eval_style_the_diagram(output: CaseOutput) -> None:
     GOLDEN.assert_matches(output)
 ```
 
-A mismatch raises `GoldenMismatch`, an `AssertionError`, so the cell grades `fail`.
+`GoldenMismatch` is an `AssertionError`, so the cell grades `fail`.
 Its message has one row per facet, passing ones included, with what was missing and what was extra.
 
 ## Never record from a grader
@@ -69,13 +87,13 @@ Its message has one row per facet, passing ones included, with what was missing 
 Never call `GOLDEN.record(output)` from a grader.
 A run that launders its own output into the reference makes every later comparison vacuous.
 
-To create or regenerate a golden, keep a run's workspace and copy a file you have read:
+To create or regenerate a golden, keep a run's workspace:
 
 ```sh
 uv run pytest evals/mermaid-styles --model claude/claude-sonnet-5 --xharness-keep-workspaces   # paid: one model's cells
 ```
 
-The workspace stays under `.xharness_eval_cache/build/`.
-Read its `ARCHITECTURE.md`, and copy it to `evals/mermaid-styles/goldens/unstyled_diagram/` only when it is right.
+Read its `ARCHITECTURE.md` under `.xharness_eval_cache/build/`.
+Copy it to `evals/mermaid-styles/goldens/unstyled_diagram/` only when it is right.
 
 The six tolerances and every shipped extractor are in the [grader surface](../reference/grader-surface.md#goldens).
