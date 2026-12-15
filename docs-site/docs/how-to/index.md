@@ -1,6 +1,7 @@
 # How-to guides
 
-Each guide solves one task, in order, and links out for the why.
+Each guide solves one task, in order.
+The [explanation](../explanation/index.md) pages say why it works that way.
 You will want a repository that already runs [the tutorial](../tutorial/index.md).
 
 | Guide | Use it when you want to |

@@ -46,6 +46,7 @@ We prefer it over Sphinx, and over a JavaScript site generator.
 - The tutorial project is real files in `docs-site/tutorial/`, collected by the plugin in `tests/test_docs_tutorial.py`.
 - `.github/workflows/docs.yml` builds on every pull request and publishes on a push to `main`.
 - The report page's options and its `report`-domain records stay off the site until the report is documented.
+  Record 0071 is the exception: it says how a cell is judged, not how the page draws it.
   The filter lives in `hooks.py` only, and other text is quoted as the repository has it.
 
 #### Because

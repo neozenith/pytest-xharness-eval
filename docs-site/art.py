@@ -131,7 +131,7 @@ def flow(path_id: str, colour: str, begin: float, dur: float = 3.2) -> str:
 def architecture(scheme: str) -> str:
     """One eval, crossed with every harness: suite, matrix, three CLIs, fold and price, grade, analyse."""
     p = PALETTES[scheme]
-    lanes = [("claude", "claude", 64), ("codex", "codex", 214), ("kiro-cli", "kiro", 360)]
+    lanes = [("claude", "claude", 64), ("codex", "codex", 214), ("kiro", "kiro", 360)]
     wires = {
         "w-suite": "M218 260 H262",
         "w-grade": "M958 225 C982 225 978 150 1002 150",

@@ -57,7 +57,7 @@ xharness_prices = [
 
 Two lines whose dates overlap stop the sweep.
 
-## Preview the price
+## Check every cell is priced
 
 ```sh
 uv run pytest evals --dry-run
@@ -71,5 +71,6 @@ Output (abridged, from the [tutorial](../tutorial/index.md) project):
   total estimated spend: $0.0000 across 2 cell(s)
 ```
 
-A dry run validates the price of every cell without running any.
+A dry run checks every cell has a rate, without running any.
+It estimates nothing, so the total reads `$0.0000`.
 The [options page](../reference/options.md) lists every key of a price row.

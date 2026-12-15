@@ -16,11 +16,9 @@ Create the directories:
 mkdir -p my-skills/skills/release-notes my-skills/evals/release-notes/fixtures/three-changes
 ```
 
-By the end of the tutorial, `my-skills/` holds these files:
+By the end of the tutorial, `my-skills/` holds these files, plus the `uv.lock` and `.gitignore` that step 2 creates:
 
 <!-- tutorial-tree -->
-
-<!-- docs-site/tutorial/ holds these files; tests/test_docs_tutorial.py collects them with the plugin. -->
 
 Three directories matter:
 

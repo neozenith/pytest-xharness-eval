@@ -23,7 +23,7 @@ A cell's node id, its evidence directory and its record all carry the values tha
 
 There is no mock mode and no recording.
 A cell with no session log or a mismatched session id stops in the harness and never grades `pass`.
-A run that billed zero tokens fails `check_rollout`, so every case opens its grader with it.
+A run that billed neither tokens nor credits fails `check_rollout`, so every case opens its grader with it.
 This is the plugin's founding evidence rule ([ADR 0002](../../../docs/adrs/0002-every-cell-invokes-the-real-cli.md)), and the rest follow from it.
 
 So the cost of a sweep is real, and `--dry-run` is the free preview.
@@ -73,7 +73,7 @@ The source is two packages in one wheel:
 
 Inside the plugin, the layers run one way: `model` -> `harness` -> `verify` -> `emit` -> `analyze` -> `runtime` -> `plugin`.
 Each imports only the ones before it.
-A ruff rule fails the build on an upward import from `model/` or `runtime/`.
+A ruff rule fails the build when `model/` imports a higher layer.
 `model/registry.py` is the one declared exception, and the other layers are exempt in `pyproject.toml`'s per-file ignores.
 
 ## Where to read more

@@ -8,12 +8,13 @@ Every cell you collect is a real, paid run, so narrow first and preview with `--
 | To run only | Pass | Example |
 | --- | --- | --- |
 | One harness | `--harness <name>` | `--harness codex` |
-| Models whose id contains a string | `--model <substring>` | `--model haiku` |
-| One rung of reasoning effort | `--effort <rung>` | `--effort high` |
+| Models whose id contains a string, or one exact `harness/model` | `--model <text>` | `--model haiku`, `--model claude/claude-sonnet-5` |
+| Cells whose matrix entry names a rung | `--effort <rung>` | `--effort high` |
 | One arm of a treatment | `--treatment <name>` | `--treatment control` |
 | Any slice of cell ids | `-k <expression>` | `-k "haiku or luna"` |
 
 Each of these four plugin options is repeatable.
+`--effort` only filters: a cell whose matrix entry names no rung never matches it, and it never sets one.
 `-k` is stock pytest, and so are node ids, `-x` and `--collect-only -q`.
 
 ```sh
@@ -70,4 +71,5 @@ uv run pytest evals/release-notes --xharness-repeat 5   # paid: five samples of 
 
 Each repeat is a separate sample of the same cell.
 By default an analyzer reports a cell with fewer than three samples as insufficient.
-Run five or more per cell, per version, for a two-sided test to reach p <= 0.05.
+Run five or more per cell, per version, to give a two-sided test a chance to reach p <= 0.05.
+Even then, only a large change is detectable.

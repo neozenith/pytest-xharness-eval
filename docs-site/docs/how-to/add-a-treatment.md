@@ -34,11 +34,19 @@ xharness_treatments = ["terse"]
 ## 3. Read the two arms
 
 Every treatment is swept beside its **control**: the same cell with no treatment.
-So one case and one model collect two cells:
+So the [tutorial](../tutorial/index.md)'s one case, with a `terse` treatment, collects four cells:
+
+```sh
+uv run pytest evals --collect-only -q   # free
+```
+
+Output (abridged):
 
 ```text
-eval_x[claude/claude-sonnet-5]
-eval_x[claude/claude-sonnet-5+terse]
+evals/release-notes/eval_notes.py::eval_every_change_is_noted[claude/claude-haiku-5-5]
+evals/release-notes/eval_notes.py::eval_every_change_is_noted[codex/gpt-6-luna]
+evals/release-notes/eval_notes.py::eval_every_change_is_noted[claude/claude-haiku-5-5+terse]
+evals/release-notes/eval_notes.py::eval_every_change_is_noted[codex/gpt-6-luna+terse]
 ```
 
 Narrow to one arm with `--treatment control` or `--treatment terse`.

@@ -7,7 +7,7 @@ The plugin copies it fresh for every cell, so no run sees another run's output.
 
 1. Create `evals/<skill>/fixtures/<name>/` and put the starting files in it.
 2. Name it on the case with `fixture="<name>"`.
-3. Preview with `uv run pytest evals/<skill> --dry-run`.
+3. Preview with `uv run pytest evals/<skill> --dry-run`, which prints one `dry-run` line per cell, as in the [tutorial](../tutorial/index.md#5-preview-the-matrix-for-0).
 
 ```text
 evals/release-notes/

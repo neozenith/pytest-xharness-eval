@@ -151,10 +151,10 @@ def check_tools_used(output: CaseOutput, *names: str) -> None:
 
 
 def check_subagents_spawned(output: CaseOutput, *, at_least: int = 1) -> None:
-    """The run delegated to at least ``at_least`` parallel threads.
+    """The run delegated to at least ``at_least`` subagents.
 
     Read off the captured subagent transcripts rather than off a tool-name count, so it
-    means the same thing in both dialects: Claude spawns through a named tool, Codex forks
+    means the same thing in every dialect: Claude spawns through a named tool, Codex forks
     a rollout (ADR 0033). A skill whose method *is* parallel research has not been
     exercised by a run that did the research itself.
     """

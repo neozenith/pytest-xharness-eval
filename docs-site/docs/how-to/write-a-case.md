@@ -17,6 +17,7 @@ def eval_every_change_is_noted(output: CaseOutput) -> None:
 ```
 
 Both the file and the function carry the `eval_` prefix, as `test_` does for pytest.
+Unlike pytest, which skips a misnamed function, a misnamed `@evalcase` function stops collection.
 
 | Argument | What to give it |
 | --- | --- |
@@ -65,18 +66,6 @@ check_cost_within(output, usd=0.50)
 check_skill_was_loaded(output, "references/style.md")
 ```
 
-## How a cell grades
-
-| Your grader | The cell grades |
-| --- | --- |
-| Returns | `pass` |
-| Raises `AssertionError` | `fail` |
-| Raises anything else | `error` |
-
-An `error` means the measurement broke, not the agent.
-A check that cannot measure what it was asked raises `Unmeasurable`, so it grades `error`, never `fail`.
-Import it from `pytest_xharness_eval.model.verdict`.
-
 ## 5. Preview, then run
 
 ```sh
@@ -93,3 +82,15 @@ The dry run prints one line per cell, then the total (abridged, from the [tutori
 ```
 
 The [grader surface](../reference/grader-surface.md) lists every field of `output.run` you can assert on.
+
+## How a cell grades
+
+| Your grader | The cell grades |
+| --- | --- |
+| Returns | `pass` |
+| Raises `AssertionError` | `fail` |
+| Raises anything else | `error` |
+
+An `error` means the measurement broke, not the agent.
+A check that cannot measure what it was asked raises `Unmeasurable`, so it grades `error`, never `fail`.
+Import it from `pytest_xharness_eval.model.verdict`.

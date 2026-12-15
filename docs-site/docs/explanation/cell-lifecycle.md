@@ -18,7 +18,8 @@ stateDiagram-v2
 ```
 
 The diagram shows the main path.
-A refused or quarantined cell never reaches its grader, so pytest reports it failed and no record is written.
+A refused or quarantined cell never reaches its grader, so pytest reports it failed and no metrics record is written.
+A quarantined cell keeps its logs and an `unfolded.json` saying why.
 
 ## The steps
 
@@ -41,8 +42,9 @@ A refused or quarantined cell never reaches its grader, so pytest reports it fai
 | Your grader returns | `pass` | Yes |
 | Your grader raises `AssertionError` | `fail` | Yes |
 | Your grader raises anything else | `error` | Yes |
-| The precheck raises | none: pytest reports it failed, and no record is written | No |
-| A skill or fixture directory is missing | none: pytest reports it failed, and no record is written | No |
+| The precheck raises | none: pytest reports it failed, and no metrics record is written | No |
+| A skill or fixture directory is missing | none: pytest reports it failed, and no metrics record is written | No |
+| The harness finds no session log, or one with a mismatched id | none: pytest reports it failed, and no metrics record is written | Yes |
 | The session log will not fold | none: the log is quarantined, pytest reports it failed | Yes |
 | The CLI exits non-zero without calling the model | `error` | No |
 | The CLI is killed at the time limit while still working | `fail` | Yes |
@@ -56,6 +58,6 @@ A run that never reached its grader has not passed.
 
 Each cell's CLI may run for `xharness_timeout_s` seconds (default 600) before it is killed.
 A killed run is still captured and priced.
-It **fails** if its session was active in the last five minutes, because it simply ran out of time.
+It **fails** if its session was active in the last five minutes, because it ran out of time.
 It **errors** if it had been silent longer, because it stalled.
 The five minutes is fixed, not an ini key: a working agent writes to its log far more often than that ([ADR 0064](../../../docs/adrs/0064-a-run-killed-at-the-wall-fails-if-active-and-errors-if-stalled.md)).

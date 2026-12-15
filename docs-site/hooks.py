@@ -9,8 +9,9 @@ The site copies nothing by hand (ADR 0091). Three kinds of page come from the re
 * **Checked pages.** The build fails when the published grader surface stops naming a public
   verifier, tolerance, ``CaseOutput`` member, ``@evalcase`` argument or ``RunResult`` field.
 
-Options whose name contains ``report``, and decision records in the ``report`` domain, are left
-off the site until the report page is documented (ADR 0091). This module is the one filter.
+Options whose name contains ``report``, and decision records in the ``report`` domain except
+0071, are left off the site until the report page is documented (ADR 0091). This module is the
+one filter.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from pytest_xharness_eval.model.case import evalcase
 from pytest_xharness_eval.model.output import CaseOutput
 from pytest_xharness_eval.plugin import options
 from pytest_xharness_eval.verify import tolerance
+from xharness_analysis.derive import feed
 from xharness_analysis.runresult import RunResult
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,6 +54,8 @@ REPORT_OPTION = re.compile(r"report")
 KEPT_REPORT_RECORDS = {"0071"}
 # A default an ini key states in its help, because it is applied where the key is read.
 STATED_DEFAULT = re.compile(r"\(default (\d[\d.]*)\)")
+# A default applied where the key is read, which neither its registration nor its help spells.
+READ_DEFAULTS = {"xharness_price_feed": feed.FEED_URL}
 
 
 def page_for(relative: str) -> str | None:
@@ -142,6 +146,7 @@ def options_page() -> str:
         "",
         "Set these under `[tool.pytest.ini_options]` in `pyproject.toml`, or in `pytest.ini`.",
         "A `linelist` key takes one entry per line, or a TOML list.",
+        "Kind is the type pytest registers the key with; a `string` key whose default is a number is read as one.",
         "",
         "| Key | Kind | Default | What it does |",
         "| --- | --- | --- | --- |",
@@ -152,6 +157,7 @@ def options_page() -> str:
         stated = STATED_DEFAULT.search(key["help"])
         if default in ("", [], None) and stated:
             default = stated.group(1)
+        default = READ_DEFAULTS.get(key["name"], default)
         if isinstance(default, bool):
             default = str(default).lower()  # as TOML spells it
         shown = f"`{default}`" if default not in ("", [], None) else "(none)"
@@ -159,33 +165,30 @@ def options_page() -> str:
     return "\n".join(lines) + "\n"
 
 
+class Spelled(str):
+    """Text that ``inspect`` prints as it is, rather than quoted."""
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
 def render_signature(function: Any) -> str:
-    """A signature as a grader writes the call: bare annotations, and each default as its source spells it."""
-    parts = []
-    for param in inspect.signature(function).parameters.values():
-        text = param.name if param.kind is not param.VAR_POSITIONAL else f"*{param.name}"
-        if param.kind is param.VAR_KEYWORD:
-            text = f"**{param.name}"
-        if param.annotation is not param.empty:
-            annotation = (
-                param.annotation if isinstance(param.annotation, str) else inspect.formatannotation(param.annotation)
-            )
-            text += f": {annotation}"
-        if param.default is not param.empty:
-            default = param.default
-            shown = f"{type(default).__name__}.{default.name}" if isinstance(default, Enum) else repr(default)
-            text += f" = {shown}"
-        parts.append(text)
-    keyword_only = [p.kind is p.KEYWORD_ONLY for p in inspect.signature(function).parameters.values()]
-    if True in keyword_only and not any(p.startswith("*") for p in parts):
-        parts.insert(keyword_only.index(True), "*")
-    returns = inspect.signature(function).return_annotation
-    tail = (
-        ""
-        if returns is inspect.Signature.empty
-        else f" -> {returns if isinstance(returns, str) else inspect.formatannotation(returns)}"
-    )
-    return f"({', '.join(parts)}){tail}"
+    """A signature as a grader writes the call: bare annotations, and an enum default by its member name."""
+    signature = inspect.signature(function)
+
+    def shown(value: Any) -> Any:
+        if isinstance(value, Enum):
+            return Spelled(f"{type(value).__name__}.{value.name}")
+        return value
+
+    def bare(annotation: Any) -> Any:
+        return Spelled(annotation) if isinstance(annotation, str) else annotation
+
+    parameters = [
+        param.replace(annotation=bare(param.annotation), default=shown(param.default))
+        for param in signature.parameters.values()
+    ]
+    return str(signature.replace(parameters=parameters, return_annotation=bare(signature.return_annotation)))
 
 
 def verifiers_page() -> str:
@@ -201,11 +204,22 @@ def verifiers_page() -> str:
         "# Verifiers",
         "",
         "This page is generated from `pytest_xharness_eval.verify` on every build.",
-        "Import every name from there: `from pytest_xharness_eval.verify import check_rollout`.",
+        "Import every verifier from there: `from pytest_xharness_eval.verify import check_rollout`.",
         "Each one returns when its claim holds, and raises `AssertionError` naming what went wrong when it does not.",
         "A verifier that cannot measure its claim raises `Unmeasurable`, which grades `error`.",
-        "An argument typed with an enum, such as `Threads` or `CostKind`, also takes the enum's string value:",
-        '`threads="primary"` is the same as `threads=Threads.PRIMARY`.',
+        "The other names `verify` exports, the goldens, tolerances and tool helpers,",
+        "are on the [grader surface](grader-surface.md).",
+        "",
+        "Some signatures name a type `verify` does not export:",
+        "",
+        "| Name | Import it from | What it is |",
+        "| --- | --- | --- |",
+        "| `Threads`, `CostKind` | `pytest_xharness_eval.verify.conduct` "
+        '| Enums. An argument also takes the string value: `threads="primary"` is `Threads.PRIMARY` |',
+        "| `Unmeasurable` | `pytest_xharness_eval.model.verdict` "
+        "| The exception a check raises when it cannot measure |",
+        "| `Labelled` | none, an alias | A checker, or a `(label, checker)` pair |",
+        "| `Arg` | none, an alias | `str` or `Path` |",
         "",
     ]
     for module in sorted(groups):
@@ -219,12 +233,15 @@ def decisions_page() -> str:
     rows = re.findall(r"^\| \[(\d{4})\]\(([^)]+)\) \| (.+?) \| (\w[\w ]*) \| (\w+) \|$", index, re.MULTILINE)
     if not rows:
         raise ValueError("docs/adrs/README.md has no decision rows this hook can read")
-    kept = [row for row in rows if row[3] != REPORT_DOMAIN or row[0] in KEPT_REPORT_RECORDS]
+    # Superseded records sit in their own three-column table, which this five-column pattern never reads.
+    kept = [
+        row for row in rows if row[4] != "superseded" and (row[3] != REPORT_DOMAIN or row[0] in KEPT_REPORT_RECORDS)
+    ]
     lines = [
         "# Decision records",
         "",
         "Every binding decision in this project is an architecture decision record (ADR).",
-        "This index leaves out superseded records and the report page's own; the repository lists every one.",
+        "This index leaves out superseded records, and the report page's own; the repository lists every one.",
         "This index is generated from [the repository's own](../../docs/adrs/README.md) on every build.",
         "Each link opens the record on GitHub, where it is maintained.",
         "",
@@ -246,35 +263,45 @@ def tutorial_tree() -> str:
     return "```text\nmy-skills/\n" + "".join(f"  {f}\n" for f in files) + "```"
 
 
-def public_names() -> dict[str, list[str]]:
-    """The names a grader may use, read from the code, which the grader surface must mention."""
+def public_names() -> dict[str, tuple[list[str], str]]:
+    """The names a grader may use, read from the code, each with the spelling the surface must use.
+
+    A bare word would pass on any prose or code that happens to contain it, so each kind is
+    matched only where the surface documents it: a call, an ``output.`` or ``run.`` member, a
+    keyword in the ``@evalcase`` signature, or a code span or table row that is the name alone.
+    """
     return {
-        "verifier": sorted(n for n in verify.__all__ if n.startswith("check_")),
-        "tolerance": sorted(
-            name
-            for name, obj in vars(tolerance).items()
-            if inspect.isclass(obj) and issubclass(obj, tolerance.Tolerance) and obj is not tolerance.Tolerance
+        "verifier": (sorted(n for n in verify.__all__ if n.startswith("check_")), r"`{}\("),
+        "tolerance": (
+            sorted(
+                name
+                for name, obj in vars(tolerance).items()
+                if inspect.isclass(obj) and issubclass(obj, tolerance.Tolerance) and obj is not tolerance.Tolerance
+            ),
+            r"`{}\b",
         ),
-        "CaseOutput member": sorted(n for n in dir(CaseOutput) if not n.startswith("_") and n != "run")
-        + ["run", "workspace"],
-        "@evalcase argument": [n for n in inspect.signature(evalcase).parameters if n != "removed"],
-        "RunResult field": sorted(f.name for f in dataclasses.fields(RunResult)),
+        "CaseOutput member": (sorted(n for n in dir(CaseOutput) if not n.startswith("_")), r"`output\.{}\b"),
+        "@evalcase argument": (
+            [n for n in inspect.signature(evalcase).parameters if n != "removed"],
+            r"^\| `{0}`|\b{0}=",
+        ),
+        "RunResult field": (
+            sorted(f.name for f in dataclasses.fields(RunResult)),
+            r"^\| `{0}`|`(?:output\.)?run\.{0}\b|`{0}`",
+        ),
     }
 
 
 def check_grader_surface(text: str) -> None:
-    """Fail the build when the published grader surface no longer names something public in code."""
-    spans = re.findall(r"`([^`\n]+)`", re.sub(r"```.*?```", "", text, flags=re.DOTALL)) + re.findall(
-        r"```.*?```", text, flags=re.DOTALL
-    )
+    """Fail the build when the published grader surface no longer documents something public."""
     missing = [
         f"{kind} `{name}`"
-        for kind, names in public_names().items()
+        for kind, (names, spelling) in public_names().items()
         for name in names
-        if not any(re.search(rf"\b{re.escape(name)}\b", span) for span in spans)
+        if not re.search(spelling.format(re.escape(name)), text, re.MULTILINE)
     ]
     if missing:
-        raise ValueError("docs/rollout.md does not mention: " + ", ".join(missing))
+        raise ValueError("docs/rollout.md does not document: " + ", ".join(missing))
 
 
 def on_files(files: Files, config: Any) -> Files:

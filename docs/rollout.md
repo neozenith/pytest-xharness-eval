@@ -459,7 +459,7 @@ actually sent), `.kind` (`skill` or `scenario`), `.scenario`, `.scenario_fingerp
 | `check_file_unchanged(output, path, expected)` | A block survived character for character. |
 | `check_tools_used(output, *names)` | Each tool was invoked at least once. |
 | `check_subagents_spawned(output, at_least=1)` | It delegated, read off captured transcripts, so it means the same in every dialect. |
-| `check_turns_within(output, at_most=, at_least=)` | A plausible turn count. |
+| `check_turns_within(output, at_most=None, at_least=None)` | A plausible turn count. |
 | `check_skill_was_loaded(output, *paths)` | It read the named skill files. **Name resources, not `SKILL.md`**, see below. |
 | `check_skill_scripts_ran(output, *paths)` | It executed the skill's mandatory gates. |
 

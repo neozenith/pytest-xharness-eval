@@ -71,7 +71,7 @@ Preview the cells with `--dry-run` first: it checks every model is priced and in
   A cell with no session log, or a mismatched session id, errors.
   `check_rollout` fails a run with a non-zero exit or zero billed tokens.
 - **It never prices an unknown model as zero.**
-  A model with no price row is priced from LiteLLM's feed at collection.
+  A catalogued model with no price row is priced from LiteLLM's feed at collection.
   One the feed lacks stops the sweep before anything is spent.
 - **It does not prescribe grading.**
   You write the grader; the plugin hands you the run record and the workspace.
