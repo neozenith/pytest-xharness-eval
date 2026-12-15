@@ -363,7 +363,7 @@ drifted from its rule is found for free.
 
 ### The ledger
 
-`run.calls` is one `Call` per model API call, a *SessionTurn* in the report.
+`run.calls` is one `Call` per model API call.
 
 | Field | Notes |
 |---|---|
@@ -429,7 +429,7 @@ annotated it). Reach it by attribute:
 | `.loaded` / `.not_loaded` | Skill files the run did and did not read. |
 | `.run` / `.not_run` | Skill *scripts* it did and did not execute. |
 | `.files` | `list[FileCoverage]`, per-file and per-turn detail. |
-| `.summary` | The counts behind the report's coverage column. |
+| `.summary` | The counts behind each run's skill coverage figures. |
 
 > `run.skill_coverage.get("run")` raises `AttributeError`. Four suites in one repository
 > had drifted into exactly that, so those cells were *erroring*, not grading, which is

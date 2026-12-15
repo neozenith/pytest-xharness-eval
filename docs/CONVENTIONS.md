@@ -11,6 +11,10 @@ describes what the tree already did, except where marked *(baseline)*.
 - **Flavour:** standard.
 - **Docs taxonomy:** flat `docs/`, no Diátaxis folders. The tree is three living
   documents plus the ADR bundle; four near-empty buckets would be premature.
+- **Documentation site:** `docs-site/`, MkDocs Material, organised by Diátaxis (tutorial,
+  how-to, reference, explanation). It publishes and generates from the documents above rather
+  than copying them, and is published to <https://neozenith.github.io/pytest-xharness-eval/>
+  from `main` (ADR 0091). Build it locally with `make site`, or serve it with `make site-serve`.
 - **Glossary:** `GLOSSARY.md` at root, one canonical term per concept. Agents add new
   domain terms in the same change that introduces them. *(baseline; extracted from
   `ARCHITECTURE.md#vocabulary`, 2026-08-31.)*
@@ -51,6 +55,10 @@ misfiled.
 | `docs/adrs/superseded/` | Wholly superseded records, kept so citations resolve; never read as current | Both | The maintainer accepts a successor |
 | `docs/rollout.md` | The grader surface: what a `CaseOutput` offers, the bundled verifiers, the goldens convention | Eval authors | A `RunResult` field, a verifier or a tolerance changes |
 | `docs/token-accounting.md` | How the token and cost figures are derived, with provider sources | Both | A provider's reporting or the derivation changes |
+| `docs-site/docs/` | The site's hand-written pages: the tutorial, the how-to guides, the reference and explanation indexes. No page restates a document it can publish or link | Consumers | A task, an option or the design changes |
+| `docs-site/tutorial/` | The tutorial's project, as real files. `tests/test_docs_tutorial.py` collects it with the plugin | Consumers | The collection rule or the tutorial changes |
+| `docs-site/hooks.py` | What the site publishes from the repository, and the reference pages it generates from the code | Contributors | A published document or a generated page changes |
+| `docs-site/art.py` | The logo, wordmarks and animated architecture diagram, light and dark | Contributors | The art changes |
 | `report-ui/README.md` | The report SPA's own build, test and component conventions | Contributors to the page | The page's toolchain changes |
 
 ## Naming

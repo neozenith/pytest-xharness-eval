@@ -1,0 +1,117 @@
+site_name: XHarnessEval
+site_description: Write an agent eval once, then run it against every agent CLI harness and every model.
+site_url: https://neozenith.github.io/pytest-xharness-eval/
+repo_url: https://github.com/neozenith/pytest-xharness-eval
+repo_name: neozenith/pytest-xharness-eval
+edit_uri: ""
+docs_dir: docs
+site_dir: ../tmp/site
+strict: true
+dev_addr: 127.0.0.1:8011
+
+hooks:
+  - hooks.py
+
+watch:
+  - ../docs/rollout.md
+  - ../docs/adrs/README.md
+  - ../src/pytest_xharness_eval/plugin/options.py
+  - tutorial
+  - ../tmp/site-assets
+
+theme:
+  name: material
+  language: en
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  features:
+    - navigation.indexes
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - navigation.sections
+    - search.highlight
+    - search.suggest
+    - toc.follow
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light theme
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark theme
+
+plugins:
+  - search
+
+extra:
+  generator: false
+
+extra_css:
+  - assets/site.css
+
+markdown_extensions:
+  admonition:
+  attr_list:
+  md_in_html:
+  tables:
+  toc:
+    permalink: true
+  pymdownx.details:
+  pymdownx.highlight:
+    anchor_linenums: true
+  pymdownx.inlinehilite:
+  pymdownx.snippets:
+    base_path: [docs-site/tutorial]
+    check_paths: true
+  pymdownx.superfences:
+    custom_fences:
+      - name: mermaid
+        class: mermaid
+        format: !!python/name:pymdownx.superfences.fence_code_format
+  pymdownx.tabbed:
+    alternate_style: true
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Tutorial:
+      - Run your first eval: tutorial/index.md
+  - How-to guides:
+      - how-to/index.md
+      - Write a case: how-to/write-a-case.md
+      - Add a fixture: how-to/add-a-fixture.md
+      - Add a treatment: how-to/add-a-treatment.md
+      - Compare against a golden: how-to/compare-against-a-golden.md
+      - Narrow the matrix: how-to/narrow-the-matrix.md
+      - Price a model: how-to/price-a-model.md
+      - Replay a cache: how-to/replay-a-cache.md
+  - Reference:
+      - reference/index.md
+      - Options and ini keys: reference/options.md
+      - Verifiers: reference/verifiers.md
+      - Grader surface: reference/grader-surface.md
+  - Explanation:
+      - explanation/index.md
+      - Architecture: explanation/architecture.md
+      - A cell's life: explanation/cell-lifecycle.md
+      - Cost and tokens: explanation/cost-and-tokens.md
+      - Decision records: explanation/decisions.md

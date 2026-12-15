@@ -1,0 +1,38 @@
+# Replay a cache
+
+A replay rebuilds every `result.json` and `history.json` from the session logs already in your cache.
+No CLI runs and nothing is spent.
+You will want it after upgrading the plugin, so old runs gain its new fields and fixes.
+
+## Rebuild everything
+
+```sh
+uv run -m pytest_xharness_eval.replay .xharness_eval_cache
+```
+
+For every captured session, it:
+
+- folds `log.jsonl` into a fresh `RunResult`
+- re-prices it at the record in effect on its run's day
+- re-reads skill coverage against the skill's current tree
+- keeps the verdict, the timestamps and the wall clock, and recomputes every metric
+
+## Add a price or an ignore rule for one replay
+
+| Option | Takes | Repeatable |
+| --- | --- | --- |
+| `--price` | an `xharness_prices` line | yes |
+| `--ignore` | an `xharness_skill_ignore` line | yes |
+
+The project's own pytest config lines apply as well.
+
+## Re-ask the analyzers
+
+Analyzers question every stored sample after a sweep.
+Ask them again, for free:
+
+```sh
+uv run -m pytest_xharness_eval.analysis .xharness_eval_cache
+```
+
+It exits 1 when an analyzer fails, so a script can branch on it.

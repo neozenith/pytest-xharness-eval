@@ -1,0 +1,78 @@
+---
+type: Architecture Decision
+schemaVersion: 2
+title: The documentation site is MkDocs Material, built strictly and published to GitHub Pages
+description: A dev-only docs group builds docs-site/ from the repository's own documents, and main publishes it
+tags: [docs, packaging]
+status: proposed
+accepted_on:
+enforced_in:
+  - docs-site/mkdocs.yml
+  - docs-site/hooks.py
+  - .github/workflows/docs.yml
+  - tests/test_docs_tutorial.py
+---
+
+# ADR-0091: The documentation site is MkDocs Material, built strictly and published to GitHub Pages
+
+## Relates to
+
+- Keeps [0079](0079-log-analysis-and-costing-is-a-lockstep-workspace-package.md) and [0087](0087-one-distribution-carries-the-plugin-and-its-analysis-module.md): the plugin's runtime stays pytest alone
+
+## Decision
+
+### The lens
+
+#### Given
+
+- The plugin's documentation is spread across four places:
+  - `README.md`
+  - `ARCHITECTURE.md`
+  - `docs/`
+  - over 80 decision records
+- A new user has no single place that shows how to write and run a first eval.
+- The plugin may add no runtime dependency.
+- The project is Python, and its maintainers already run `uv` and `make`.
+
+#### We prefer
+
+MkDocs with the Material theme, in a dev-only `docs` dependency group, published to GitHub Pages from `main`.
+We prefer it over Sphinx, and over a JavaScript site generator.
+
+- The site lives in `docs-site/`: its config, its hand-written pages and `hooks.py`.
+- `hooks.py` publishes repository documents rather than copying them.
+  It generates the options, verifiers and decision index pages from the code and the records.
+- The build is `mkdocs build --strict`.
+  A broken link, a missing snippet, or a grader surface that stopped naming a public symbol fails it.
+- The tutorial project is real files in `docs-site/tutorial/`, collected by the plugin in `tests/test_docs_tutorial.py`.
+- `.github/workflows/docs.yml` builds on every pull request and publishes on a push to `main`.
+
+#### Because
+
+Material writes Markdown, which is what every other document here already is.
+Its `hooks.py` is plain Python that can import the plugin, so a reference page can be generated from the code it describes.
+A sister project already runs the same shape, so its patterns transfer as they are.
+
+Sphinx autodoc would generate more of the reference, but in reStructuredText or MyST, a second dialect to keep.
+A JavaScript generator would need Node in the Python CI path for no gain here.
+
+#### Unless
+
+Material's maintainers have announced that MkDocs 2.0 breaks plugins and themes.
+When that lands, or when the `mkdocs==1.6.1` pin stops installing, a successor ADR picks the replacement.
+Zensical, from the Material team, is the first candidate to evaluate.
+
+## Consequences
+
+### Pros
+
+- The plugin's runtime is unchanged: `mkdocs` and `mkdocs-material` are in the `docs` group only.
+- The tutorial, the options page and the verifiers page cannot drift from the code without failing CI.
+- One `make site` builds locally exactly what CI builds.
+
+### Cons
+
+- The art and the hooks are code to maintain.
+- MkDocs 1.6 is pinned against an announced breaking 2.0.
+- Hand-written pages, such as the how-to guides and the explanations, can still drift.
+  They need the same review as any other document.

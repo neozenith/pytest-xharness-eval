@@ -1,0 +1,13 @@
+[project]
+name = "my-skills"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+dev = ["pytest-xharness-eval"]
+
+[tool.pytest.ini_options]
+xharness_matrix = [
+    "claude/claude-haiku-5-5",
+    "codex/gpt-6-luna",
+]

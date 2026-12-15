@@ -1,0 +1,47 @@
+# Add a treatment
+
+A treatment is a directory of files copied over a case's fixture, such as an `AGENTS.md`.
+It answers one question: does this change to the agent's standing instructions change what a cell costs, and how well it does?
+
+## 1. Create the treatment
+
+```text
+evals/<skill>/treatments/terse/AGENTS.md          # every harness gets this
+evals/<skill>/treatments/terse__claude/CLAUDE.md  # claude also gets this
+```
+
+The `__<harness>` directory exists because the CLIs read different files.
+`codex` and `kiro-cli` read `AGENTS.md`; `claude` reads `CLAUDE.md`.
+A `CLAUDE.md` that holds only `@AGENTS.md` points `claude` at the shared file.
+
+## 2. Name it
+
+On one case:
+
+```python
+@evalcase(task=TASK, skill=SKILL, fixture=FIXTURE, treatments=["terse"])
+```
+
+Or for every case, in `pyproject.toml`:
+
+```toml
+[tool.pytest.ini_options]
+xharness_treatments = ["terse"]
+```
+
+## 3. Read the two arms
+
+Every treatment is swept beside its **control**: the same cell with no treatment.
+So one case and one model collect two cells:
+
+```text
+eval_x[claude/claude-sonnet-5]
+eval_x[claude/claude-sonnet-5+terse]
+```
+
+Narrow to one arm with `--treatment control` or `--treatment terse`.
+
+## What stops collection
+
+A treatment with no files for a harness the case sweeps stops collection, before anything is spent.
+That cell would be its own control, billed twice under a second name.

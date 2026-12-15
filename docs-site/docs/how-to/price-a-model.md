@@ -1,0 +1,54 @@
+# Price a model
+
+The plugin prices every run itself, from dated records, at the rates in effect on the day the run happened.
+It never prices an unknown model as zero.
+A model with no price stops the sweep at collection, before anything is spent.
+
+## Use a catalogued model
+
+Most models need nothing from you.
+A catalogued model with no bundled price row is **priced live** at collection.
+The plugin looks up its exact first-party id in LiteLLM's price feed, and saves a dated record under `.xharness_eval_cache/pricing/`.
+Every later replay reads that same record.
+
+## Add a model the catalogue does not list yet
+
+A matrix entry naming an uncatalogued model stops collection.
+Catalogue it with one ini line until a plugin release does:
+
+```toml
+[tool.pytest.ini_options]
+xharness_models = [
+    "codex/gpt-6.3-sol: line=sol tier=3 released=2027-01-20",
+]
+```
+
+| Field | Means |
+| --- | --- |
+| `line` | The provider's product line, such as `sol` or `opus` |
+| `tier` | Its role in the lineup, 1 the smallest. A role, never a price |
+| `released` | Its release date |
+
+## Override a price
+
+Add your own row in USD per million tokens:
+
+```toml
+[tool.pytest.ini_options]
+xharness_prices = [
+    "codex/gpt-6.3-sol: input=1.25 output=10 cache_read=0.125",
+]
+```
+
+Bound a row to a date range with `from=YYYY-MM-DD` and `to=YYYY-MM-DD`.
+A price change is a new row from its date.
+So a run is never re-priced at a rate that did not apply on its day.
+
+## Preview the price
+
+```sh
+uv run pytest evals --dry-run
+```
+
+A dry run validates the price of every cell without running any.
+The [options page](../reference/options.md) lists every key of a price row.

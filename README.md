@@ -561,6 +561,7 @@ Build, test and release instructions live in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Read next
 
+- [The documentation site](https://neozenith.github.io/pytest-xharness-eval/): a tutorial, how-to guides, generated reference pages and the design explained. Build it locally with `make site`, or serve it with `make site-serve`; its source is `docs-site/` (ADR 0091)
 - [docs/rollout.md](docs/rollout.md): what a rollout leaves you, the `CaseOutput` a grader is handed, every `RunResult` field it can assert on, the bundled `check_*` verifiers, and the goldens convention
 - [docs/token-accounting.md](docs/token-accounting.md): how `accumulative_billed_tokens` (billed across turns) and `peak_context_tokens` (the largest prompt) are derived from what each provider reports, with a worked session
 - [ARCHITECTURE.md](ARCHITECTURE.md): why the CLIs need different capture
