@@ -45,6 +45,13 @@ ICONS = {
     # a record: rows inside braces
     "record": "M8 4C6 4 5.5 5 5.5 6.5v3c0 1.2-.7 2-2 2.5 1.3.5 2 1.3 2 2.5v3C5.5 19 6 20 8 20 "
     "M16 4c2 0 2.5 1 2.5 2.5v3c0 1.2.7 2 2 2.5-1.3.5-2 1.3-2 2.5v3c0 1.5-.5 2.5-2.5 2.5 M10 9h4 M10 12h4 M10 15h3",
+    # a model: a chip
+    "model": "M7 7h10v10H7z M10 10h4v4h-4z M9.5 3v4 M14.5 3v4 M9.5 17v4 M14.5 17v4 M3 9.5h4 M3 14.5h4 "
+    "M17 9.5h4 M17 14.5h4",
+    # effort: a gauge
+    "effort": "M3.5 18a8.5 8.5 0 0 1 17 0 M12 18l4.5-5.5 M6.5 18h1 M16.5 18h1 M12 9.5v1",
+    # a treatment: a flask
+    "treatment": "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3 M7.5 15h9",
     # a turn: an arrow coming round
     "turns": "M20 12a8 8 0 1 1-2.4-5.7 M20 3.5v5h-5",
     # a wrench
@@ -144,7 +151,9 @@ def flow(path_id: str, colour: str, begin: float, dur: float = 3.2) -> str:
 
 
 # The pivot: harness rows, matrix columns, and a RunResult cell where each pair meets.
-COLUMNS = (316, 388, 460, 532, 604)  # the centre of each matrix column, shared by the header and the cells
+# The matrix's axes, each a column whose centre the RunResult cells beneath it share.
+AXES = (("Model", "eval", "model"), ("Effort", "fail", "effort"), ("Treatment", "muted", "treatment"))
+COLUMNS = (334, 460, 586)
 ROWS = (510, 640, 770)  # the centre of each harness row, shared by the row tile and the cells
 # The findings each sample is graded and measured by, three by three (model/metrics.py).
 FINDINGS = (
@@ -179,7 +188,7 @@ def architecture(scheme: str) -> str:
         "w-results": "M660 640 H704",
     }
     for col, x in enumerate(COLUMNS):
-        wires[f"w-col-{col}"] = f"M{x} 390 V410"
+        wires[f"w-col-{col}"] = f"M{x} 380 V410"
     for (_name, key), y in zip(lanes, ROWS, strict=True):
         wires[f"w-row-{key}"] = f"M204 {y} H272"
     paths = "".join(wire(pid, d, p) for pid, d in wires.items())
@@ -188,18 +197,14 @@ def architecture(scheme: str) -> str:
         tile(36, y - 58, 168, 116, name, [], p, p[key], key)
         for (name, key), y in zip(lanes, ROWS, strict=True)
     )
-    # The matrix's glyph is its column headers, one per model, effort and treatment.
-    headers = "".join(
-        f'<rect class="cell" style="animation-delay:{col * 0.3:.1f}s" x="{x - 28}" y="212" width="56" height="96"'
-        f' rx="8" fill="none" stroke="{p["muted"]}" stroke-width="2"/>'
-        f'<rect class="cell" style="animation-delay:{col * 0.3:.1f}s" x="{x - 20}" y="224" width="40" height="10"'
-        f' rx="4" fill="{p["muted"]}"/>'
-        for col, x in enumerate(COLUMNS)
+    axes = "".join(
+        tile(x - 58, 222, 116, 158, label, [], p, p[key], glyph, title_size=16)
+        for (label, key, glyph), x in zip(AXES, COLUMNS, strict=True)
     )
     # A RunResult cell where every harness row meets every matrix column, blinking as it is filled.
     cells = "".join(
-        f'<rect class="cell" style="animation-delay:{(row * 5 + col) * 0.15:.2f}s" x="{x - 28}" y="{y - 48}"'
-        f' width="56" height="96" rx="8" fill="{p[key]}"/>'
+        f'<rect class="cell" style="animation-delay:{(row * 3 + col) * 0.2:.2f}s" x="{x - 48}" y="{y - 48}"'
+        f' width="96" height="96" rx="10" fill="{p[key]}"/>'
         for row, ((_name, key), y) in enumerate(zip(lanes, ROWS, strict=True))
         for col, x in enumerate(COLUMNS)
     )
@@ -254,8 +259,8 @@ reads those findings, edits the skill and sweeps again: the hill-climbing loop.<
 {labels}
 {tile(828, 20, 232, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
 {tile(20, 190, 200, 200, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
-{tile(260, 190, 400, 200, "Matrix", ["model x effort x treatment"], p, p["muted"])}
-{headers}
+{compound(260, 190, 400, 200, "matrix", p)}
+{axes}
 {compound(20, 410, 200, 430, "harness", p)}
 {harnesses}
 {run_result}
