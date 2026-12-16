@@ -6,7 +6,7 @@ build-backend = "uv_build"
 requires-python = ">=3.12"
 name = "xharness-analysis"
 # Versioned with pytest-xharness-eval, whose wheel bundles this module; never published alone (ADR 0087).
-version = "0.16.1"
+version = "0.16.2"
 description = "Fold, price and analyse Claude Code, Codex and Kiro session logs."
 readme = "README.md"
 license = "MIT"
