@@ -173,6 +173,66 @@ FINDINGS = (
 )
 
 
+# One cycle of the subdivision, in seconds: each axis's token lands in turn and splits every cell finer.
+CYCLE = 8.0
+LANDINGS = (1.2, 2.7, 4.2)  # when the model, effort and treatment tokens land, in seconds into the cycle
+TRAVEL = 0.8  # how long each of those tokens takes to cross its gap
+SPLITS = (2, 4, 16)  # the sub-cells after each landing: halves, quarters, sixteenths
+ROW_LAG = 0.12  # each harness row splits this much after the one above, so the split ripples down
+HOLD_UNTIL, RESET_AT = 0.9, 0.95  # the share of the cycle the finest split holds until, then fades by
+CELL, SEAM = 96, 3  # a RunResult cell's side, and the gap between its sub-cells
+
+
+def landing(path_id: str, colour: str, lands: float) -> str:
+    """An axis's token: it waits, crosses its gap once per cycle, lands at ``lands`` and vanishes."""
+    start, end = (lands - TRAVEL) / CYCLE, lands / CYCLE
+    return (
+        f'<circle class="flow" r="5.5" fill="{colour}" opacity="0">'
+        f'<animateMotion dur="{CYCLE:g}s" repeatCount="indefinite" keyPoints="0;0;1;1"'
+        f' keyTimes="0;{start:.4f};{end:.4f};1" calcMode="linear"><mpath href="#{path_id}"/></animateMotion>'
+        f'<animate attributeName="opacity" dur="{CYCLE:g}s" repeatCount="indefinite" values="0;0;1;1;0;0"'
+        f' keyTimes="0;{start:.4f};{start + 0.005:.4f};{end:.4f};{end + 0.005:.4f};1"/></circle>'
+    )
+
+
+def shade(row: int, col: int, level: int, index: int) -> float:
+    """A sub-cell's opacity, fixed but uneven, so neighbouring sub-cells read as different shades."""
+    return 0.4 + 0.6 * (((index * 37 + col * 11 + row * 7 + level * 5) % 10) / 9)
+
+
+def subdivided(x: float, y: float, colour: str, card: str, row: int, col: int) -> str:
+    """One RunResult cell: whole at first, then split finer at each axis's landing, rippling down the rows."""
+    layers = [f'<rect x="{x:g}" y="{y:g}" width="{CELL}" height="{CELL}" rx="10" fill="{colour}"/>']
+    for level, parts in enumerate(SPLITS):
+        across = 2 if parts == 2 else int(parts**0.5)
+        down = parts // across
+        width, height = (CELL - (across - 1) * SEAM) / across, (CELL - (down - 1) * SEAM) / down
+        rects = "".join(
+            f'<rect x="{x + (i % across) * (width + SEAM):.1f}" y="{y + (i // across) * (height + SEAM):.1f}"'
+            f' width="{width:.1f}" height="{height:.1f}" rx="{max(2, 8 - 2 * level)}" fill="{colour}"'
+            f' fill-opacity="{shade(row, col, level, i):.2f}"/>'
+            for i in range(parts)
+        )
+        layers.append(
+            f'<g class="split split-{level}" style="animation-delay:{row * ROW_LAG:.2f}s">'
+            f'<rect x="{x:g}" y="{y:g}" width="{CELL}" height="{CELL}" rx="10" fill="{card}"/>{rects}</g>'
+        )
+    return "".join(layers)
+
+
+def split_keyframes() -> str:
+    """Each split level appears at its axis's landing, holds, then fades so the cycle can begin again."""
+    frames = []
+    for level, lands in enumerate(LANDINGS):
+        at = 100 * lands / CYCLE
+        frames.append(
+            f"@keyframes split-{level} {{ 0%, {at:.1f}% {{ opacity: 0; }} {at + 1.5:.1f}%, {100 * HOLD_UNTIL:g}%"
+            f" {{ opacity: 1; }} {100 * RESET_AT:g}%, 100% {{ opacity: 0; }} }}\n"
+            f"  .split-{level} {{ opacity: 0; animation: split-{level} {CYCLE:g}s linear infinite both; }}"
+        )
+    return "\n  ".join(frames)
+
+
 def wire(pid: str, d: str, p: dict[str, str]) -> str:
     return (
         f'<path id="{pid}" d="{d}" fill="none" stroke="{p["wire"]}" stroke-width="2" stroke-dasharray="6 6"'
@@ -206,10 +266,9 @@ def architecture(scheme: str) -> str:
         tile(x - 58, TOP + 32, 116, 158, label, [], p, p[key], glyph, title_size=16)
         for (label, key, glyph), x in zip(AXES, COLUMNS, strict=True)
     )
-    # A RunResult cell where every harness row meets every matrix column, blinking as it is filled.
+    # A RunResult cell where every harness row meets every matrix column, split finer by each axis in turn.
     cells = "".join(
-        f'<rect class="cell" style="animation-delay:{(row * 3 + col) * 0.2:.2f}s" x="{x - 48}" y="{y - 48}"'
-        f' width="96" height="96" rx="10" fill="{p[key]}"/>'
+        subdivided(x - CELL / 2, y - CELL / 2, p[key], p["card"], row, col)
         for row, ((_name, key), y) in enumerate(zip(lanes, ROWS, strict=True))
         for col, x in enumerate(COLUMNS)
     )
@@ -241,24 +300,28 @@ def architecture(scheme: str) -> str:
         flow("w-rows", p["eval"], 0.7, 1.4),
         flow("w-results", p["codex"], 1.2, 1.6),
     ]
-    tokens += [flow(f"w-col-{col}", p["muted"], col * 0.3, 1.5) for col in range(len(COLUMNS))]
+    tokens += [
+        landing(f"w-col-{col}", p[key], lands)
+        for col, ((_label, key, _glyph), lands) in enumerate(zip(AXES, LANDINGS, strict=True))
+    ]
     tokens += [flow(f"w-row-{key}", p[key], 0.4 + i * 0.5, 1.5) for i, (_name, key) in enumerate(lanes)]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {PIVOT + 450}" role="img">
 <title>How XHarnessEval runs one eval across every harness</title>
 <desc>An eval suite is pivoted into a table: harness rows (claude, codex and kiro-cli) against matrix
-columns (every model, effort and treatment). Each cell where a row meets a column runs that real
+columns (every model, effort and treatment); each axis that lands splits every cell finer, so the
+sweep's cells multiply. Each cell where a row meets a column runs that real
 agent CLI in a fresh workspace, and its own session log is folded into a RunResult priced at the
 rates of the day it ran. Every sample is graded pass, fail or error and measured by turns, cost,
 tokens, wall clock, tool calls, subagents, skill coverage and its session log. An outer agent
 reads those findings, edits the skill and sweeps again: the hill-climbing loop.</desc>
 <style>
-  .cell {{ animation: blink 2.2s ease-in-out infinite; }}
   .wire {{ animation: march 1.2s linear infinite; }}
-  @keyframes blink {{ 0%, 100% {{ opacity: 0.35; }} 40% {{ opacity: 1; }} }}
   @keyframes march {{ to {{ stroke-dashoffset: -12; }} }}
+  {split_keyframes()}
   @media (prefers-reduced-motion: reduce) {{
     .flow {{ display: none; }}
-    .cell, .wire {{ animation: none; opacity: 1; }}
+    .wire, .split {{ animation: none; }}
+    .split-{len(SPLITS) - 1} {{ opacity: 1; }}
   }}
 </style>
 {paths}
