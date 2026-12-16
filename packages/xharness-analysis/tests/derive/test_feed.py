@@ -141,3 +141,23 @@ def test_a_feed_loads_from_a_local_path_and_must_be_an_object(tmp_path: Path) ->
     assert feed.load_feed(str(good)) == {"gpt-7": OPENAI}
     with pytest.raises(feed.FeedError, match="JSON object"):
         feed.load_feed(str(bad))
+
+
+def test_a_relative_feed_path_loads_from_the_working_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A bare file:// prefix would read the first directory as a host."""
+    (tmp_path / "pricing").mkdir()
+    (tmp_path / "pricing" / "feed.json").write_text(json.dumps({"gpt-7": OPENAI}), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert feed.load_feed("pricing/feed.json") == {"gpt-7": OPENAI}
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("https://example.test/feed.json", "https://example.test/feed.json"),
+        ("pricing/feed.json", "/repo/pricing/feed.json"),
+        ("/abs/feed.json", "/abs/feed.json"),
+    ],
+)
+def test_a_feed_source_is_a_url_or_a_path_resolved_against_the_root(source: str, expected: str) -> None:
+    assert feed.located(source, Path("/repo")) == expected

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 48">
+<title>XHarnessEval</title>
+<g transform="translate(0 0) scale(1)">
+  <rect x="1" y="1" width="46" height="46" rx="11" fill="#15121f" stroke="#4a4166" stroke-width="1.2"/>
+  <g transform="rotate(-45 24 24)">
+    <path d="M20 8h8v28a4 4 0 0 1-8 0z" fill="#15121f" stroke="#15121f" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M20 23h8v13a4 4 0 0 1-8 0z" fill="#f472b6"/>
+    <path d="M20 8h8v28a4 4 0 0 1-8 0z" fill="none" stroke="#ece8f4" stroke-opacity="0.85" stroke-width="2.2"
+          stroke-linejoin="round"/>
+    <path d="M18.6 8h10.8" stroke="#ece8f4" stroke-opacity="0.85" stroke-width="2.2"
+          stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(45 24 24)">
+    <path d="M20 8h8v28a4 4 0 0 1-8 0z" fill="#15121f" stroke="#15121f" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M20 23h8v13a4 4 0 0 1-8 0z" fill="#a78bfa"/>
+    <path d="M20 8h8v28a4 4 0 0 1-8 0z" fill="none" stroke="#ece8f4" stroke-opacity="0.85" stroke-width="2.2"
+          stroke-linejoin="round"/>
+    <path d="M18.6 8h10.8" stroke="#ece8f4" stroke-opacity="0.85" stroke-width="2.2"
+          stroke-linecap="round"/>
+  </g>
+  <circle cx="24" cy="24" r="8.2" fill="#15121f"/>
+  <circle cx="24" cy="24" r="6.4" fill="#2dd4bf"/>
+  <path d="M20.91 24.23 23.09 26.4 27.31 21.94" fill="none" stroke="#15121f" stroke-width="2.17"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="58" y="33" font-family="'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="26" font-weight="700" letter-spacing="-0.4"
+      textLength="200" lengthAdjust="spacingAndGlyphs"><tspan fill="#7c3aed">X</tspan><tspan
+      fill="#1f1a2b">Harness</tspan><tspan fill="#0b6b62">Eval</tspan></text>
+</svg>

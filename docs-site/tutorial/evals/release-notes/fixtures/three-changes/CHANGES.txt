@@ -1,0 +1,3 @@
+fix: the export button no longer freezes on large files
+feat: dark mode follows the system setting
+feat: search matches partial words

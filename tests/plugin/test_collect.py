@@ -166,6 +166,29 @@ def test_a_catalogued_model_with_no_price_is_priced_live_and_saved_in_the_cache(
     assert 'codex."gpt-7-terra"' in record.read_text(encoding="utf-8")
 
 
+def test_a_relative_price_feed_path_resolves_against_the_rootdir(pytester: pytest.Pytester) -> None:
+    """A location ini key is relative to rootdir, as every other one is (ADR 0014)."""
+    (pytester.path / "pricing-feed").mkdir()
+    (pytester.path / "pricing-feed" / "feed.json").write_text(
+        json.dumps(
+            {
+                "gpt-7-terra": {
+                    "litellm_provider": "openai",
+                    "input_cost_per_token": 2e-06,
+                    "output_cost_per_token": 1e-05,
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    make_tree(
+        pytester,
+        models=', models=["codex/gpt-7-terra"]',
+        ini=f"{NEW_MODEL}xharness_price_feed = pricing-feed/feed.json\n",
+    )
+    pytester.runpytest("--dry-run").assert_outcomes(skipped=1)
+
+
 def test_a_model_the_feed_does_not_price_either_still_stops_collection(pytester: pytest.Pytester) -> None:
     make_tree(pytester, models=', models=["codex/gpt-7-terra"]', ini=NEW_MODEL)
     result = pytester.runpytest("--dry-run")

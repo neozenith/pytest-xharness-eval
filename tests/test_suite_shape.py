@@ -33,6 +33,7 @@ CROSS_CUTTING = {
     "test_characterization.py": "pins the whole pipeline's output against goldens",
     "test_suite_shape.py": "checks the suite itself",
     "test_captures.py": "replays genuine captured sessions through sources, dialects and pricing together",
+    "test_docs_tutorial.py": "runs the documentation site's tutorial project through the installed plugin",
 }
 # Modules that hold no tests: package markers, fixtures, and the shared builders.
 HELPERS = {"__init__.py", "conftest.py", "support.py", "characterization_fixtures.py"}

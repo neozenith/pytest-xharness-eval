@@ -85,9 +85,14 @@ dev = [
     # The workspace member itself, so its own tests and Makefile resolve; never a runtime dependency (ADR 0087).
     "xharness-analysis",
 ]
+# The documentation site (docs-site/, ADR 0091): build tooling only, never a runtime dependency.
+docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.7"]
 
 [tool.ruff]
 line-length = 120
+# The site's pages hold snippet markers (--8<--) inside Python fences, which ruff's Markdown
+# formatting would rewrite into invalid Python and so into a page that shows no code.
+extend-exclude = ["docs-site/docs"]
 # Both packages are first-party: the plugin and the analysis package it bundles (ADR 0087).
 src = ["src", "packages/xharness-analysis/src"]
 
@@ -149,6 +154,10 @@ unfixable = []
 "src/pytest_xharness_eval/analyze/*" = ["TID251"]
 "src/pytest_xharness_eval/runtime/*" = ["TID251"]
 "tests/*" = ["TID251"]
+# The docs site's tutorial project is a consuming repository, so it imports the grader layers by name.
+"docs-site/tutorial/*" = ["TID251"]
+# The site's hooks read every public layer to generate its reference pages, as a reader of the API does.
+"docs-site/hooks.py" = ["TID251"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

@@ -106,7 +106,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default=1,
         metavar="N",
         help="run every cell N times in this sweep, each a separate sample (ADR 0075). An analyzer "
-        "comparing versions needs n >= 5 per cell for a two-sided test to reach p <= 0.05",
+        "comparing versions needs n >= 4 per cell, and 5 or more in practice, for a two-sided test to reach p <= 0.05",
     )
     g.addoption(
         "--xharness-keep-workspaces",
@@ -142,7 +142,9 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help=(
             "price rows that add to or override the bundled records: "
             "'<harness>/<model>: input=<usd/MTok> output=<usd/MTok> [cache_read=..] [cache_write=..] "
-            "[cache_write_1h=..] [from=YYYY-MM-DD] [to=YYYY-MM-DD]'"
+            "[cache_write_1h=..] [cache_write_12h=..] [credit=<usd/credit>] "
+            "[long_context_above=<prompt tokens> long_input=.. long_output=.. [long_<tier>=..]] "
+            "[from=YYYY-MM-DD] [to=YYYY-MM-DD]'; from is inclusive and to exclusive"
         ),
     )
     parser.addini(
@@ -159,7 +161,8 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         default="",
         help=(
             "where a model with no price row is priced live from at collection: LiteLLM's feed by default, "
-            "or another URL or a local path; what it finds is saved under <cache>/pricing/ (ADR 0060)"
+            "or another URL or a local path relative to rootdir; "
+            "what it finds is saved under <cache>/pricing/ (ADR 0060)"
         ),
     )
     parser.addini(

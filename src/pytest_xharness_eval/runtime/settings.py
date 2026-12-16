@@ -179,7 +179,7 @@ class Settings:
             treatment_lines=[str(t).strip() for t in config.getini(INI_TREATMENTS) if str(t).strip()],
             model_lines=[str(m).strip() for m in config.getini(INI_MODELS) if str(m).strip()],
             output_rate_limit=float(config.getini(INI_OUTPUT_RATE_LIMIT) or DEFAULT_OUTPUT_RATE_LIMIT),
-            price_feed=str(config.getini(INI_PRICE_FEED) or feed.FEED_URL),
+            price_feed=feed.located(str(config.getini(INI_PRICE_FEED) or feed.FEED_URL), config.rootpath),
             skill_ignore=[str(p) for p in config.getini(INI_SKILL_IGNORE)],
             report_tokens=(config.rootpath / tokens) if tokens else None,
             report_inline=bool(config.getoption("xharness_report_inline", False) or config.getini(INI_REPORT_INLINE)),
