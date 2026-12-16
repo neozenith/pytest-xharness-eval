@@ -9,6 +9,7 @@ because ``README.md`` shows them on GitHub. Its moving tokens hide under
 from __future__ import annotations
 
 # Standard Library
+import math
 import sys
 from pathlib import Path
 
@@ -16,15 +17,34 @@ from pathlib import Path
 from palette import FONT, MONO, PALETTES
 
 
-# Each node's glyph, drawn on a 24-unit grid as stroked paths. Generic marks, never a vendor's logo.
+# The claude burst's twelve rays, each as long as this, so the burst is uneven as Claude's is.
+RAYS = (10.8, 8.6, 10.2, 9.0, 11.0, 8.4, 10.4, 8.8, 10.6, 8.6, 10.0, 9.2)
+
+
+def burst() -> str:
+    """Twelve tapered rays that nearly meet: narrow at the centre, wide at the tip."""
+    rays = []
+    for i, reach in enumerate(RAYS):
+        angle = math.radians(i * 30 + 4 * math.sin(i * 1.7))
+        out, across = (math.sin(angle), -math.cos(angle)), (math.cos(angle), math.sin(angle))
+        corners = [(1.0, -0.15), (reach, -0.95), (reach, 0.95), (1.0, 0.15)]
+        points = [
+            (12 + r * out[0] + w * across[0], 12 + r * out[1] + w * across[1]) for r, w in corners
+        ]
+        rays.append("M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + "z")
+    return " ".join(rays)
+
+
+# Each node's glyph, drawn on a 24-unit grid. Generic marks, never a vendor's own artwork.
 ICONS = {
+    # an agent: a head with an antenna
+    "agent": "M5 9h14v11H5z M12 5v4 M10.5 4h3 M9.5 13.5v1.5 M14.5 13.5v1.5 M10 17.5h4 M2.5 13v4 M21.5 13v4",
+    # a burst of twelve rays of uneven length
+    "claude": burst(),
     # a source file holding code
     "suite": "M6 3h8l4 4v14H6z M14 3v4h4 M10.5 11.5 8.5 13.5l2 2 M13.5 11.5l2 2-2 2",
     # a grid of cells
     "matrix": "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
-    # a burst of twelve rays of uneven length
-    "claude": "M12 12L12.0 1.2 M12 12L16.8 4.9 M12 12L20.7 6.7 M12 12L21.0 11.4 M12 12L21.3 17.8 M12 12L15.8 19.5 "
-    "M12 12L12.5 22.4 M12 12L7.9 19.8 M12 12L2.5 16.7 M12 12L3.4 11.8 M12 12L3.0 7.6 M12 12L7.3 4.1",
     # a prompt inside a cloud
     "codex": "M6.3 20.5a4.8 4.8 0 0 1-1.4-9.4A7.3 7.3 0 0 1 19 9a5.8 5.8 0 0 1-1.2 11.5z "
     "M8.3 12.9l2.7 2.1-2.7 2.1 M13.1 17.4h4",
@@ -40,15 +60,17 @@ ICONS = {
 }
 
 
-# A glyph drawn heavier than the 3-pixel line, in pixels: the burst's rays read as rays only when thick.
-WEIGHTS = {"claude": 6.5}
+# Glyphs drawn as filled shapes rather than lines: a ray tapers, which a line cannot.
+FILLED = {"claude"}
 
 
 def icon(x: float, y: float, name: str, colour: str, size: float = 26) -> str:
-    """A node's glyph, its top-left corner at (x, y), drawn with the same pixel line at any size."""
+    """A node's glyph, its top-left corner at (x, y), drawn with a 3-pixel line at any size."""
+    fill = colour if name in FILLED else "none"
+    weight = 1 if name in FILLED else 3
     return (
-        f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})" fill="none" stroke="{colour}"'
-        f' stroke-width="{WEIGHTS.get(name, 3) * 24 / size:.2f}"'
+        f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})" fill="{fill}" stroke="{colour}"'
+        f' stroke-width="{weight * 24 / size:.2f}"'
         f' stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></g>'
     )
 
@@ -109,8 +131,12 @@ def flow(path_id: str, colour: str, begin: float, dur: float = 3.2) -> str:
     )
 
 
+# How far below the outer agent the pipeline is drawn.
+LOOP_DROP = 170
+
+
 def architecture(scheme: str) -> str:
-    """One eval, crossed with every harness: suite, matrix, three CLIs, RunResult, grade, analyse."""
+    """One eval, crossed with every harness, inside an outer agent's hill-climbing loop."""
     p = PALETTES[scheme]
     lanes = [("claude", "claude", 48), ("codex", "codex", 194), ("kiro", "kiro", 340)]
     wires = {
@@ -151,13 +177,31 @@ def architecture(scheme: str) -> str:
         tokens.append(flow(f"w-in-{key}", p[key], 0.4 + i * 0.5))
         tokens.append(flow(f"w-out-{key}", p[key], 1.9 + i * 0.5))
     tokens += [flow("w-grade", p["pass"], 2.6, 2.4), flow("w-store", p["eval"], 3.0, 2.4)]
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" role="img">
+    # The outer loop sits above the pipeline, which is drawn LOOP_DROP lower.
+    loop = {
+        "w-sweep": f"M490 82 H125 C112 82 105 89 105 102 V{160 + LOOP_DROP}",
+        "w-findings": f"M1180 {380 + LOOP_DROP} C1192 {380 + LOOP_DROP} 1194 {372 + LOOP_DROP} 1194 {358 + LOOP_DROP}"
+        " V104 C1194 90 1186 82 1172 82 H720",
+    }
+    loop_paths = "".join(
+        f'<path id="{pid}" d="{d}" fill="none" stroke="{p["wire"]}" stroke-width="2" stroke-dasharray="6 6"'
+        ' class="wire"/>'
+        for pid, d in loop.items()
+    )
+    labels = "".join(
+        f'<text x="{x}" y="74" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
+        f"{text}</text>"
+        for x, text in ((300, "edit the skill, sweep again"), (957, "findings across every sample"))
+    )
+    loop_tokens = flow("w-findings", p["kiro"], 0.8, 4.4) + flow("w-sweep", p["kiro"], 2.6, 3.6)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {500 + LOOP_DROP}" role="img">
 <title>How XHarnessEval runs one eval across every harness</title>
 <desc>An eval suite expands into a matrix of cells: every harness, model, effort and treatment.
 Each cell runs one harness, a real agent CLI (claude, codex or kiro-cli), in a fresh workspace, and the CLI's
 own session log is folded into a RunResult and priced at the rates of the day it ran. The
 grader marks each cell pass, fail or error, every run is kept as evidence in the cache, and
-analyzers then ask questions across all the samples.</desc>
+analyzers then ask questions across all the samples. An outer agent reads those findings,
+edits the skill and sweeps again: the hill-climbing loop.</desc>
 <style>
   .cell {{ animation: blink 2.2s ease-in-out infinite; }}
   .chip {{ animation: pop 2.7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }}
@@ -170,6 +214,11 @@ analyzers then ask questions across all the samples.</desc>
     .cell, .chip, .wire {{ animation: none; opacity: 1; }}
   }}
 </style>
+{loop_paths}
+{tile(490, 12, 230, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
+{labels}
+{loop_tokens}
+<g transform="translate(0 {LOOP_DROP})">
 {paths}
 {tile(20, 160, 170, 180, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
 {tile(230, 130, 230, 240, "Matrix", ["harness x model", "x effort x treatment"], p, p["kiro"])}
@@ -181,6 +230,7 @@ analyzers then ask questions across all the samples.</desc>
 {chips}
 {tile(990, 300, 190, 160, "Analyse", ["every sample"], p, p["kiro"], "analyse")}
 {"".join(tokens)}
+</g>
 </svg>
 """
 

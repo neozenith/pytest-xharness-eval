@@ -25,7 +25,7 @@ Let's be scientific and methodical testing across the **harnesses** for:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs-site/docs/assets/architecture-dark.svg">
-  <img class="architecture" src="docs-site/docs/assets/architecture-light.svg" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro in a fresh workspace. Its own session log is folded into a RunResult, priced, graded pass, fail or error, and kept for the analysers.">
+  <img class="architecture" src="docs-site/docs/assets/architecture-light.svg" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro in a fresh workspace. Its own session log is folded into a RunResult, priced, graded pass, fail or error, and kept for the analysers. An outer agent reads their findings, edits the skill and sweeps again.">
 </picture>
 
 Each **cell** is one harness, one model, one effort rung and one treatment.
