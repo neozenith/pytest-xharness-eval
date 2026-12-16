@@ -24,8 +24,9 @@ ICONS = {
     "matrix": "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
     # a burst
     "claude": "M12 3v18 M3 12h18 M5.6 5.6l12.8 12.8 M18.4 5.6 5.6 18.4",
-    # a terminal prompt
-    "codex": "M3 5h18v14H3z M7 10l3 2-3 2 M12 15h5",
+    # a prompt inside a cloud
+    "codex": "M6.3 20.5a4.8 4.8 0 0 1-1.4-9.4A7.3 7.3 0 0 1 19 9a5.8 5.8 0 0 1-1.2 11.5z "
+    "M8.3 12.9l2.7 2.1-2.7 2.1 M13.1 17.4h4",
     # a ghost
     "kiro": "M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z M10 10.5v1.5 M14 10.5v1.5",
     # a coin
@@ -104,7 +105,7 @@ def flow(path_id: str, colour: str, begin: float, dur: float = 3.2) -> str:
 
 
 def architecture(scheme: str) -> str:
-    """One eval, crossed with every harness: suite, matrix, three CLIs, fold and price, grade, analyse."""
+    """One eval, crossed with every harness: suite, matrix, three CLIs, RunResult, grade, analyse."""
     p = PALETTES[scheme]
     lanes = [("claude", "claude", 48), ("codex", "codex", 194), ("kiro", "kiro", 340)]
     wires = {
@@ -170,7 +171,7 @@ analyzers then ask questions across all the samples.</desc>
 {"".join(cells)}
 {compound(500, 4, 212, 484, "harness", p)}
 {harnesses}
-{tile(752, 150, 190, 200, "Fold + price", ["RunResult, dated rates"], p, p["codex"], "price")}
+{tile(752, 150, 190, 200, "RunResult", ["log folded and priced"], p, p["codex"], "price")}
 {tile(990, 20, 190, 200, "Grade", [], p, p["pass"], "grade")}
 {chips}
 {tile(990, 300, 190, 160, "Analyse", ["every sample"], p, p["kiro"], "analyse")}
