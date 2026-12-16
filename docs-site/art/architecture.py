@@ -9,7 +9,7 @@ because ``README.md`` shows them on GitHub. Its moving tokens hide under
 from __future__ import annotations
 
 # Standard Library
-import math
+import re
 import sys
 from pathlib import Path
 
@@ -17,30 +17,22 @@ from pathlib import Path
 from palette import FONT, MONO, PALETTES
 
 
-# The claude burst's twelve rays, each as long as this, so the burst is uneven as Claude's is.
-RAYS = (10.8, 8.6, 10.2, 9.0, 11.0, 8.4, 10.4, 8.8, 10.6, 8.6, 10.0, 9.2)
+ART = Path(__file__).resolve().parent
+# A harness's own mark, used as its publisher ships it: Claude's spark is the press kit's SVG, verbatim,
+# in its own colour (Anthropic's press kit, https://www.anthropic.com/press-kit).
+SPARK = (ART / "claude-spark.svg").read_text(encoding="utf-8")
+OFFICIAL = {
+    "claude": (
+        re.search(r' d="([^"]+)"', SPARK).group(1),  # type: ignore[union-attr]
+        float(re.search(r'viewBox="0 0 ([\d.]+)', SPARK).group(1)),  # type: ignore[union-attr]
+        re.search(r'fill="(#[0-9A-Fa-f]{6})"', SPARK).group(1),  # type: ignore[union-attr]
+    ),
+}
 
-
-def burst() -> str:
-    """Twelve tapered rays that nearly meet: narrow at the centre, wide at the tip."""
-    rays = []
-    for i, reach in enumerate(RAYS):
-        angle = math.radians(i * 30 + 4 * math.sin(i * 1.7))
-        out, across = (math.sin(angle), -math.cos(angle)), (math.cos(angle), math.sin(angle))
-        corners = [(1.0, -0.15), (reach, -0.95), (reach, 0.95), (1.0, 0.15)]
-        points = [
-            (12 + r * out[0] + w * across[0], 12 + r * out[1] + w * across[1]) for r, w in corners
-        ]
-        rays.append("M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + "z")
-    return " ".join(rays)
-
-
-# Each node's glyph, drawn on a 24-unit grid. Generic marks, never a vendor's own artwork.
+# Every other node's glyph, drawn on a 24-unit grid as a 3-pixel line.
 ICONS = {
     # an agent: a head with an antenna
     "agent": "M5 9h14v11H5z M12 5v4 M10.5 4h3 M9.5 13.5v1.5 M14.5 13.5v1.5 M10 17.5h4 M2.5 13v4 M21.5 13v4",
-    # a burst of twelve rays of uneven length
-    "claude": burst(),
     # a source file holding code
     "suite": "M6 3h8l4 4v14H6z M14 3v4h4 M10.5 11.5 8.5 13.5l2 2 M13.5 11.5l2 2-2 2",
     # a grid of cells
@@ -50,24 +42,33 @@ ICONS = {
     "M8.3 12.9l2.7 2.1-2.7 2.1 M13.1 17.4h4",
     # a ghost
     "kiro": "M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z M10 10.5v1.5 M14 10.5v1.5",
+    # a record: rows inside braces
+    "record": "M8 4C6 4 5.5 5 5.5 6.5v3c0 1.2-.7 2-2 2.5 1.3.5 2 1.3 2 2.5v3C5.5 19 6 20 8 20 "
+    "M16 4c2 0 2.5 1 2.5 2.5v3c0 1.2.7 2 2 2.5-1.3.5-2 1.3-2 2.5v3c0 1.5-.5 2.5-2.5 2.5 M10 9h4 M10 12h4 M10 15h3",
+    # a percentage
+    "rate": "M18.5 5.5l-13 13 M7.5 5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z "
+    "M16.5 14a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z",
+    # stacked tokens
+    "tokens": "M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5 12 21l9-4.5",
+    # a clock
+    "clock": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7.5V12l3.2 2",
     # a coin
     "price": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15 9.3c-.5-.9-1.6-1.4-3-1.4-1.7 0-3 .8-3 2 0 2.8 6 1.4 6 4.2 "
     "0 1.2-1.3 2-3 2-1.4 0-2.6-.5-3-1.5 M12 6v1.9 M12 16.1V18",
     # a check in a circle
     "grade": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12.5l2.7 2.7L16.2 9.6",
-    # a bar chart
-    "analyse": "M4 20h16 M7 20v-6 M12 20V8 M17 20V4",
 }
 
 
-# Glyphs drawn as filled shapes rather than lines: a ray tapers, which a line cannot.
-FILLED = {"claude"}
-
-
 def icon(x: float, y: float, name: str, colour: str, size: float = 26) -> str:
-    """A node's glyph, its top-left corner at (x, y), drawn with a 3-pixel line at any size."""
-    fill = colour if name in FILLED else "none"
-    weight = 1 if name in FILLED else 3
+    """A node's glyph, its top-left corner at (x, y): an official mark as shipped, else a 3-pixel line."""
+    if name in OFFICIAL:
+        path, extent, fill = OFFICIAL[name]
+        return (
+            f'<g transform="translate({x:g} {y:g}) scale({size / extent:g})" fill="{fill}">'
+            f'<path d="{path}"/></g>'
+        )
+    fill, weight = "none", 3
     return (
         f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})" fill="{fill}" stroke="{colour}"'
         f' stroke-width="{weight * 24 / size:.2f}"'
@@ -85,6 +86,7 @@ def tile(
     p: dict[str, str],
     accent: str,
     glyph: str | None = None,
+    title_size: float = 18,
 ) -> str:
     """A node as an app tile: its glyph fills the top two thirds, its title and lines the bottom third.
 
@@ -92,7 +94,7 @@ def tile(
     """
     zone = h * 2 / 3
     size = zone - 24
-    mark = icon(x + (w - size) / 2, y + 16, glyph, accent, size) if glyph else ""
+    mark = icon(x + (w - size) / 2 + 3, y + 16, glyph, accent, size) if glyph else ""
     centre = x + w / 2 + 3
     body = "".join(
         f'<text x="{centre}" y="{y + zone + 38 + 17 * i:g}" text-anchor="middle" font-family="{MONO}"'
@@ -103,7 +105,8 @@ def tile(
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{p["card"]}" stroke="{p["edge"]}"'
         ' stroke-width="1.5"/>'
         f'<rect x="{x}" y="{y}" width="6" height="{h}" rx="3" fill="{accent}"/>'
-        f'{mark}<text x="{centre}" y="{y + zone + 18:g}" text-anchor="middle" font-family="{FONT}" font-size="18"'
+        f'{mark}<text x="{centre}" y="{y + zone + title_size:g}" text-anchor="middle" font-family="{FONT}"'
+        f' font-size="{title_size:g}"'
         f' font-weight="700" fill="{p["text"]}">{title}</text>{body}'
     )
 
@@ -141,8 +144,8 @@ def architecture(scheme: str) -> str:
     lanes = [("claude", "claude", 48), ("codex", "codex", 194), ("kiro", "kiro", 340)]
     wires = {
         "w-suite": "M190 250 H230",
-        "w-grade": "M942 215 C966 215 966 120 990 120",
-        "w-store": "M942 285 C966 285 966 380 990 380",
+        "w-grade": "M942 215 C962 215 964 138 988 138",
+        "w-store": "M942 285 C960 285 962 360 972 360",
     }
     for _name, key, top in lanes:
         mid = top + 66
@@ -167,10 +170,18 @@ def architecture(scheme: str) -> str:
                 f' width="34" height="26" rx="6" fill="{colour}"/>'
             )
     chips = "".join(
-        f'<g class="chip" style="animation-delay:{i * 0.9:.1f}s"><rect x="{1004 + i * 56}" y="184" width="50"'
-        f' height="24" rx="12" fill="none" stroke="{p[v]}" stroke-width="2"/><text x="{1029 + i * 56}" y="201"'
+        f'<g class="chip" style="animation-delay:{i * 0.9:.1f}s"><rect x="{1003 + i * 56}" y="198" width="50"'
+        f' height="24" rx="12" fill="none" stroke="{p[v]}" stroke-width="2"/><text x="{1028 + i * 56}" y="215"'
         f' text-anchor="middle" font-family="{FONT}" font-size="12" font-weight="700" fill="{p[v]}">{v}</text></g>'
         for i, v in enumerate(("pass", "fail", "error"))
+    )
+    # Four of the Important Metrics every sample is reduced to (model/metrics.py), two by two.
+    metrics = "".join(
+        tile(988 + 97 * (i % 2), 240 + 124 * (i // 2), 89, 116, label, [], p, p[key], glyph, title_size=13)
+        for i, (label, key, glyph) in enumerate(
+            (("pass rate", "pass", "rate"), ("cost", "codex", "price"), ("tokens", "kiro", "tokens"),
+             ("wall clock", "claude", "clock"))
+        )
     )
     tokens = [flow("w-suite", p["eval"], 0, 1.6)]
     for i, (_name, key, _top) in enumerate(lanes):
@@ -180,8 +191,7 @@ def architecture(scheme: str) -> str:
     # The outer loop sits above the pipeline, which is drawn LOOP_DROP lower.
     loop = {
         "w-sweep": f"M490 82 H125 C112 82 105 89 105 102 V{160 + LOOP_DROP}",
-        "w-findings": f"M1180 {380 + LOOP_DROP} C1192 {380 + LOOP_DROP} 1194 {372 + LOOP_DROP} 1194 {358 + LOOP_DROP}"
-        " V104 C1194 90 1186 82 1172 82 H720",
+        "w-findings": f"M1081 {14 + LOOP_DROP} V100 C1081 88 1073 82 1061 82 H720",
     }
     loop_paths = "".join(
         f'<path id="{pid}" d="{d}" fill="none" stroke="{p["wire"]}" stroke-width="2" stroke-dasharray="6 6"'
@@ -191,7 +201,7 @@ def architecture(scheme: str) -> str:
     labels = "".join(
         f'<text x="{x}" y="74" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
         f"{text}</text>"
-        for x, text in ((300, "edit the skill, sweep again"), (957, "findings across every sample"))
+        for x, text in ((300, "edit the skill, sweep again"), (900, "findings across every sample"))
     )
     loop_tokens = flow("w-findings", p["kiro"], 0.8, 4.4) + flow("w-sweep", p["kiro"], 2.6, 3.6)
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {500 + LOOP_DROP}" role="img">
@@ -199,8 +209,8 @@ def architecture(scheme: str) -> str:
 <desc>An eval suite expands into a matrix of cells: every harness, model, effort and treatment.
 Each cell runs one harness, a real agent CLI (claude, codex or kiro-cli), in a fresh workspace, and the CLI's
 own session log is folded into a RunResult and priced at the rates of the day it ran. The
-grader marks each cell pass, fail or error, every run is kept as evidence in the cache, and
-analyzers then ask questions across all the samples. An outer agent reads those findings,
+grader marks each cell pass, fail or error, and every sample is reduced to metrics such as
+pass rate, cost, tokens and wall clock. An outer agent reads those findings,
 edits the skill and sweeps again: the hill-climbing loop.</desc>
 <style>
   .cell {{ animation: blink 2.2s ease-in-out infinite; }}
@@ -225,10 +235,11 @@ edits the skill and sweeps again: the hill-climbing loop.</desc>
 {"".join(cells)}
 {compound(500, 4, 212, 484, "harness", p)}
 {harnesses}
-{tile(752, 150, 190, 200, "RunResult", ["log folded and priced"], p, p["codex"], "price")}
-{tile(990, 20, 190, 200, "Grade", [], p, p["pass"], "grade")}
+{tile(752, 150, 190, 200, "RunResult", ["log folded and priced"], p, p["codex"], "record")}
+{compound(972, 14, 218, 472, "findings", p)}
+{tile(988, 48, 186, 180, "Grade", [], p, p["pass"], "grade")}
 {chips}
-{tile(990, 300, 190, 160, "Analyse", ["every sample"], p, p["kiro"], "analyse")}
+{metrics}
 {"".join(tokens)}
 </g>
 </svg>
