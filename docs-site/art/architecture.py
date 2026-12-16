@@ -151,10 +151,14 @@ def flow(path_id: str, colour: str, begin: float, dur: float = 3.2) -> str:
 
 
 # The pivot: harness rows, matrix columns, and a RunResult cell where each pair meets.
+# Every gap a wire crosses is GAP wide, so its moving token is seen between the nodes.
+GAP = 72
+LEFT, MIDDLE, RIGHT = 20, 292, 764  # the x of each column: suite and harness, matrix and RunResult, findings
+TOP, PIVOT = 210, 482  # the y of each row: suite and matrix, then harness, RunResult and findings
 # The matrix's axes, each a column whose centre the RunResult cells beneath it share.
 AXES = (("Model", "eval", "model"), ("Effort", "fail", "effort"), ("Treatment", "muted", "treatment"))
-COLUMNS = (334, 460, 586)
-ROWS = (510, 640, 770)  # the centre of each harness row, shared by the row tile and the cells
+COLUMNS = (MIDDLE + 74, MIDDLE + 200, MIDDLE + 326)
+ROWS = (PIVOT + 100, PIVOT + 230, PIVOT + 360)  # the centre of each harness row, shared by the row tile and the cells
 # The findings each sample is graded and measured by, three by three (model/metrics.py).
 FINDINGS = (
     ("Grade", "pass", "grade"),
@@ -180,25 +184,26 @@ def architecture(scheme: str) -> str:
     """One eval as a pivot of harness rows and matrix columns, inside an outer agent's hill-climbing loop."""
     p = PALETTES[scheme]
     lanes = (("claude", "claude"), ("codex", "codex"), ("kiro", "kiro"))
+    agent_x = RIGHT + 210 - 116  # the agent sits over the findings, so the loop rises straight up
     wires = {
-        "w-sweep": "M828 90 H134 C126 90 120 96 120 104 V190",
-        "w-findings": "M944 410 V160",
-        "w-columns": "M220 290 H260",
-        "w-rows": "M120 390 V410",
-        "w-results": "M660 640 H704",
+        "w-sweep": f"M{agent_x} 90 H{LEFT + 114} C{LEFT + 106} 90 {LEFT + 100} 96 {LEFT + 100} 104 V{TOP}",
+        "w-findings": f"M{RIGHT + 210} {PIVOT} V160",
+        "w-columns": f"M{LEFT + 200} {TOP + 100} H{MIDDLE}",
+        "w-rows": f"M{LEFT + 100} {TOP + 200} V{PIVOT}",
+        "w-results": f"M{MIDDLE + 400} {ROWS[1]} H{RIGHT}",
     }
     for col, x in enumerate(COLUMNS):
-        wires[f"w-col-{col}"] = f"M{x} 380 V410"
+        wires[f"w-col-{col}"] = f"M{x} {TOP + 190} V{PIVOT}"
     for (_name, key), y in zip(lanes, ROWS, strict=True):
-        wires[f"w-row-{key}"] = f"M204 {y} H272"
+        wires[f"w-row-{key}"] = f"M{LEFT + 184} {y} H{MIDDLE}"
     paths = "".join(wire(pid, d, p) for pid, d in wires.items())
 
     harnesses = "".join(
-        tile(36, y - 58, 168, 116, name, [], p, p[key], key)
+        tile(LEFT + 16, y - 58, 168, 116, name, [], p, p[key], key)
         for (name, key), y in zip(lanes, ROWS, strict=True)
     )
     axes = "".join(
-        tile(x - 58, 222, 116, 158, label, [], p, p[key], glyph, title_size=16)
+        tile(x - 58, TOP + 32, 116, 158, label, [], p, p[key], glyph, title_size=16)
         for (label, key, glyph), x in zip(AXES, COLUMNS, strict=True)
     )
     # A RunResult cell where every harness row meets every matrix column, blinking as it is filled.
@@ -209,23 +214,24 @@ def architecture(scheme: str) -> str:
         for col, x in enumerate(COLUMNS)
     )
     run_result = (
-        f'<rect x="260" y="410" width="400" height="430" rx="12" fill="{p["card"]}" stroke="{p["edge"]}"'
+        f'<rect x="{MIDDLE}" y="{PIVOT}" width="400" height="430" rx="12" fill="{p["card"]}" stroke="{p["edge"]}"'
         ' stroke-width="1.5"/>'
-        f'<rect x="260" y="410" width="6" height="430" rx="3" fill="{p["codex"]}"/>'
-        f'{icon(278, 418, "record", p["codex"], 22)}'
-        f'<text x="308" y="436" font-family="{FONT}" font-size="18" font-weight="700" fill="{p["text"]}">'
-        "RunResult</text>"
-        f'<text x="644" y="435" text-anchor="end" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
-        "log folded and priced</text>"
+        f'<rect x="{MIDDLE}" y="{PIVOT}" width="6" height="430" rx="3" fill="{p["codex"]}"/>'
+        f'{icon(MIDDLE + 18, PIVOT + 8, "record", p["codex"], 22)}'
+        f'<text x="{MIDDLE + 48}" y="{PIVOT + 26}" font-family="{FONT}" font-size="18" font-weight="700"'
+        f' fill="{p["text"]}">RunResult</text>'
+        f'<text x="{MIDDLE + 384}" y="{PIVOT + 25}" text-anchor="end" font-family="{MONO}" font-size="12"'
+        f' fill="{p["muted"]}">log folded and priced</text>'
     )
     findings = "".join(
-        tile(720 + 152 * (i % 3), 452 + 126 * (i // 3), 144, 118, label, [], p, p[key], glyph, title_size=14)
+        tile(RIGHT + 16 + 132 * (i % 3), PIVOT + 42 + 126 * (i // 3), 124, 118, label, [], p, p[key], glyph,
+             title_size=14)
         for i, (label, key, glyph) in enumerate(FINDINGS)
     )
     labels = (
-        f'<text x="470" y="82" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
+        f'<text x="480" y="82" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
         "edit the skill, sweep again</text>"
-        f'<text x="956" y="300" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
+        f'<text x="{RIGHT + 198}" y="330" text-anchor="end" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
         "findings across every sample</text>"
     )
     tokens = [
@@ -237,7 +243,7 @@ def architecture(scheme: str) -> str:
     ]
     tokens += [flow(f"w-col-{col}", p["muted"], col * 0.3, 1.5) for col in range(len(COLUMNS))]
     tokens += [flow(f"w-row-{key}", p[key], 0.4 + i * 0.5, 1.5) for i, (_name, key) in enumerate(lanes)]
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" role="img">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {PIVOT + 450}" role="img">
 <title>How XHarnessEval runs one eval across every harness</title>
 <desc>An eval suite is pivoted into a table: harness rows (claude, codex and kiro-cli) against matrix
 columns (every model, effort and treatment). Each cell where a row meets a column runs that real
@@ -257,15 +263,15 @@ reads those findings, edits the skill and sweeps again: the hill-climbing loop.<
 </style>
 {paths}
 {labels}
-{tile(828, 20, 232, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
-{tile(20, 190, 200, 200, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
-{compound(260, 190, 400, 200, "matrix", p)}
+{tile(agent_x, 20, 232, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
+{tile(LEFT, TOP, 200, 200, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
+{compound(MIDDLE, TOP, 400, 200, "matrix", p)}
 {axes}
-{compound(20, 410, 200, 430, "harness", p)}
+{compound(LEFT, PIVOT, 200, 430, "harness", p)}
 {harnesses}
 {run_result}
 {cells}
-{compound(704, 410, 480, 430, "findings", p)}
+{compound(RIGHT, PIVOT, 420, 430, "findings", p)}
 {findings}
 {"".join(tokens)}
 </svg>
