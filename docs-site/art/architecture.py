@@ -45,6 +45,10 @@ ICONS = {
     # a record: rows inside braces
     "record": "M8 4C6 4 5.5 5 5.5 6.5v3c0 1.2-.7 2-2 2.5 1.3.5 2 1.3 2 2.5v3C5.5 19 6 20 8 20 "
     "M16 4c2 0 2.5 1 2.5 2.5v3c0 1.2.7 2 2 2.5-1.3.5-2 1.3-2 2.5v3c0 1.5-.5 2.5-2.5 2.5 M10 9h4 M10 12h4 M10 15h3",
+    # a harness: a terminal running an agent CLI
+    "harness": "M3 5h18v14H3z M7 10l3 2-3 2 M12 15h5",
+    # metrics: a bar chart
+    "metrics": "M4 20h16 M7 20v-6 M12 20V8 M17 20V4",
     # a model: a chip
     "model": "M7 7h10v10H7z M10 10h4v4h-4z M9.5 3v4 M14.5 3v4 M9.5 17v4 M14.5 17v4 M3 9.5h4 M3 14.5h4 "
     "M17 9.5h4 M17 14.5h4",
@@ -127,13 +131,14 @@ def tile(
     )
 
 
-def compound(x: float, y: float, w: float, h: float, title: str, p: dict[str, str]) -> str:
-    """A group drawn behind its member cards: a dashed outline and its own title."""
+def compound(x: float, y: float, w: float, h: float, title: str, glyph: str, p: dict[str, str]) -> str:
+    """A group drawn behind its member cards: a dashed outline, and its glyph and title as RunResult has."""
     return (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="{p["edge"]}" fill-opacity="0.18"'
         f' stroke="{p["muted"]}" stroke-width="1.5" stroke-dasharray="5 5"/>'
-        f'<text x="{x + 16}" y="{y + 27}" font-family="{FONT}" font-size="15" font-weight="700"'
-        f' fill="{p["muted"]}">{title}</text>'
+        f'{icon(x + 16, y + 8, glyph, p["muted"], 22)}'
+        f'<text x="{x + 46}" y="{y + 26}" font-family="{FONT}" font-size="18" font-weight="700"'
+        f' fill="{p["text"]}">{title}</text>'
     )
 
 
@@ -263,7 +268,7 @@ def architecture(scheme: str) -> str:
         for (name, key), y in zip(lanes, ROWS, strict=True)
     )
     axes = "".join(
-        tile(x - 58, TOP + 32, 116, 158, label, [], p, p[key], glyph, title_size=16)
+        tile(x - 58, TOP + 40, 116, 150, label, [], p, p[key], glyph, title_size=16)
         for (label, key, glyph), x in zip(AXES, COLUMNS, strict=True)
     )
     # A RunResult cell where every harness row meets every matrix column, split finer by each axis in turn.
@@ -326,13 +331,13 @@ reads those findings, edits the skill and sweeps again: the hill-climbing loop.<
 {labels}
 {tile(agent_x, 20, 232, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
 {tile(LEFT, TOP, 200, 200, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
-{compound(MIDDLE, TOP, 400, 200, "matrix", p)}
+{compound(MIDDLE, TOP, 400, 200, "Matrix", "matrix", p)}
 {axes}
-{compound(LEFT, PIVOT, 200, 430, "harness", p)}
+{compound(LEFT, PIVOT, 200, 430, "Harness", "harness", p)}
 {harnesses}
 {run_result}
 {cells}
-{compound(RIGHT, PIVOT, 420, 430, "Session Metrics", p)}
+{compound(RIGHT, PIVOT, 420, 430, "Session Metrics", "metrics", p)}
 {findings}
 {"".join(tokens)}
 </svg>
