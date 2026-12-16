@@ -22,8 +22,8 @@ ICONS = {
     "suite": "M6 3h8l4 4v14H6z M14 3v4h4 M10.5 11.5 8.5 13.5l2 2 M13.5 11.5l2 2-2 2",
     # a grid of cells
     "matrix": "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
-    # a burst
-    "claude": "M12 3v18 M3 12h18 M5.6 5.6l12.8 12.8 M18.4 5.6 5.6 18.4",
+    # a burst of twelve rays of uneven length
+    "claude": "M12 12L12.0 1.2 M12 12L16.8 4.9 M12 12L20.7 6.7 M12 12L21.0 11.4 M12 12L21.3 17.8 M12 12L15.8 19.5 M12 12L12.5 22.4 M12 12L7.9 19.8 M12 12L2.5 16.7 M12 12L3.4 11.8 M12 12L3.0 7.6 M12 12L7.3 4.1",
     # a prompt inside a cloud
     "codex": "M6.3 20.5a4.8 4.8 0 0 1-1.4-9.4A7.3 7.3 0 0 1 19 9a5.8 5.8 0 0 1-1.2 11.5z "
     "M8.3 12.9l2.7 2.1-2.7 2.1 M13.1 17.4h4",
@@ -39,11 +39,15 @@ ICONS = {
 }
 
 
+# A glyph drawn heavier than the 3-pixel line, in pixels: the burst's rays read as rays only when thick.
+WEIGHTS = {"claude": 6.5}
+
+
 def icon(x: float, y: float, name: str, colour: str, size: float = 26) -> str:
-    """A node's glyph, its top-left corner at (x, y), drawn with a 3-pixel line at any size."""
+    """A node's glyph, its top-left corner at (x, y), drawn with the same pixel line at any size."""
     return (
         f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})" fill="none" stroke="{colour}"'
-        f' stroke-width="{3 * 24 / size:.2f}"'
+        f' stroke-width="{WEIGHTS.get(name, 3) * 24 / size:.2f}"'
         f' stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></g>'
     )
 
