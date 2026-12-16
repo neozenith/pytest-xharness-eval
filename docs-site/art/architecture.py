@@ -279,8 +279,6 @@ def architecture(scheme: str) -> str:
         f'{icon(MIDDLE + 18, PIVOT + 8, "record", p["codex"], 22)}'
         f'<text x="{MIDDLE + 48}" y="{PIVOT + 26}" font-family="{FONT}" font-size="18" font-weight="700"'
         f' fill="{p["text"]}">RunResult</text>'
-        f'<text x="{MIDDLE + 384}" y="{PIVOT + 25}" text-anchor="end" font-family="{MONO}" font-size="12"'
-        f' fill="{p["muted"]}">log folded and priced</text>'
     )
     findings = "".join(
         tile(RIGHT + 16 + 132 * (i % 3), PIVOT + 42 + 126 * (i // 3), 124, 118, label, [], p, p[key], glyph,
@@ -291,7 +289,7 @@ def architecture(scheme: str) -> str:
         f'<text x="480" y="82" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
         "edit the skill, sweep again</text>"
         f'<text x="{RIGHT + 198}" y="330" text-anchor="end" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
-        "findings across every sample</text>"
+        "metrics across every sample</text>"
     )
     tokens = [
         flow("w-sweep", p["kiro"], 2.6, 3.6),
@@ -334,7 +332,7 @@ reads those findings, edits the skill and sweeps again: the hill-climbing loop.<
 {harnesses}
 {run_result}
 {cells}
-{compound(RIGHT, PIVOT, 420, 430, "findings", p)}
+{compound(RIGHT, PIVOT, 420, 430, "Session Metrics", p)}
 {findings}
 {"".join(tokens)}
 </svg>
