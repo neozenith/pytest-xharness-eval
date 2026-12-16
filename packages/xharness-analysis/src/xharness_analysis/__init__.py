@@ -8,4 +8,4 @@ and the ``xharness-analysis`` command is another.
 
 from __future__ import annotations
 
-__version__ = "0.16.0"
+__version__ = "0.16.1"
