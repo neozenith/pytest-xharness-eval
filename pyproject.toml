@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=25.1"]
 build-backend = "hatchling.build"
 
 # One distribution carries both import packages: `xharness-analysis` is not on PyPI, so the
@@ -26,9 +26,9 @@ explicit = true
 [project]
 requires-python = ">=3.12"
 name = "pytest-xharness-eval"
-version = "0.16.1"
+version = "0.16.2"
 description = "pytest plugin for running the same evaluation suite across AI agent harnesses (cross-harness eval)."
-readme = "README.md"
+dynamic = ["readme"]
 license = "MIT"
 license-files = ["LICEN[CS]E*"]
 authors = [
@@ -199,3 +199,20 @@ exclude = [
 follow_imports = 'silent'
 ignore_missing_imports = true
 strict = true
+
+# PyPI resolves no repository-relative path, so the published long description points each
+# image at its raw file and each link at its GitHub page. README.md keeps repository paths,
+# which GitHub and the documentation site's hook (docs-site/hooks.py) both read.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(src|srcset)="(?!https?://)([^"]+)"'
+replacement = '\1="https://raw.githubusercontent.com/neozenith/pytest-xharness-eval/main/\2"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|#)([^)]+)\)'
+replacement = '](https://github.com/neozenith/pytest-xharness-eval/blob/main/\1)'
