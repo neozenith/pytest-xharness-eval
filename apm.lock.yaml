@@ -1,5 +1,8 @@
-lockfile_version: '1'
-apm_version: 0.36.1
+lockfile_version: '4'
+apm_version: 0.40.1
+manifest_targets:
+- agent-skills
+- claude
 dependencies:
 - repo_url: cursor/plugins
   name: create-formal-verification-skill
@@ -21,7 +24,7 @@ dependencies:
     .agents/skills/create-formal-verification-skill/SKILL.md: sha256:30ef0ac27612ecd16fdc081112113221d673053cef3f8603db11932193861211
     .claude/skills/create-formal-verification-skill/LICENSE: sha256:bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e
     .claude/skills/create-formal-verification-skill/SKILL.md: sha256:30ef0ac27612ecd16fdc081112113221d673053cef3f8603db11932193861211
-  content_hash: sha256:ecccfa683447517ba3ebcfbd3099e1f8b05b4b41875a0194942182564d553997
+  content_hash: sha256:1284e3dfa3f3a06690c918d52517832bc5ce14d0b082ad024e8f2a36b63810dc
   carried_licenses:
   - path: LICENSE
     source: pstack/LICENSE
@@ -58,7 +61,7 @@ dependencies:
     .claude/skills/create-verification-skill/references/feature-map-example/README.md: sha256:cb7bd782cf89968a4ba3d58a5151db837430db92d19a6f52a906973b77b516ba
     .claude/skills/create-verification-skill/references/feature-map-example/create-note.md: sha256:644a44c74f35d38c2feb7cd05a0121fdebbb623e8dc376c185b565a581d1ccf7
     .claude/skills/create-verification-skill/references/feature-map-example/search.md: sha256:6e87b9e7f2791a7776ba1bb83f371cd285c306c67f19d245cc4dd6ca3015c823
-  content_hash: sha256:135c762c1a1dbe063c536366c13392fd6ae6e71a09fd18d00e122ec1543a100f
+  content_hash: sha256:669cc75d749a3f60c222ee5295e4d3b0c3a58a63a2e6be9ebf44be1a03f7939e
   carried_licenses:
   - path: LICENSE
     source: pstack/LICENSE
@@ -83,7 +86,7 @@ dependencies:
     .agents/skills/maintain-formal-verification-skill/SKILL.md: sha256:0c96f54293542d3818b68754562b338073958781a9684454611dca37592e2d2c
     .claude/skills/maintain-formal-verification-skill/LICENSE: sha256:bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e
     .claude/skills/maintain-formal-verification-skill/SKILL.md: sha256:0c96f54293542d3818b68754562b338073958781a9684454611dca37592e2d2c
-  content_hash: sha256:a41b8cffadbd598e4e06dbe57e0ee5c4307f3252814257ccaef198363b359d6c
+  content_hash: sha256:dfea3fde24e7747781d110a9da2115412ae1c1e64a5a58c6c42ae3a47b6279cc
   carried_licenses:
   - path: LICENSE
     source: pstack/LICENSE
@@ -108,7 +111,7 @@ dependencies:
     .agents/skills/maintain-verification-skill/SKILL.md: sha256:515c0eaa054b3f6be1b1fb06f2c2f173c80fddb58bbcac57576f89c479bc68e8
     .claude/skills/maintain-verification-skill/LICENSE: sha256:bc957ca6bee02792566a1a028d105e02e247c6e77cf057061674273da77b200e
     .claude/skills/maintain-verification-skill/SKILL.md: sha256:515c0eaa054b3f6be1b1fb06f2c2f173c80fddb58bbcac57576f89c479bc68e8
-  content_hash: sha256:283083c9547641392a58c38edeb147e75aa99912e7fba55edaa7b1a02021ffec
+  content_hash: sha256:ec564fcd06f8af7b0e95cb945107ee8b5702fcfdfdf6360c07a1c27c284f23bd
   carried_licenses:
   - path: LICENSE
     source: pstack/LICENSE
@@ -119,7 +122,7 @@ dependencies:
   host: github.com
   resolved_commit: ae7c28d916447db080e7ad173e8a5778ac4eb39a
   version: 3.40.0
-  package_type: skill_bundle
+  package_type: marketplace_plugin
   deployed_files:
   - .agents/skills/ce-code-review
   - .agents/skills/ce-code-review/LICENSE
@@ -346,7 +349,7 @@ dependencies:
     .claude/skills/ce-simplify-code/references/standalone-report.md: sha256:e9a3b6a0eeb8bb131c2b09e0d7b6f61b1b164c9a564e64925323e6ce62ea20e0
     .claude/skills/ce-simplify-code/references/structural-pass.md: sha256:e1f528dbd16e26c2c2fd6807b073ca7e732d9422a4085827e0def9c524a2c047
     .claude/skills/ce-simplify-code/scripts/structure-evidence.py: sha256:aecff6b488f7464b6f0750b5302df565dc7ddc142edef01c00032ed0e13d4f17
-  content_hash: sha256:d9fb240c955a9495abb28ffd117aa55020f212c7e8632d48192e1367715abb28
+  content_hash: sha256:ea35e361360cdaa1681ba47b108836398e2609af7037a43a4257b501902b01b7
   skill_subset:
   - ce-code-review
   - ce-simplify-code
@@ -846,7 +849,7 @@ dependencies:
     .claude/skills/adr/scripts/templates/graph.md.j2: sha256:4530b5f075af0f4da32854e58c86d0d5e9eac73b2d50a4793bb1f35aecf63f86
     .claude/skills/adr/scripts/templates/index.md.j2: sha256:d9151ea47e23c7df3f22e6544a0545737b02c12dde3cc17987f05e52088092db
     .claude/skills/adr/scripts/templates/record.md.j2: sha256:af4d385af809d1b187591d9d27d99e839eb7d38e96363ad45ee0d8dc143f5c82
-  content_hash: sha256:0205c1f9d18ae9df5939ce378d98fab6cf9eb649c6324fc5f89fa1dd2a89d829
+  content_hash: sha256:d106ab09fa2029af7b19a50e3258a21205221b4186dc5218e3a8f20cf896dd67
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -875,7 +878,7 @@ dependencies:
     .claude/skills/agnostic/LICENSE: sha256:b20992a2b5706c3be9d7e71132d9e80e282045cd2ef394856e5eb8804724b233
     .claude/skills/agnostic/README.md: sha256:018e81fa1c12089417918e644398234d8cedb29d17acb81f956127e17d7d5ce5
     .claude/skills/agnostic/SKILL.md: sha256:b90a8bf88c576d434c31845406945ac8b192c83d490cb0e1055b6782b7ed573e
-  content_hash: sha256:c8de03ef091747cc1fb65fa185e957c22522fbca2b5b536a0bba2a62bcc0980a
+  content_hash: sha256:6347894b06024fcb57371f4da5e2c0f2c2a00e65617c85157c60ed33d10ba721
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -936,7 +939,7 @@ dependencies:
     .claude/skills/cli/resources/pr-comments.md: sha256:c44c3b5bd840d93e986a02082e39fce5c69c84350e2be508109bd8755e3d6444
     .claude/skills/cli/resources/static-spa-viewer.md: sha256:46082008fceacfaac674b81486c2496bda1edfc1b0cbe341961be3a3e92c6884
     .claude/skills/cli/resources/svg-diagrams.md: sha256:64ec71861228b12ceaae74933e7cbd469b4f36475bf7b70cd5c5f535a7674a0d
-  content_hash: sha256:184b51b74e0a3e2f3e4da5bdaf6b71c5bdf0bfe3bba5b6180e1aa0197a142a02
+  content_hash: sha256:957f903f6c15e7dbb96303d5828b0bcd3fc43eb461defd49c0d33183143c9caa
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -1213,7 +1216,7 @@ dependencies:
     .claude/skills/concise-decisions/resources/shapes/resolved-by-cascade.md: sha256:c08befca067edd036a7a67c0c5784929ffb00e3867c907c797fbf0676fe1ea27
     .claude/skills/concise-decisions/resources/shapes/subset-as-permutations.md: sha256:bccd514b8765b30f9a50bd3a022cb4f0c5828dbf4735b675fd2d0ae1672b5174
     .claude/skills/concise-decisions/resources/tbd-routes.md: sha256:1771218dfd386d06ba4dfbdab53d96852cf93a8b352d5c1ca6e7bd47160f30db
-  content_hash: sha256:ada6bf30589ff53b782d13fb5daee83b6f71d2bbdaac709d54d1d677a10dfd38
+  content_hash: sha256:8038781da468742dc59fa45724931e8462facf0c99461f9fd93339193106d7c2
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -1430,7 +1433,7 @@ dependencies:
     .claude/skills/design-profiles/scripts/shadcn.ts: sha256:6a99c89a3c81efd5454ab886e0d40d753752de6ae21662b15aa8e038ebce80e3
     .claude/skills/design-profiles/scripts/shadcn_profile.ts: sha256:d8fdd0e09492ef39b087e8c343373b82e2c0769c9ed474cd786dc0655e70657b
     .claude/skills/design-profiles/scripts/tsconfig.json: sha256:3575959969fd2bbececca0ac569105d35de5f8c58251f5774845debb83b58502
-  content_hash: sha256:af1e91badc1e2839d58a2579ece524c3fe5d2ab978c838af3dee507c0a676b71
+  content_hash: sha256:798b73db085830237e41ade4689465a5641d76425446713d1b071549332425ef
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -1487,7 +1490,7 @@ dependencies:
     .claude/skills/gooddocs/resources/slop_smells.md: sha256:db663c6f32c0aee6fb5f87b994a43ddac400ad003519cd95d8f1e6d71268d66a
     .claude/skills/gooddocs/resources/structure.md: sha256:62793c0abaf48b456f6eb76ec7a1121ca411213da9801e6ee6a563c06c1a8260
     .claude/skills/gooddocs/resources/voice.md: sha256:f7fe8ffae6e1fce7c24cd309ff521671f148e708c405d17aad0f4f346cdf5744
-  content_hash: sha256:c218af4438c0b07f11558f25a556c1d0fc4c0b134b42f8a89f4ff4c71c6035ed
+  content_hash: sha256:dbab1c59cff8b4d3a25c86f093933f25cc00094879ea1679d4e14bb20e6d036e
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -1588,7 +1591,7 @@ dependencies:
     .claude/skills/librarian/scripts/md2yaml.ts: sha256:659f5c3852ca3bdbacb45426c345b2abe2de28127251f239a3fc397cb6b1df2a
     .claude/skills/librarian/scripts/package.json: sha256:1c0e23ca50cb5d8a12281a55248c39f695081bb55454ff027cd7c2ccf77bffa6
     .claude/skills/librarian/scripts/tsconfig.json: sha256:3a4188695ebddd961b0a13655acfaaf4ac9ba0d838d85f7f0e54866db7de6fa8
-  content_hash: sha256:6cd3bfb44995a76d32bbe506e55c7bca3cf9449fb638cd43311631011a7533fc
+  content_hash: sha256:11719e0b676074478c75bccd9b9a8e9471c5842b50dac6db71a67f3675b3b71a
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -1749,7 +1752,7 @@ dependencies:
     .claude/skills/mermaidjs-diagrams/scripts/design_profile.ts: sha256:05d915e5d86243b57cd17942fdeb9cac7656f23aabfb36f5beed93b35ddcc2b2
     .claude/skills/mermaidjs-diagrams/scripts/package.json: sha256:271dc6d8563d80a7c4bd0a8b8e82ee7bd6afa1fcabb1cec941a6f315fa2b84fd
     .claude/skills/mermaidjs-diagrams/scripts/tsconfig.json: sha256:3a4188695ebddd961b0a13655acfaaf4ac9ba0d838d85f7f0e54866db7de6fa8
-  content_hash: sha256:5d0eac4787fab9d86f23babde410862e417a27a13b122c21d7ca329f9230785c
+  content_hash: sha256:852013a73253f595f2201a07dc1c80a8e7447ac9313b8f509dff3174c75f14ae
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -2202,7 +2205,7 @@ dependencies:
     .claude/skills/richdocs/vendor/mermaidjs-diagrams/scripts/design_profile.ts: sha256:619b0662ea4d44becd4411978f4cbf3295adcc7bdd3fbba36ae8158b7284f75b
     .claude/skills/richdocs/vendor/mermaidjs-diagrams/scripts/package.json: sha256:271dc6d8563d80a7c4bd0a8b8e82ee7bd6afa1fcabb1cec941a6f315fa2b84fd
     .claude/skills/richdocs/vendor/mermaidjs-diagrams/scripts/tsconfig.json: sha256:3a4188695ebddd961b0a13655acfaaf4ac9ba0d838d85f7f0e54866db7de6fa8
-  content_hash: sha256:94fdc557ad0a133f02ad8c8f11427772f9bc956a6f1c847537f93ab18a3bf483
+  content_hash: sha256:5d134dc9cb944490e8d5219483f08370acdfb112b3c29d725c26dd8245b04517
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -2239,7 +2242,7 @@ dependencies:
     .claude/skills/snr-pr/SKILL.md: sha256:db38c12770f5f27f8128110c787d560bb9bd74ae2e0df54cec715cceafcc695a
     .claude/skills/snr-pr/resources/noise.md: sha256:040de35c8a7c488fe4cb47d05dfff45f721639089ae4a47d6882478ef9c2efcd
     .claude/skills/snr-pr/resources/signal.md: sha256:e5f3b425503c275b103c06e9a8fb6baf13b8c373505ec15ba4a830b93719e44a
-  content_hash: sha256:cebc77f23c24cc31f550703fe64b7ffea242d1b4a1267c231999caacfb5b50bc
+  content_hash: sha256:d965bb1924397171e828e9f4dd70c6e861136dcf3214273d577aa1c854e1c8d2
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -2276,7 +2279,7 @@ dependencies:
     .claude/skills/tickety-boo/SKILL.md: sha256:ce5817cbe645b1a867807ea968f04369c26530de1dd93c02cf6866cfc6cf09cc
     .claude/skills/tickety-boo/resources/TICKETING-guidelines.md: sha256:d6df3d4a11a3c67d8ab8bd4cde031aac2cf8700918163157a0e9cb09975a9479
     .claude/skills/tickety-boo/resources/troubleshooting.md: sha256:347e9533f55811401980e792036739df4044f45a6efe2b4e2c70400c5bc7c5e7
-  content_hash: sha256:2f54c6aa400a0f0c2b6d035af2c012721983211f1894cdfe7f330f333de78167
+  content_hash: sha256:1610dedf1bcbacd36eb4abb8fef929f8408c89c46ba2c82e59770c2a6ca3bbc3
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -2385,7 +2388,7 @@ dependencies:
     .claude/skills/shadcn/rules/styling.md: sha256:f88fbd72dff862805b786dc7d7e4c74c83030fc278c5b97c993e4e665001798c
     .claude/skills/shadcn/rules/ui-sdk.md: sha256:acc2bf0736365ae8fed880d1113efbd99ee40c0992124054405f3e29b17f51df
     .claude/skills/shadcn/scripts/showcase-coverage.mjs: sha256:fb593e0806414d23b51354a46881f0b2873afc226bda0926a22f83cbd60af2fa
-  content_hash: sha256:7443a15b89a833081ad6cbd8e2e694a8e264f6a9e2d2403b64da83dc7a522e30
+  content_hash: sha256:3eb454d58a381f67e11901ad2aa73b73db74bf7ba7e8f4e8f5af7183202a5ddd
   carried_licenses:
   - path: LICENSE.md
     source: LICENSE.md

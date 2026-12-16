@@ -15,20 +15,13 @@
   </p>
 </div>
 
-Write an agent eval once, then run it across every **harness**.
-*XHarness* is short for **cross harness**.
-All you want to know is:
+Let's be scientific and methodical testing across the **harnesses** for:
 
 - ***Does*** the skill **work**?
-- ***On which*** harness and model, **and at what cost**?
+- ***Is*** the skill **reliable**?
+- ***Is*** the skill **token and time efficient**?
 
 > *One `pytest` run answers **both**.*
-
-It drives three agent CLIs headlessly:
-
-- `claude`
-- `codex`
-- `kiro`
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs-site/docs/assets/architecture-dark.svg">
