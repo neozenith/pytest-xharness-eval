@@ -16,11 +16,51 @@ from pathlib import Path
 from palette import FONT, MONO, PALETTES
 
 
+# Each node's glyph, drawn on a 24-unit grid as stroked paths. Generic marks, never a vendor's logo.
+ICONS = {
+    # a source file holding code
+    "suite": "M6 3h8l4 4v14H6z M14 3v4h4 M10.5 11.5 8.5 13.5l2 2 M13.5 11.5l2 2-2 2",
+    # a grid of cells
+    "matrix": "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+    # a burst
+    "claude": "M12 3v18 M3 12h18 M5.6 5.6l12.8 12.8 M18.4 5.6 5.6 18.4",
+    # a terminal prompt
+    "codex": "M3 5h18v14H3z M7 10l3 2-3 2 M12 15h5",
+    # a ghost
+    "kiro": "M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z M10 10.5v1.5 M14 10.5v1.5",
+    # a coin
+    "price": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15 9.3c-.5-.9-1.6-1.4-3-1.4-1.7 0-3 .8-3 2 0 2.8 6 1.4 6 4.2 "
+    "0 1.2-1.3 2-3 2-1.4 0-2.6-.5-3-1.5 M12 6v1.9 M12 16.1V18",
+    # a check in a circle
+    "grade": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M8 12.5l2.7 2.7L16.2 9.6",
+    # a bar chart
+    "analyse": "M4 20h16 M7 20v-6 M12 20V8 M17 20V4",
+}
+
+
+def icon(x: float, y: float, name: str, colour: str, size: float = 26) -> str:
+    """A node's glyph, its top-left corner at (x, y)."""
+    return (
+        f'<g transform="translate({x} {y}) scale({size / 24:g})" fill="none" stroke="{colour}" stroke-width="1.9"'
+        f' stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></g>'
+    )
+
+
 def card(
-    x: float, y: float, w: float, h: float, title: str, lines: list[str], p: dict[str, str], accent: str | None = None
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    title: str,
+    lines: list[str],
+    p: dict[str, str],
+    accent: str | None = None,
+    glyph: str | None = None,
 ) -> str:
-    """A rounded card: a bold title, then muted monospace lines."""
+    """A rounded card: its glyph and a bold title, then muted monospace lines."""
     stripe = accent or p["edge"]
+    mark = icon(x + 16, y + 13, glyph, stripe) if glyph else ""
+    left = x + 50 if glyph else x + 16
     body = "".join(
         f'<text x="{x + 16}" y="{y + 58 + 21 * i}" font-family="{MONO}" font-size="13" fill="{p["muted"]}">'
         f"{line}</text>"
@@ -30,8 +70,18 @@ def card(
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{p["card"]}" stroke="{p["edge"]}"'
         ' stroke-width="1.5"/>'
         f'<rect x="{x}" y="{y}" width="6" height="{h}" rx="3" fill="{stripe}"/>'
-        f'<text x="{x + 16}" y="{y + 32}" font-family="{FONT}" font-size="19" font-weight="700"'
+        f'{mark}<text x="{left}" y="{y + 33}" font-family="{FONT}" font-size="19" font-weight="700"'
         f' fill="{p["text"]}">{title}</text>{body}'
+    )
+
+
+def compound(x: float, y: float, w: float, h: float, title: str, p: dict[str, str]) -> str:
+    """A group drawn behind its member cards: a dashed outline and its own title."""
+    return (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="{p["edge"]}" fill-opacity="0.18"'
+        f' stroke="{p["muted"]}" stroke-width="1.5" stroke-dasharray="5 5"/>'
+        f'<text x="{x + 16}" y="{y + 27}" font-family="{FONT}" font-size="15" font-weight="700"'
+        f' fill="{p["muted"]}">{title}</text>'
     )
 
 
@@ -67,7 +117,7 @@ def architecture(scheme: str) -> str:
         for pid, d in wires.items()
     )
     harnesses = "".join(
-        card(514, top, 202, 112, name, ["fresh workspace", "its own session log"], p, p[key])
+        card(514, top, 202, 112, name, ["fresh workspace", "its own session log"], p, p[key], key)
         for name, key, top in lanes
     )
     cells = []
@@ -93,7 +143,7 @@ def architecture(scheme: str) -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 516" role="img">
 <title>How XHarnessEval runs one eval across every harness</title>
 <desc>An eval suite expands into a matrix of cells: every harness, model, effort and treatment.
-Each cell runs a real agent CLI (claude, codex or kiro-cli) in a fresh workspace, and the CLI's
+Each cell runs one harness, a real agent CLI (claude, codex or kiro-cli), in a fresh workspace, and the CLI's
 own session log is folded into a RunResult and priced at the rates of the day it ran. The
 grader marks each cell pass, fail or error, every run is kept as evidence in the cache, and
 analyzers then ask questions across all the samples.</desc>
@@ -110,16 +160,17 @@ analyzers then ask questions across all the samples.</desc>
   }}
 </style>
 {paths}
-{card(24, 200, 194, 120, "Suite", ["eval_*.py", "@evalcase(task, ...)"], p, p["eval"])}
-{card(262, 152, 186, 216, "Matrix", [], p, p["kiro"])}
+{card(24, 200, 194, 120, "Suite", ["eval_*.py", "@evalcase(task, ...)"], p, p["eval"], "suite")}
+{card(262, 152, 186, 216, "Matrix", [], p, p["kiro"], "matrix")}
 <text x="278" y="208" font-family="{MONO}" font-size="12" fill="{p["muted"]}">harness x model</text>
 {"".join(cells)}
 <text x="278" y="352" font-family="{MONO}" font-size="12" fill="{p["muted"]}">x effort x treatment</text>
+{compound(498, 18, 234, 466, "harness", p)}
 {harnesses}
-{card(772, 172, 186, 180, "Fold + price", ["session log", "-> RunResult", "dated price row"], p, p["codex"])}
-{card(1002, 96, 176, 120, "Grade", [], p, p["pass"])}
+{card(772, 172, 186, 180, "Fold + price", ["session log", "-> RunResult", "dated price row"], p, p["codex"], "price")}
+{card(1002, 96, 176, 120, "Grade", [], p, p["pass"], "grade")}
 {chips}
-{card(1002, 316, 176, 112, "Analyse", ["every sample", "regressions"], p, p["kiro"])}
+{card(1002, 316, 176, 112, "Analyse", ["every sample", "regressions"], p, p["kiro"], "analyse")}
 <text x="1178" y="502" text-anchor="end" font-family="{MONO}" font-size="13" fill="{p["muted"]}">{EVIDENCE}</text>
 {"".join(tokens)}
 </svg>
