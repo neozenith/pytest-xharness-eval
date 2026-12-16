@@ -80,6 +80,34 @@ ICONS = {
 }
 
 
+# Each line glyph's body, filled with a soft tint of its colour beneath the line, so it reads two-tone.
+TINTS = {
+    "agent": "M5 9h14v11H5z",
+    "suite": "M6 3h8l4 4v14H6z",
+    "matrix": "M4 4h6v6H4z M14 14h6v6h-6z",
+    "codex": "M6.3 20.5a4.8 4.8 0 0 1-1.4-9.4A7.3 7.3 0 0 1 19 9a5.8 5.8 0 0 1-1.2 11.5z",
+    "kiro": "M6 20V11a6 6 0 0 1 12 0v9l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5z",
+    "record": "M9 7.5h6v9H9z",
+    "harness": "M3 5h18v14H3z",
+    "metrics": "M5.5 20v-6h3v6z M10.5 20V8h3v12z M15.5 20V4h3v16z",
+    "model": "M7 7h10v10H7z",
+    "effort": "M3.5 18a8.5 8.5 0 0 1 17 0z",
+    "treatment": "M7.5 15h9l2.7 4.8a1 1 0 0 1-.9 1.2H5.7a1 1 0 0 1-.9-1.2z",
+    "turns": "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16z",
+    "tools": "M14.5 3.6a5 5 0 0 0-1.3 5.1L4 17.9a2.1 2.1 0 0 0 3 3l9.2-9.2a5 5 0 0 0 5.1-1.3 5 5 0 0 0 1.2-5"
+    "l-3 3-2.8-.6-.6-2.8 3-3a5 5 0 0 0-4.6 1.6z",
+    "subagents": "M12 3.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z M6 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z "
+    "M18 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z",
+    "coverage": "M6 3h8l4 4v14H6z",
+    "logs": "M5 3.5h14v17H5z",
+    "tokens": "M12 3l9 4.5-9 4.5-9-4.5z",
+    "clock": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z",
+    "price": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z",
+    "grade": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z",
+}
+TINT = 0.22  # the tint's opacity
+
+
 def icon(x: float, y: float, name: str, colour: str, size: float = 26) -> str:
     """A node's glyph, its top-left corner at (x, y): an official mark as shipped, else a 3-pixel line."""
     if name in OFFICIAL:
@@ -88,11 +116,11 @@ def icon(x: float, y: float, name: str, colour: str, size: float = 26) -> str:
             f'<g transform="translate({x:g} {y:g}) scale({size / extent:g})" fill="{fill}">'
             f'<path d="{path}"/></g>'
         )
-    fill, weight = "none", 3
+    tint = f'<path d="{TINTS[name]}" fill="{colour}" fill-opacity="{TINT}" stroke="none"/>' if name in TINTS else ""
     return (
-        f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})" fill="{fill}" stroke="{colour}"'
-        f' stroke-width="{weight * 24 / size:.2f}"'
-        f' stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[name]}"/></g>'
+        f'<g transform="translate({x:g} {y:g}) scale({size / 24:g})" fill="none" stroke="{colour}"'
+        f' stroke-width="{3 * 24 / size:.2f}" stroke-linecap="round" stroke-linejoin="round">'
+        f'{tint}<path d="{ICONS[name]}"/></g>'
     )
 
 
@@ -131,12 +159,14 @@ def tile(
     )
 
 
-def compound(x: float, y: float, w: float, h: float, title: str, glyph: str, p: dict[str, str]) -> str:
+def compound(
+    x: float, y: float, w: float, h: float, title: str, glyph: str, accent: str, p: dict[str, str]
+) -> str:
     """A group drawn behind its member cards: a dashed outline, and its glyph and title as RunResult has."""
     return (
         f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="16" fill="{p["edge"]}" fill-opacity="0.18"'
         f' stroke="{p["muted"]}" stroke-width="1.5" stroke-dasharray="5 5"/>'
-        f'{icon(x + 16, y + 8, glyph, p["muted"], 22)}'
+        f'{icon(x + 16, y + 8, glyph, accent, 22)}'
         f'<text x="{x + 46}" y="{y + 26}" font-family="{FONT}" font-size="18" font-weight="700"'
         f' fill="{p["text"]}">{title}</text>'
     )
@@ -161,7 +191,7 @@ GAP = 72
 LEFT, MIDDLE, RIGHT = 20, 292, 764  # the x of each column: suite and harness, matrix and RunResult, findings
 TOP, PIVOT = 210, 482  # the y of each row: suite and matrix, then harness, RunResult and findings
 # The matrix's axes, each a column whose centre the RunResult cells beneath it share.
-AXES = (("Model", "eval", "model"), ("Effort", "fail", "effort"), ("Treatment", "muted", "treatment"))
+AXES = (("Model", "eval", "model"), ("Effort", "fail", "effort"), ("Treatment", "treatment", "treatment"))
 COLUMNS = (MIDDLE + 74, MIDDLE + 200, MIDDLE + 326)
 ROWS = (PIVOT + 100, PIVOT + 230, PIVOT + 360)  # the centre of each harness row, shared by the row tile and the cells
 # The findings each sample is graded and measured by, three by three (model/metrics.py).
@@ -331,13 +361,13 @@ reads those findings, edits the skill and sweeps again: the hill-climbing loop.<
 {labels}
 {tile(agent_x, 20, 232, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
 {tile(LEFT, TOP, 200, 200, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
-{compound(MIDDLE, TOP, 400, 200, "Matrix", "matrix", p)}
+{compound(MIDDLE, TOP, 400, 200, "Matrix", "matrix", p["fail"], p)}
 {axes}
-{compound(LEFT, PIVOT, 200, 430, "Harness", "harness", p)}
+{compound(LEFT, PIVOT, 200, 430, "Harness", "harness", p["kiro"], p)}
 {harnesses}
 {run_result}
 {cells}
-{compound(RIGHT, PIVOT, 420, 430, "Session Metrics", "metrics", p)}
+{compound(RIGHT, PIVOT, 420, 430, "Session Metrics", "metrics", p["pass"], p)}
 {findings}
 {"".join(tokens)}
 </svg>
