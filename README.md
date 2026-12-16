@@ -25,7 +25,7 @@ Let's be scientific and methodical testing across the **harnesses** for:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs-site/docs/assets/architecture-dark.svg">
-  <img class="architecture" src="docs-site/docs/assets/architecture-light.svg" alt="An eval suite expands into a matrix of cells. Each cell runs claude, codex or kiro in a fresh workspace. Its own session log is folded into a priced RunResult, then graded pass, fail or error and reduced to metrics such as pass rate, cost, tokens and wall clock. An outer agent reads those findings, edits the skill and sweeps again.">
+  <img class="architecture" src="docs-site/docs/assets/architecture-light.svg" alt="An eval suite is pivoted into harness rows (claude, codex and kiro) against matrix columns of model, effort and treatment. Each cell where they meet runs the real CLI in a fresh workspace and folds its session log into a priced RunResult. Every sample is graded and measured by turns, cost, tokens, wall clock, tool calls, subagents, skill coverage and its session log. An outer agent reads those findings, edits the skill and sweeps again.">
 </picture>
 
 Each **cell** is one harness, one model, one effort rung and one treatment.

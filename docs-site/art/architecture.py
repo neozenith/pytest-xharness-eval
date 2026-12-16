@@ -45,9 +45,18 @@ ICONS = {
     # a record: rows inside braces
     "record": "M8 4C6 4 5.5 5 5.5 6.5v3c0 1.2-.7 2-2 2.5 1.3.5 2 1.3 2 2.5v3C5.5 19 6 20 8 20 "
     "M16 4c2 0 2.5 1 2.5 2.5v3c0 1.2.7 2 2 2.5-1.3.5-2 1.3-2 2.5v3c0 1.5-.5 2.5-2.5 2.5 M10 9h4 M10 12h4 M10 15h3",
-    # a percentage
-    "rate": "M18.5 5.5l-13 13 M7.5 5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z "
-    "M16.5 14a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z",
+    # a turn: an arrow coming round
+    "turns": "M20 12a8 8 0 1 1-2.4-5.7 M20 3.5v5h-5",
+    # a wrench
+    "tools": "M14.5 3.6a5 5 0 0 0-1.3 5.1L4 17.9a2.1 2.1 0 0 0 3 3l9.2-9.2a5 5 0 0 0 5.1-1.3 5 5 0 0 0 1.2-5"
+    "l-3 3-2.8-.6-.6-2.8 3-3a5 5 0 0 0-4.6 1.6z",
+    # a parent with two children
+    "subagents": "M12 3.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z M6 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z "
+    "M18 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z M12 8.5v3.5 M6 15.5V12h12v3.5",
+    # a Markdown file, checked off as loaded
+    "coverage": "M6 3h8l4 4v14H6z M14 3v4h4 M9 14l2 2 4-4",
+    # a log: lines on a page
+    "logs": "M5 3.5h14v17H5z M8.5 8h7 M8.5 12h7 M8.5 16h4",
     # stacked tokens
     "tokens": "M12 3l9 4.5-9 4.5-9-4.5z M3 12l9 4.5 9-4.5 M3 16.5 12 21l9-4.5",
     # a clock
@@ -134,114 +143,126 @@ def flow(path_id: str, colour: str, begin: float, dur: float = 3.2) -> str:
     )
 
 
-# How far below the outer agent the pipeline is drawn.
-LOOP_DROP = 170
+# The pivot: harness rows, matrix columns, and a RunResult cell where each pair meets.
+COLUMNS = (316, 388, 460, 532, 604)  # the centre of each matrix column, shared by the header and the cells
+ROWS = (510, 640, 770)  # the centre of each harness row, shared by the row tile and the cells
+# The findings each sample is graded and measured by, three by three (model/metrics.py).
+FINDINGS = (
+    ("Grade", "pass", "grade"),
+    ("Turns", "kiro", "turns"),
+    ("Cost", "codex", "price"),
+    ("Tokens", "kiro", "tokens"),
+    ("Wall clock", "claude", "clock"),
+    ("Tool calls", "eval", "tools"),
+    ("Subagents", "claude", "subagents"),
+    ("Skill coverage", "pass", "coverage"),
+    ("Session logs", "codex", "logs"),
+)
+
+
+def wire(pid: str, d: str, p: dict[str, str]) -> str:
+    return (
+        f'<path id="{pid}" d="{d}" fill="none" stroke="{p["wire"]}" stroke-width="2" stroke-dasharray="6 6"'
+        ' class="wire"/>'
+    )
 
 
 def architecture(scheme: str) -> str:
-    """One eval, crossed with every harness, inside an outer agent's hill-climbing loop."""
+    """One eval as a pivot of harness rows and matrix columns, inside an outer agent's hill-climbing loop."""
     p = PALETTES[scheme]
-    lanes = [("claude", "claude", 48), ("codex", "codex", 194), ("kiro", "kiro", 340)]
+    lanes = (("claude", "claude"), ("codex", "codex"), ("kiro", "kiro"))
     wires = {
-        "w-suite": "M190 250 H230",
-        "w-grade": "M942 215 C962 215 964 138 988 138",
-        "w-store": "M942 285 C960 285 962 360 972 360",
+        "w-sweep": "M828 90 H134 C126 90 120 96 120 104 V190",
+        "w-findings": "M944 410 V160",
+        "w-columns": "M220 290 H260",
+        "w-rows": "M120 390 V410",
+        "w-results": "M660 640 H704",
     }
-    for _name, key, top in lanes:
-        mid = top + 66
-        wires[f"w-in-{key}"] = f"M460 250 C490 250 486 {mid} 516 {mid}"
-        wires[f"w-out-{key}"] = f"M696 {mid} C726 {mid} 722 250 752 250"
-    paths = "".join(
-        f'<path id="{pid}" d="{d}" fill="none" stroke="{p["wire"]}" stroke-width="2" stroke-dasharray="6 6"'
-        ' class="wire"/>'
-        for pid, d in wires.items()
-    )
+    for col, x in enumerate(COLUMNS):
+        wires[f"w-col-{col}"] = f"M{x} 390 V410"
+    for (_name, key), y in zip(lanes, ROWS, strict=True):
+        wires[f"w-row-{key}"] = f"M204 {y} H272"
+    paths = "".join(wire(pid, d, p) for pid, d in wires.items())
+
     harnesses = "".join(
-        tile(516, top, 180, 132, name, ["its own session log"], p, p[key], key) for name, key, top in lanes
+        tile(36, y - 58, 168, 116, name, [], p, p[key], key)
+        for (name, key), y in zip(lanes, ROWS, strict=True)
     )
-    # The matrix's glyph is its own cells, blinking: three harness rows of four cells each.
-    cells = []
-    for row in range(3):
-        for col in range(4):
-            colour = p[lanes[row][1]]
-            delay = (row * 4 + col) * 0.18
-            cells.append(
-                f'<rect class="cell" style="animation-delay:{delay:.2f}s" x="{263 + col * 44}" y="{160 + row * 36}"'
-                f' width="34" height="26" rx="6" fill="{colour}"/>'
-            )
-    chips = "".join(
-        f'<g class="chip" style="animation-delay:{i * 0.9:.1f}s"><rect x="{1003 + i * 56}" y="198" width="50"'
-        f' height="24" rx="12" fill="none" stroke="{p[v]}" stroke-width="2"/><text x="{1028 + i * 56}" y="215"'
-        f' text-anchor="middle" font-family="{FONT}" font-size="12" font-weight="700" fill="{p[v]}">{v}</text></g>'
-        for i, v in enumerate(("pass", "fail", "error"))
+    # The matrix's glyph is its column headers, one per model, effort and treatment.
+    headers = "".join(
+        f'<rect class="cell" style="animation-delay:{col * 0.3:.1f}s" x="{x - 28}" y="212" width="56" height="96"'
+        f' rx="8" fill="none" stroke="{p["muted"]}" stroke-width="2"/>'
+        f'<rect class="cell" style="animation-delay:{col * 0.3:.1f}s" x="{x - 20}" y="224" width="40" height="10"'
+        f' rx="4" fill="{p["muted"]}"/>'
+        for col, x in enumerate(COLUMNS)
     )
-    # Four of the Important Metrics every sample is reduced to (model/metrics.py), two by two.
-    metrics = "".join(
-        tile(988 + 97 * (i % 2), 240 + 124 * (i // 2), 89, 116, label, [], p, p[key], glyph, title_size=13)
-        for i, (label, key, glyph) in enumerate(
-            (("pass rate", "pass", "rate"), ("cost", "codex", "price"), ("tokens", "kiro", "tokens"),
-             ("wall clock", "claude", "clock"))
-        )
+    # A RunResult cell where every harness row meets every matrix column, blinking as it is filled.
+    cells = "".join(
+        f'<rect class="cell" style="animation-delay:{(row * 5 + col) * 0.15:.2f}s" x="{x - 28}" y="{y - 48}"'
+        f' width="56" height="96" rx="8" fill="{p[key]}"/>'
+        for row, ((_name, key), y) in enumerate(zip(lanes, ROWS, strict=True))
+        for col, x in enumerate(COLUMNS)
     )
-    tokens = [flow("w-suite", p["eval"], 0, 1.6)]
-    for i, (_name, key, _top) in enumerate(lanes):
-        tokens.append(flow(f"w-in-{key}", p[key], 0.4 + i * 0.5))
-        tokens.append(flow(f"w-out-{key}", p[key], 1.9 + i * 0.5))
-    tokens += [flow("w-grade", p["pass"], 2.6, 2.4), flow("w-store", p["eval"], 3.0, 2.4)]
-    # The outer loop sits above the pipeline, which is drawn LOOP_DROP lower.
-    loop = {
-        "w-sweep": f"M490 82 H125 C112 82 105 89 105 102 V{160 + LOOP_DROP}",
-        "w-findings": f"M1081 {14 + LOOP_DROP} V100 C1081 88 1073 82 1061 82 H720",
-    }
-    loop_paths = "".join(
-        f'<path id="{pid}" d="{d}" fill="none" stroke="{p["wire"]}" stroke-width="2" stroke-dasharray="6 6"'
-        ' class="wire"/>'
-        for pid, d in loop.items()
+    run_result = (
+        f'<rect x="260" y="410" width="400" height="430" rx="12" fill="{p["card"]}" stroke="{p["edge"]}"'
+        ' stroke-width="1.5"/>'
+        f'<rect x="260" y="410" width="6" height="430" rx="3" fill="{p["codex"]}"/>'
+        f'{icon(278, 418, "record", p["codex"], 22)}'
+        f'<text x="308" y="436" font-family="{FONT}" font-size="18" font-weight="700" fill="{p["text"]}">'
+        "RunResult</text>"
+        f'<text x="644" y="435" text-anchor="end" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
+        "log folded and priced</text>"
     )
-    labels = "".join(
-        f'<text x="{x}" y="74" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
-        f"{text}</text>"
-        for x, text in ((300, "edit the skill, sweep again"), (900, "findings across every sample"))
+    findings = "".join(
+        tile(720 + 152 * (i % 3), 452 + 126 * (i // 3), 144, 118, label, [], p, p[key], glyph, title_size=14)
+        for i, (label, key, glyph) in enumerate(FINDINGS)
     )
-    loop_tokens = flow("w-findings", p["kiro"], 0.8, 4.4) + flow("w-sweep", p["kiro"], 2.6, 3.6)
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 {500 + LOOP_DROP}" role="img">
+    labels = (
+        f'<text x="470" y="82" text-anchor="middle" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
+        "edit the skill, sweep again</text>"
+        f'<text x="956" y="300" font-family="{MONO}" font-size="12" fill="{p["muted"]}">'
+        "findings across every sample</text>"
+    )
+    tokens = [
+        flow("w-sweep", p["kiro"], 2.6, 3.6),
+        flow("w-findings", p["kiro"], 0.8, 2.4),
+        flow("w-columns", p["eval"], 0, 1.4),
+        flow("w-rows", p["eval"], 0.7, 1.4),
+        flow("w-results", p["codex"], 1.2, 1.6),
+    ]
+    tokens += [flow(f"w-col-{col}", p["muted"], col * 0.3, 1.5) for col in range(len(COLUMNS))]
+    tokens += [flow(f"w-row-{key}", p[key], 0.4 + i * 0.5, 1.5) for i, (_name, key) in enumerate(lanes)]
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 850" role="img">
 <title>How XHarnessEval runs one eval across every harness</title>
-<desc>An eval suite expands into a matrix of cells: every harness, model, effort and treatment.
-Each cell runs one harness, a real agent CLI (claude, codex or kiro-cli), in a fresh workspace, and the CLI's
-own session log is folded into a RunResult and priced at the rates of the day it ran. The
-grader marks each cell pass, fail or error, and every sample is reduced to metrics such as
-pass rate, cost, tokens and wall clock. An outer agent reads those findings,
-edits the skill and sweeps again: the hill-climbing loop.</desc>
+<desc>An eval suite is pivoted into a table: harness rows (claude, codex and kiro-cli) against matrix
+columns (every model, effort and treatment). Each cell where a row meets a column runs that real
+agent CLI in a fresh workspace, and its own session log is folded into a RunResult priced at the
+rates of the day it ran. Every sample is graded pass, fail or error and measured by turns, cost,
+tokens, wall clock, tool calls, subagents, skill coverage and its session log. An outer agent
+reads those findings, edits the skill and sweeps again: the hill-climbing loop.</desc>
 <style>
   .cell {{ animation: blink 2.2s ease-in-out infinite; }}
-  .chip {{ animation: pop 2.7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }}
   .wire {{ animation: march 1.2s linear infinite; }}
   @keyframes blink {{ 0%, 100% {{ opacity: 0.35; }} 40% {{ opacity: 1; }} }}
-  @keyframes pop {{ 0%, 100% {{ opacity: 0.4; }} 30%, 60% {{ opacity: 1; }} }}
   @keyframes march {{ to {{ stroke-dashoffset: -12; }} }}
   @media (prefers-reduced-motion: reduce) {{
     .flow {{ display: none; }}
-    .cell, .chip, .wire {{ animation: none; opacity: 1; }}
+    .cell, .wire {{ animation: none; opacity: 1; }}
   }}
 </style>
-{loop_paths}
-{tile(490, 12, 230, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
-{labels}
-{loop_tokens}
-<g transform="translate(0 {LOOP_DROP})">
 {paths}
-{tile(20, 160, 170, 180, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
-{tile(230, 130, 230, 240, "Matrix", ["harness x model", "x effort x treatment"], p, p["kiro"])}
-{"".join(cells)}
-{compound(500, 4, 212, 484, "harness", p)}
+{labels}
+{tile(828, 20, 232, 140, "Agent", ["hill-climbs the skill"], p, p["kiro"], "agent")}
+{tile(20, 190, 200, 200, "Suite", ["eval_*.py"], p, p["eval"], "suite")}
+{tile(260, 190, 400, 200, "Matrix", ["model x effort x treatment"], p, p["muted"])}
+{headers}
+{compound(20, 410, 200, 430, "harness", p)}
 {harnesses}
-{tile(752, 150, 190, 200, "RunResult", ["log folded and priced"], p, p["codex"], "record")}
-{compound(972, 14, 218, 472, "findings", p)}
-{tile(988, 48, 186, 180, "Grade", [], p, p["pass"], "grade")}
-{chips}
-{metrics}
+{run_result}
+{cells}
+{compound(704, 410, 480, 430, "findings", p)}
+{findings}
 {"".join(tokens)}
-</g>
 </svg>
 """
 
