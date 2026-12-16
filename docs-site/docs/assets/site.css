@@ -1,4 +1,4 @@
-/* The site's two themes share the art's palette (docs-site/art.py): violet lanes, a teal check. */
+/* The site's two themes share the art's palette (docs-site/art/palette.py): violet lanes, a teal check. */
 [data-md-color-scheme="slate"] {
   --md-default-bg-color: #100e17;
   --md-default-fg-color: #ece8f4;

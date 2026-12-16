@@ -58,7 +58,7 @@ misfiled.
 | `docs-site/docs/` | The site's hand-written pages: the tutorial, the how-to guides, the reference and explanation indexes. No page restates a document it can publish or link | Consumers | A task, an option or the design changes |
 | `docs-site/tutorial/` | The tutorial's project, as real files. `tests/test_docs_tutorial.py` collects it with the plugin | Consumers | The collection rule or the tutorial changes |
 | `docs-site/hooks.py` | What the site publishes from the repository, and the reference pages it generates from the code | Contributors | A published document or a generated page changes |
-| `docs-site/art.py` | The logo, wordmarks and animated architecture diagram, light and dark | Contributors | The art changes |
+| `docs-site/art/` | `logo.py` draws the logo and wordmarks, `architecture.py` the animated architecture diagram, each light and dark, from the colours in `palette.py` | Contributors | The art changes |
 | `report-ui/README.md` | The report SPA's own build, test and component conventions | Contributors to the page | The page's toolchain changes |
 
 ## Naming

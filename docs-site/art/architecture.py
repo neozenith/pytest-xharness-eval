@@ -1,13 +1,9 @@
-"""Draw the documentation site's logo, wordmarks and animated architecture diagram.
+"""Draw the home page's animated architecture diagram, in a light and a dark variant.
 
-Run as ``uv run --no-project docs-site/art.py <out dir>``; ``make site-assets`` writes them to
-``docs-site/docs/assets/``, where they are committed, because ``README.md`` shows them on GitHub.
-Every colour that differs between the light and dark scheme lives in ``PALETTES`` below, so the
-variants cannot drift apart.
-The mark's own colours are fixed, because it sits on its own ink tile in both schemes.
-
-The mark is the name: an **X** made of two harness lanes that cross, with a check at the
-crossing. XHarness is short for *cross harness*: one eval, crossed with every harness.
+Run as ``uv run --no-project docs-site/art/architecture.py <out dir>``; ``make site-architecture``
+writes ``architecture-{light,dark}.svg`` to ``docs-site/docs/assets/``, where they are committed,
+because ``README.md`` shows them on GitHub. Its moving tokens hide under
+``prefers-reduced-motion``.
 """
 
 from __future__ import annotations
@@ -16,85 +12,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-FONT = "'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif"
-MONO = "'SFMono-Regular', Menlo, Consolas, monospace"
-
-# Each scheme's text and accents clear WCAG AA (4.5:1) on its own card fill.
-PALETTES = {
-    "light": {
-        "card": "#ffffff",
-        "edge": "#d8d0e6",
-        "text": "#1f1a2b",
-        "muted": "#5b5470",
-        "claude": "#b5400b",
-        "codex": "#0b6b62",
-        "kiro": "#6a2fd6",
-        "pass": "#15803d",
-        "fail": "#a16207",
-        "error": "#b91c1c",
-        "eval": "#0b6b62",
-        "wire": "#9d94b3",
-    },
-    "dark": {
-        "card": "#1a1724",
-        "edge": "#3b3452",
-        "text": "#ece8f4",
-        "muted": "#b0a9c2",
-        "claude": "#fb923c",
-        "codex": "#2dd4bf",
-        "kiro": "#b49afc",
-        "pass": "#4ade80",
-        "fail": "#fbbf24",
-        "error": "#f87171",
-        "eval": "#2dd4bf",
-        "wire": "#5c5475",
-    },
-}
-
-
-def mark(x: float = 0, y: float = 0, size: float = 48, uid: str = "m") -> str:
-    """The icon: two lanes crossing as an X on an ink tile, with a check where they meet."""
-    s = size / 48
-    return f"""<g transform="translate({x} {y}) scale({s:g})">
-  <defs>
-    <linearGradient id="{uid}-a" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#2dd4bf"/>
-    </linearGradient>
-    <linearGradient id="{uid}-b" x1="1" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#f472b6"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="46" height="46" rx="11" fill="#15121f" stroke="#4a4166" stroke-width="1.2"/>
-  <path d="M12 12 36 36" stroke="url(#{uid}-a)" stroke-width="7" stroke-linecap="round"/>
-  <path d="M36 12 12 36" stroke="#15121f" stroke-width="12" stroke-linecap="round"/>
-  <path d="M36 12 12 36" stroke="url(#{uid}-b)" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="24" cy="24" r="7.2" fill="#15121f"/>
-  <circle cx="24" cy="24" r="5.6" fill="#2dd4bf"/>
-  <path d="M21.3 24.2 23.2 26.1 26.9 22.2" fill="none" stroke="#15121f" stroke-width="1.9"
-        stroke-linecap="round" stroke-linejoin="round"/>
-</g>"""
-
-
-def logo() -> str:
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-<title>XHarnessEval</title>
-{mark()}
-</svg>
-"""
-
-
-def wordmark(scheme: str) -> str:
-    """The icon beside "XHarnessEval": the X carries the mark's colours, Eval the check's."""
-    p = PALETTES[scheme]
-    x = "#7c3aed" if scheme == "light" else "#b49afc"
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 48">
-<title>XHarnessEval</title>
-{mark(uid=f"w{scheme}")}
-<text x="58" y="33" font-family="{FONT}" font-size="26" font-weight="700" letter-spacing="-0.4"
-      textLength="200" lengthAdjust="spacingAndGlyphs"><tspan fill="{x}">X</tspan><tspan
-      fill="{p["text"]}">Harness</tspan><tspan fill="{p["eval"]}">Eval</tspan></text>
-</svg>
-"""
+# Our Libraries
+from palette import FONT, MONO, PALETTES
 
 
 def card(
@@ -214,9 +133,7 @@ EVIDENCE = (
 
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    (out / "logo.svg").write_text(logo(), encoding="utf-8")
     for scheme in PALETTES:
-        (out / f"logo-wordmark-{scheme}.svg").write_text(wordmark(scheme), encoding="utf-8")
         (out / f"architecture-{scheme}.svg").write_text(architecture(scheme), encoding="utf-8")
 
 
