@@ -61,7 +61,7 @@ def logo() -> str:
 
 
 def wordmark(scheme: str) -> str:
-    """The icon beside "XHarnessEval": violet X, teal Harness, pink Eval."""
+    """The icon beside "XHarnessEval": the X carries the mark's colours, Eval the check's."""
     p = PALETTES[scheme]
     x = "#7c3aed" if scheme == "light" else "#b49afc"
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 48">
@@ -69,7 +69,7 @@ def wordmark(scheme: str) -> str:
 {mark()}
 <text x="58" y="33" font-family="{FONT}" font-size="26" font-weight="700" letter-spacing="-0.4"
       textLength="200" lengthAdjust="spacingAndGlyphs"><tspan fill="{x}">X</tspan><tspan
-      fill="{p["eval"]}">Harness</tspan><tspan fill="{p["treatment"]}">Eval</tspan></text>
+      fill="{p["text"]}">Harness</tspan><tspan fill="{p["eval"]}">Eval</tspan></text>
 </svg>
 """
 
