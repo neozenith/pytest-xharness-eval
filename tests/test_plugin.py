@@ -82,7 +82,7 @@ def test_header_names_both_roots_and_the_matrix_source(pytester: pytest.Pytester
     result.stdout.fnmatch_lines(
         [
             "xharness-eval: skills root = *skills, evals root = *evals, cache = *.xharness_eval_cache",
-            "xharness-eval: matrix = plugin default (14 of 25 catalogued models, output rate below $40/MTok;"
+            "xharness-eval: matrix = plugin default (16 of 29 catalogued models, output rate below $40/MTok;"
             " credit-metered models only when named)*",
         ]
     )
@@ -106,8 +106,10 @@ DEFAULT_CELLS = [
     "claude/claude-haiku-5-5",
     "claude/claude-sonnet-5",
     "claude/claude-sonnet-5-5",
+    "claude/claude-sonnet-5-6",
     "claude/claude-opus-5",
     "claude/claude-opus-5-5",
+    "claude/claude-opus-5-6",
     "codex/gpt-5.6-luna",
     "codex/gpt-6-luna",
     "codex/gpt-5.6-terra",
@@ -129,7 +131,7 @@ def test_raising_the_output_rate_limit_opts_in_to_apex_models(pytester: pytest.P
     make_tree(pytester, matrix=None, ini="xharness_output_rate_limit = 51\n")
     ids = cell_ids(pytester.runpytest("--collect-only", "-q"))
     assert {"claude/claude-fable-5", "claude/claude-fable-5-1", "codex/gpt-6-astra"} <= set(ids)
-    assert len(ids) == 19
+    assert len(ids) == 22
 
 
 def test_an_uncatalogued_model_stops_collection_naming_the_line_that_adds_it(pytester: pytest.Pytester) -> None:
