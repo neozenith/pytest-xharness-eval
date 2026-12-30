@@ -68,6 +68,11 @@ line = "sonnet"
 tier = 2
 released = 2026-09-28
 
+[claude.models."claude-sonnet-5-6"]
+line = "sonnet"
+tier = 2
+released = 2026-12-21
+
 [claude.models."claude-opus-5"]
 line = "opus"
 tier = 3
@@ -77,6 +82,11 @@ released = 2026-07-24
 line = "opus"
 tier = 3
 released = 2026-09-22
+
+[claude.models."claude-opus-5-6"]
+line = "opus"
+tier = 3
+released = 2026-12-21
 
 [claude.models."claude-fable-5"]
 line = "fable"
@@ -102,12 +112,17 @@ one_hour_cache_write_is_five_minute = true
 "gpt-5.6-cyber" = "gated"
 "gpt-6-rosalind" = "gated: Rosalind Research trusted-access approval required"
 "gpt-6-cyber" = "gated: Daybreak Red approval required"
+"gpt-6.2-cyber" = "gated: approved organizations only, through Daybreak"
 "gpt-6-astra-law" = "gated: selected law firms through Trusted Access"
 "gpt-6.2-astra-law" = "gated: selected law firms through Trusted Access, as gpt-6-astra-law; no public model page"
+"gpt-6.3-astra-law" = "gated: selected law firms through Trusted Access, as gpt-6-astra-law; no public model page"
 "gpt-6-astra-healthcare" = "specialty healthcare configuration of gpt-6-astra, not for general-purpose use; out of scope"
 "gpt-6.1-sol-healthcare" = "specialty healthcare configuration of gpt-6.1-sol, not for general-purpose use; out of scope"
 "gpt-6.2-astra-healthcare" = "specialty healthcare configuration of gpt-6.2-astra, not for general-purpose use; out of scope"
 "gpt-6.2-sol-healthcare" = "specialty healthcare configuration of gpt-6.2-sol, not for general-purpose use; out of scope"
+"gpt-6-luna-healthcare" = "specialty healthcare configuration of gpt-6-luna, not for general-purpose use; out of scope"
+"gpt-6.1-terra-healthcare" = "specialty healthcare configuration of gpt-6.1-terra, not for general-purpose use; out of scope"
+"gpt-6.3-astra-healthcare" = "specialty healthcare configuration of gpt-6.3-astra, not for general-purpose use; out of scope"
 
 [codex.models."gpt-5.6-luna"]
 line = "luna"
@@ -159,6 +174,11 @@ line = "astra"
 tier = 4
 released = 2026-11-17
 
+[codex.models."gpt-6.3-astra"]
+line = "astra"
+tier = 4
+released = 2026-12-11
+
 # Kiro routes to other providers' models and bills credits, not tokens (ADR 0078). It has no
 # first-party rows in LiteLLM's feed, so it states no `feed_provider`: its rows are curated by
 # hand at the published per-credit rate, and an uncatalogued Kiro model stops at collection.
@@ -174,6 +194,12 @@ released = 2026-10-07
 line = "sonnet"
 tier = 2
 released = 2026-09-28
+
+# Kiro lists it as an experimental preview (2026-12-30).
+[kiro.models."claude-sonnet-5.6"]
+line = "sonnet"
+tier = 2
+released = 2026-12-21
 
 [kiro.models."claude-opus-5.5"]
 line = "opus"
